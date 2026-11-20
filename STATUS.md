@@ -69,8 +69,10 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 4. Launch the calculator with the ad campaign.
 5. Cut over from Wix (handle unbuilt Wix URLs per DEPLOY.md).
 6. Later: redesign; paid referrals and referral-partner page.
+7. Back office for after Wix (planned 2026-11-20, not started): Therese's own Twenty CRM on Railway, a Cloudflare Worker that sends contact-form, Cal.com and Kit leads into it, Calendly replaced by Cal.com. Design: `docs/superpowers/specs/2026-11-20-back-office-design.md`; build plan: `docs/superpowers/plans/2026-11-20-back-office.md`. Adds about $19–23 a month to James's Railway bill.
 
 ## Decisions changed recently
+- Hosting rule loosened for the back office only: Railway is allowed for it, at James's expense; the public site stays free on GitHub Pages (2026-11-20).
 - First build switched from simplified rebuild to exact Wix copy (2026-10-18).
 - Calculator v2 replaced v1; email gate removed (2026-10-16).
 - Monthly newsletter is "Therese's Field Notes" on the first Tuesday; Triple Take Tuesdays name dropped; every issue needs James's OK (2026-11-19).
