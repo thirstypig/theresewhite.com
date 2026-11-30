@@ -1,72 +1,66 @@
 # STATUS — theresewhite.com
+Last updated: 2026-11-30
+TL;DR: The rebuilt site is on staging while the real site is still on Wix; the redesigned homepage is waiting for reviewers, and the first Field Notes newsletter is drafted for December 1 pending a test send and James's OK. The open pull request adding the working rules is waiting on review.
 
-**Last updated:** 2026-11-21
-
-## One-line description
-Static Next.js rebuild of the Wix marketing site for L. Therese White, employment mediator and workplace conflict coach, plus a calculator subdomain and a free-guide signup subdomain.
-
-## Scope / positioning
+## What it is
+- Static Next.js rebuild of the Wix marketing site for L. Therese White, employment mediator and workplace conflict coach, plus a calculator subdomain and a free-guide signup subdomain.
 - One job: get an HR leader or general counsel with a live conflict to book a confidential assessment.
-- First build copies the live Wix site in design and words, at the Wix URLs (since 2026-10-18); redesign is a later phase.
-- Collaborate and landing copy are drafts awaiting Therese's own words.
+- First build copies the live Wix site's design and words at the Wix URLs; redesign is a later phase. Collaborate and landing copy are drafts awaiting Therese's own words.
 
 ## Stack & hosting
-- Next.js 16 (static export), React 19, Tailwind v4, TypeScript, Vitest.
-- GitHub Pages via `.github/workflows/deploy.yml` on push to `main`.
-- Web3Forms (forms), Kit (guide signups), Calendly (booking), consent-gated analytics.
+- Next.js 16 (static export), React 19, Tailwind v4, TypeScript, Vitest. GitHub Pages, deployed by `.github/workflows/deploy.yml` on push to `main`; CI typechecks first.
+- Web3Forms (forms), Kit (guide signups and newsletter), Calendly (booking), consent-gated analytics.
 - Cloudflare Worker (`workers/review`) for reviewer comments; currently off.
 
 ## URLs
-- Staging: https://theresewhite.bahtzang.com (`noindex`)
-- Production: https://www.theresewhite.com — still on Wix
-- https://calculator.theresewhite.com
-- https://book.theresewhite.com
+- Staging: https://theresewhite.bahtzang.com (`noindex`). Production: https://www.theresewhite.com (still on Wix).
+- https://calculator.theresewhite.com and https://book.theresewhite.com
 - Repo: https://github.com/thirstypig/theresewhite.com
 
-## Shipped (last 60 days)
-- Calculator replaced with Therese's v2 and published at calculator.theresewhite.com in the live site's look (2026-10-16).
-- CI typechecks before deploy; actions off Node 20.
-- Word-for-word Wix copy: homepage, About, Endorsements, Case Studies, FAQ, Contact, legal, blog (ten posts), Wix header/footer, old URLs forwarded (2026-10-18).
-- Style bible at `/stylebible` with a redesign homepage sample.
-- book.theresewhite.com guide signup feeding Kit with per-post source tagging (2026-10-22).
-- Two reviewer rounds applied to book and calculator pages; review gate then switched off (2026-10-26).
-- Deploys survive Google Fonts outages; test landing pages retired; "Triple Take Tuesdays" removed from blog (2026-10-28).
-- Contact redesign drafted on staging (2026-10-29).
-- Booking buttons repointed to a new Calendly page after the old one died (2026-11-07).
-- Book signups also join "Therese's Field Notes", the monthly Kit newsletter, and get a separate welcome email from a second Kit form (10215781) (2026-11-19).
-- Homepage comparison at `/stylebible/compare` refreshed to Therese's November Wix changes; version 2 (`/stylebible/home`, same words) redesigned in the style bible's second-edition rules (2026-11-20). Same day, after James's review: version 2's panel logos became one grey row and its calculator a two-part card; version 3's calculator band now lists what the calculator adds up.
-- Style bible locked (2026-11-21): every page under `/stylebible` opens only with the `/admin` password, and the deploy stops if one of those pages would be published without its password screen. The password can now be changed with `scripts/set-admin-password.sh`; before this, the deploy ignored the setting. Same change: on `/stylebible/compare`, switching Phone then Desktop no longer leaves blank space under columns 2 and 3.
+## Shipped recently
+- 2026-11-21: Style bible locked: every `/stylebible` page opens only with the `/admin` password, and the deploy stops if one would publish without its password screen. Password now changeable via `scripts/set-admin-password.sh` (the deploy used to ignore the setting). Fixed blank space on `/stylebible/compare` after switching Phone then Desktop.
+- 2026-11-20: Homepage comparison (`/stylebible/compare`) refreshed to Therese's November Wix changes; version 2 (`/stylebible/home`) redesigned to the style bible's second edition. After James's review: version 2's panel logos became one grey row and its calculator a two-part card; version 3's calculator band lists what the calculator adds up.
+- 2026-11-19: Book signups also join "Therese's Field Notes" (monthly Kit newsletter) and get a separate welcome email from a second Kit form (10215781). Monthly draft job added on James's Mac.
+- 2026-11-07: Booking buttons repointed to a new Calendly page after the old one died.
+- 2026-10-29: Contact redesign drafted on staging.
+- 2026-10-28: Deploys survive Google Fonts outages; test landing pages retired; "Triple Take Tuesdays" removed from the blog.
+- 2026-10-26: Two reviewer rounds applied to the book and calculator pages; review gate switched off.
+- 2026-10-22: book.theresewhite.com guide signup feeding Kit, with per-post source tagging.
+- 2026-10-18: Word-for-word Wix copy (homepage, About, Endorsements, Case Studies, FAQ, Contact, legal, ten blog posts, header/footer), old URLs forwarded. Style bible at `/stylebible` with a redesign homepage sample.
+- 2026-10-16: Calculator replaced with Therese's v2 at calculator.theresewhite.com in the live site's look.
 
 ## In progress
-- Version 2 homepage design: next is turning on comment pins on `/stylebible` so Bill (mainly) and Therese can review and approve it. Those pages are locked since 2026-11-21, so the reviewers need a password first (the admin one, or one of their own: undecided). Once approved, the rest of the site gets built in that design.
-- Field Notes issue #1 drafted in Kit for Tuesday 2026-12-01; awaiting a test send and James's approval. Still to test: whether the welcome email reaches someone already on the list.
-- Field Notes monthly draft job runs on James's Mac (`scripts/field-notes/draft.sh`, every Thursday 9 a.m.; acts only on the Thursday before a first Tuesday). It saves a Kit draft and never sends; a safety check blocks any scheduling. Needs a long-lived Claude Code token in the Keychain to keep working past 2026-11-22.
-- Confirming the `/collaborate` form submission reached Therese.
-- Contact redesign: needs wording approval, button names, field list, thank-you promises.
+- PR #57, "docs: adopt the Vibe Coding Playbook": adds the playbook rules to CLAUDE.md, `docs/decisions.md`, a spec template and `docs/setup-plan.md` (plans only, nothing installed). This STATUS.md handoff rides on the same PR. Awaiting Jimmy's review.
+- Version 2 homepage: next is turning on comment pins on `/stylebible` so the reviewers and Therese can approve it; they need a password first (undecided which). Once approved, the rest of the site gets built in that design.
+- Field Notes issue #1 drafted in Kit for Tuesday 2026-12-01; awaiting a test send and James's approval. Untested: whether the welcome email reaches someone already on the list.
+- Field Notes draft job (`scripts/field-notes/draft.sh`, Thursdays 9 a.m., acts only before a first Tuesday) saves a Kit draft and never sends. Needs a long-lived Claude Code token in the Keychain to keep working past 2026-11-22; whether that was done is unknown.
+- Confirming the `/collaborate` form submission reached Therese. Contact redesign on hold until the move to Cal.com.
 
-## Open bugs / known issues
-- Test site homepage `/` still shows the October 18 Wix words; Therese changed the live Wix homepage since (new headline, free-guide section, price removed). Must be updated before cutover.
-- Placeholders copied verbatim from Wix ("[NUMBER] business days", "Add subtitle.").
-- Privacy and terms not lawyer-reviewed.
-- The lock on `/admin` and `/stylebible` keeps visitors and search engines out, but it is not real security: it runs in the browser and this repo is public. Nothing confidential belongs on those pages.
-- The admin password is still the one the site was built with, which is in the public repo. It now guards `/stylebible` too. James changes it by running `scripts/set-admin-password.sh`.
-- Kit confirmation email likely never test-delivered.
+## Open issues / blockers
+- Staging homepage still shows the October 18 Wix words; Therese has since changed the live homepage (new headline, free-guide section, price removed). Must update before cutover.
+- Placeholders copied verbatim from Wix ("[NUMBER] business days", "Add subtitle."). Privacy and terms not lawyer-reviewed. Kit confirmation email likely never test-delivered.
+- The `/admin` and `/stylebible` lock keeps out visitors and search engines but is not real security (browser-side, public repo). Nothing confidential belongs there. Its password is still the original one visible in the repo.
 
-## Next phases (in order)
-1. Finish the form delivery check. The Contact redesign is on hold until the move to Cal.com (James, 2026-11-21).
-2. Content with Therese: About and `/collaborate` in her voice, book page, full copy review, Kit email edits. Set aside for now (James, 2026-11-21).
-3. Homepage video to her YouTube. The Calendly link in the guide's cheat sheet is on hold until the move to Cal.com.
-4. Launch the calculator with the ad campaign.
-5. Cut over from Wix (handle unbuilt Wix URLs per DEPLOY.md).
-6. Later: redesign; paid referrals and referral-partner page.
+## Next up
+1. Finish the form delivery check.
+2. Content with Therese (About and `/collaborate` in her voice, book page, copy review, Kit emails); set aside for now.
+3. Homepage video to her YouTube; the guide cheat sheet's Calendly link waits for Cal.com.
+4. Launch the calculator with the ad campaign. 5. Cut over from Wix (unbuilt Wix URLs per DEPLOY.md). 6. Later: redesign; paid referrals and a referral-partner page.
 
-## Decisions changed recently
-- First build switched from simplified rebuild to exact Wix copy (2026-10-18).
-- Calculator v2 replaced v1; email gate removed (2026-10-16).
-- Monthly newsletter is "Therese's Field Notes" on the first Tuesday; Triple Take Tuesdays name dropped; every issue needs James's OK (2026-11-19).
-- Contact form removed from `/contact` in favor of Calendly (2026-10-17); redesign proposes restoring it.
-- Review gate off; both subdomains public (2026-10-26).
-- Test landing pages retired for calculator.theresewhite.com (2026-10-28).
-- Calendly URL changed (2026-11-07).
-- Style bible locked behind the admin password instead of being taken down before cutover (2026-11-21).
-- To-dos about Therese's own words set aside for now; Calendly left as it is until the planned move to Cal.com (2026-11-21).
+## Recent decisions
+- 2026-11-30: Playbook's `/features` folder rule adapted to Next.js. Why: moving page files would change or break public addresses.
+- 2026-11-21: Style bible locked behind the admin password rather than taken down before cutover. Why: keeps the samples available for review while keeping visitors and search engines out.
+- 2026-11-21: Therese's-own-words to-dos set aside; Calendly left alone. Why: a move to Cal.com is planned.
+- 2026-11-19: Newsletter is "Therese's Field Notes," first Tuesday monthly; Triple Take Tuesdays dropped (name decided 2026-10-28). Every issue needs James's OK. Why: unknown.
+- 2026-11-07: Calendly URL changed. Why: the old page died.
+- 2026-10-28: Test landing pages retired. Why: calculator.theresewhite.com is the one in use.
+- 2026-10-26: Review gate off; both subdomains public. Why: both pages were going public after the two review rounds.
+- 2026-10-18: First build switched from a simplified rebuild to exact Wix copy. Why: Therese should not see design changes before she has agreed to leave Wix; the simplified design waits for phase two.
+- 2026-10-17: Contact form removed from `/contact` in favor of Calendly; the redesign proposes restoring it. Why: unknown.
+- 2026-10-16: Calculator v2 replaced v1; email gate removed. Why: unknown.
+
+## Needs Jimmy
+- Review and merge PR #57.
+- Approve Field Notes issue #1 after a test send, before 2026-12-01.
+- Change the admin password (`scripts/set-admin-password.sh`) and decide which password reviewers get.
+- Confirm the Field Notes job's long-lived token is in the Keychain.
