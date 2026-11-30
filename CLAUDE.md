@@ -51,6 +51,8 @@ without a follow-up question. If not, rewrite it.
 
 STATUS.md is read by Jimmy's claude.ai assistant as the source of truth. Whenever a change affects scope, stack, hosting, URLs, shipped features, open bugs, or next phases, update STATUS.md and its Last updated date in the SAME commit.
 
+Also at the end of any session where code, decisions or plans changed, check STATUS.md is current and commit it with the session's other changes (`/status` does this). Never put secrets, API keys, settings values, passwords, or personal details about clients in STATUS.md: treat it as public, because the repository is public.
+
 ## Email (Loops)
 
 Therese's email runs on Loops (team "L. Therese White"), sending from
