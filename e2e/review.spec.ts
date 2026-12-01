@@ -129,6 +129,30 @@ test("the Feedback panel opens with instructions and a link to the feedback log"
   await expect(page.locator("#vr-panel")).toBeHidden();
 });
 
+test("with one panel open, the other tab can still be clicked to switch straight to it", async ({ page }) => {
+  await unlocked(page);
+  await fakeWorker(page);
+  await page.goto("/");
+  await page.locator("#vr-tab").click();
+  await expect(page.locator("#vr-panel")).toBeVisible();
+  // No closing first: before 2026-12-01 the open Feedback panel covered this tab.
+  await page.locator("#rv-tab").click();
+  await expect(page.locator("#rv-panel")).toBeVisible();
+  await expect(page.locator("#vr-panel")).toBeHidden();
+  await page.locator("#vr-tab").click();
+  await expect(page.locator("#vr-panel")).toBeVisible();
+  await expect(page.locator("#rv-panel")).toBeHidden();
+});
+
+test("the review copy hides the cookie question and warns that the contact form is live", async ({ page }) => {
+  await unlocked(page);
+  await fakeWorker(page);
+  await page.goto("/");
+  await expect(page.getByRole("dialog", { name: "Cookie preferences" })).toBeHidden();
+  await page.locator("#rv-tab").click();
+  await expect(page.locator("#rv-panel")).toContainText("contact form on this copy is live");
+});
+
 test("a whole-page comment is saved to that page's own thread", async ({ page }) => {
   await unlocked(page);
   const worker = await fakeWorker(page);
