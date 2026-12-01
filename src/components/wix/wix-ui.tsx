@@ -38,23 +38,23 @@ export function WixButton({
 }
 
 /**
- * The closing band on most pages: "Schedule Your / Confidential Conflict
- * Assessment" over a Click Here button. Its background changes by page on
- * Wix: cream (#F4EFEB) on Home, warm gray (#E8E6E6) on About, Case Studies
- * and Endorsements, white on FAQ. Contact, Blog, posts and the legal pages
- * have no band.
+ * "Schedule Your / Confidential Conflict Assessment" over a Click Here
+ * button. Until November it closed some pages, each in its own color; on
+ * Wix it is now part of the site footer on every page (seen 2026-12-01), so
+ * only WixFooter uses it. Wix: 24px bold Arial, charcoal (#414141), on the
+ * footer's warm gray.
  */
-export function AssessmentBand({ background }: { background: string }) {
+export function AssessmentBand() {
   return (
-    <section style={{ background }} className="px-4 pt-10 pb-8">
-      <div className="mx-auto flex max-w-[980px] flex-col items-center gap-4 text-center">
-        <p className="text-[20px] leading-tight font-bold text-[#414141] md:text-[22px]">
+    <div className="px-4 pt-6 lg:pt-[16px]">
+      <div className="mx-auto flex max-w-[980px] flex-col items-center gap-3 text-center">
+        <p className="text-[20px] leading-tight font-bold text-[#414141] lg:text-[24px] lg:leading-[28px]">
           {wixAssessmentCta.lines[0]}
           <br />
           {wixAssessmentCta.lines[1]}
         </p>
         <WixButton href={wixAssessmentCta.href}>{wixAssessmentCta.button}</WixButton>
       </div>
-    </section>
+    </div>
   );
 }

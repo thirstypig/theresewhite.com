@@ -5,8 +5,12 @@ import { parseFrontMatter } from "@/lib/markdown";
 /**
  * The blog posts, read from `content/posts/<address>.md` when the site is
  * built. One Markdown file per post, named after its web address, so
- * `content/posts/this-termination-documentation-mistake-cost-2-3-million.md`
- * becomes /post/this-termination-documentation-mistake-cost-2-3-million.
+ * `content/posts/why-nobody-walks-through-her-open-door.md` becomes
+ * /post/why-nobody-walks-through-her-open-door.
+ *
+ * Only posts Wix publishes belong in content/posts. The ten older "Triple
+ * Take Tuesdays" posts that Wix unpublished in October are kept, unread by
+ * the build, in content/posts-archive (moved there 2026-12-01).
  *
  * The files live at the top of the repository rather than under src/
  * because that is where TinaCMS, the planned editor for the blog, expects
@@ -24,11 +28,15 @@ export type Post = {
   /** The web address after /post/, taken from the file name. */
   slug: string;
   title: string;
-  /** First published, as an ISO date and time. Wix shows it as "Sep 7, 2025". */
+  /**
+   * First published, as an ISO date and time. Wix shows it as "Oct 22", or
+   * "Sep 7, 2025" when it is not this year.
+   */
   date: string;
   /**
-   * Last edited, when Wix shows an "Updated:" line under the title. Nine of
-   * the ten posts have one; the termination post does not.
+   * Last edited, when Wix shows an "Updated:" line under the title. Wix
+   * shows only the day ("Oct 28"), so the time of day in these files is
+   * a stand-in (noon Pacific).
    */
   updated?: string;
   author: string;
@@ -42,10 +50,11 @@ export type Post = {
   /** The post's address on the Wix site, kept for the record. */
   wixUrl: string;
   /**
-   * A cover picture. None of the ten Wix posts has one, so none of the
-   * files set it; the field exists so a future post can.
+   * The cover picture, shown at the top of the post and on its card. All
+   * three posts Wix publishes since October have one; the ten older posts
+   * (now in content/posts-archive, unpublished on Wix) had none.
    */
-  coverImage?: string;
+  coverImage?: { src: string; width: number; height: number; alt: string };
   /** The post body, in Markdown. */
   body: string;
 };
@@ -54,6 +63,21 @@ function required(data: Record<string, string | number>, key: string, file: stri
   const value = data[key];
   if (typeof value !== "string" || !value) throw new Error(`${file}: front matter is missing "${key}".`);
   return value;
+}
+
+/**
+ * A post's cover picture: `coverImage` (its address under public/), with
+ * `coverWidth`, `coverHeight` and `coverAlt`. A cover without its size or
+ * description stops the build, so a picture never ships without them.
+ */
+function readCover(data: Record<string, string | number>, file: string): Post["coverImage"] {
+  const src = data.coverImage;
+  if (typeof src !== "string" || !src) return undefined;
+  const { coverWidth: width, coverHeight: height, coverAlt: alt } = data;
+  if (typeof width !== "number" || typeof height !== "number" || typeof alt !== "string" || !alt) {
+    throw new Error(`${file}: a coverImage needs coverWidth, coverHeight and coverAlt.`);
+  }
+  return { src, width, height, alt };
 }
 
 function readPost(file: string): Post {
@@ -69,7 +93,7 @@ function readPost(file: string): Post {
     readTimeMinutes: readTime,
     excerpt: required(data, "excerpt", file),
     wixUrl: required(data, "wixUrl", file),
-    coverImage: typeof data.coverImage === "string" && data.coverImage ? data.coverImage : undefined,
+    coverImage: readCover(data, file),
     body,
   };
 }

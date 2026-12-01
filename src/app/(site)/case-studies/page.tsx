@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { pageMetadata } from "@/lib/page-metadata";
-import { AssessmentBand } from "@/components/wix/wix-ui";
 import { CaseStudyVideo } from "@/components/case-study-video";
 import { wixCaseStudies, type TextCaseStudy, type VideoCaseStudy } from "@/content/wix/case-studies";
 
@@ -70,8 +69,6 @@ export default function CaseStudiesPage() {
           <Rule className="mt-7 pb-8 lg:mt-[44px] lg:pb-[12px]" />
         </div>
       </div>
-
-      <AssessmentBand background="#E8E6E6" />
     </>
   );
 }

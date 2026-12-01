@@ -7,11 +7,14 @@
  * the odd ones Wix generated: Endorsements lives at /team-1-1 and FAQ at
  * /services-3. Keeping them means links already shared, bookmarked or
  * indexed keep working on the day the domain moves.
+ *
+ * "Case Studies" left the Wix menu after 2026-10-18 (gone by 2026-11-20,
+ * checked again 2026-12-01). The page itself is still live on Wix at
+ * /case-studies, so it stays here too, just not in the menu.
  */
 export const wixNav = [
   { label: "About Therese", href: "/about-therese" },
   { label: "Endorsements", href: "/team-1-1" },
-  { label: "Case Studies", href: "/case-studies" },
   { label: "FAQ", href: "/services-3" },
   { label: "Blog", href: "/blog" },
   { label: "Contact", href: "/contact" },
@@ -44,17 +47,23 @@ export const wixFooter = {
   partners: { label: "Collaborate", href: "/collaborate" },
 } as const;
 
-/** The band that closes most pages, above the footer. */
-export const wixAssessmentCta = {
-  lines: ["Schedule Your", "Confidential Conflict Assessment"],
-  button: "Click Here",
-  href: "/contact",
-} as const;
-
 /**
  * Therese's Calendly booking page. Used by the Contact page, the book page's
- * thank-you screen and calculator.theresewhite.com's "Schedule Your Free
- * Confidential Assessment" button. Changed on 2026-11-07: the old
+ * thank-you screen, calculator.theresewhite.com's "Schedule Your Free
+ * Confidential Assessment" button, and every "Click Here" under "Schedule
+ * Your Confidential Conflict Assessment". Changed on 2026-11-07: the old
  * therese-theresewhite/30min page no longer exists.
  */
 export const calendlyUrl = "https://calendly.com/therese-white-meeting/assessment";
+
+/**
+ * The "Schedule Your / Confidential Conflict Assessment" band. Since
+ * 2026-12-01 it sits at the top of the footer on every page, as it does on
+ * Wix, where Therese moved it into the site footer. Its button goes straight
+ * to Calendly on Wix (checked 2026-12-01), not to the Contact page.
+ */
+export const wixAssessmentCta = {
+  lines: ["Schedule Your", "Confidential Conflict Assessment"],
+  button: "Click Here",
+  href: calendlyUrl,
+} as const;

@@ -38,6 +38,7 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 - Book signups also join "Therese's Field Notes", the monthly Kit newsletter, and get a separate welcome email from a second Kit form (10215781) (2026-11-19).
 - Homepage comparison at `/stylebible/compare` refreshed to Therese's November Wix changes; version 2 (`/stylebible/home`, same words) redesigned in the style bible's second-edition rules (2026-11-20). Same day, after James's review: version 2's panel logos became one grey row and its calculator a two-part card; version 3's calculator band now lists what the calculator adds up.
 - Style bible locked (2026-11-21): every page under `/stylebible` opens only with the `/admin` password, and the deploy stops if one of those pages would be published without its password screen. The password can now be changed with `scripts/set-admin-password.sh`; before this, the deploy ignored the setting. Same change: on `/stylebible/compare`, switching Phone then Desktop no longer leaves blank space under columns 2 and 3.
+- Site re-copied from the live Wix site (2026-12-01), which Therese had changed since October. Homepage `/` rebuilt to today's Wix page: new opening, free-guide section, no price, gray and blue bands. Header is gray with Case Studies out of the menu (the page itself stays). Every page now ends with the "Schedule Your Confidential Conflict Assessment" band in the footer, and every "Click Here" goes straight to Calendly, as on Wix. Contact has the new row of address, phone, email and LinkedIn and a blue "Schedule Your Assessment" button. FAQ has its new heading and introduction (the twelve answers were unchanged). The blog shows only the three posts Wix still publishes, with their cover pictures, in Wix's new look; the ten older posts Wix unpublished are kept unpublished in `content/posts-archive`.
 
 ## In progress
 - Review copy at white.pasadenaworks.com (PR 1 of 2, 2026-12-01): password screen, purple Feedback tab with instructions and a feedback log, green Review tab, and a production leak guard. The DNS record is done. Still needed, each waiting for James's OK: create the `thirstypig/theresewhite-review` repository and its deploy key (`REVIEW_DEPLOY_KEY`), redeploy the comment Worker, and set its `RESOLVE_TOKEN` secret. PR 2 adds the first things to review: the Version 2 homepage, the Contact redesign, and the Collaborate and About drafts.
@@ -48,7 +49,8 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 - Contact redesign: needs wording approval, button names, field list, thank-you promises.
 
 ## Open bugs / known issues
-- Test site homepage `/` still shows the October 18 Wix words; Therese changed the live Wix homepage since (new headline, free-guide section, price removed). Must be updated before cutover.
+- The version 2 design sample (`/stylebible/home`) still uses the Wix homepage words of 2026-11-20. One heading has changed on Wix since: the calculator heading is now "What's That / Unresolved Workplace Conflict / Actually Costing You?".
+- The Wix copy can drift again whenever Therese edits Wix. Last full re-check: 2026-12-01 (captures in `docs/wix-capture/2026-12-01/`).
 - Placeholders copied verbatim from Wix ("[NUMBER] business days", "Add subtitle.").
 - Privacy and terms not lawyer-reviewed.
 - The lock on `/admin` and `/stylebible` keeps visitors and search engines out, but it is not real security: it runs in the browser and this repo is public. Nothing confidential belongs on those pages.

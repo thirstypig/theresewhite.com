@@ -8,15 +8,19 @@ import { logo } from "@/content/site";
 import { wixNav } from "@/content/wix/chrome";
 
 /**
- * The Wix header, measured on www.theresewhite.com on 2026-10-16.
+ * The Wix header, measured on www.theresewhite.com on 2026-10-16 and again
+ * on 2026-12-01, after Therese restyled it.
  *
- * Desktop: an 85px warm gray bar (#E8E6E6) with a 1px sand line under it,
- * pinned to the top while scrolling. The logo sits in a 3px electric-blue
- * frame with a drop shadow and is taller than the bar, so it hangs below it.
- * That overhang is the site's signature. The menu is six square tabs, nav
- * blue (#0D63D1) with a white Forum label; the current page and the one
- * under the pointer reverse to white with blue text. There is no Home tab;
- * the logo goes home.
+ * Desktop: an 87px gray bar (#CCCCCC since the restyle; it was warm gray
+ * #E8E6E6 with a sand line under it), pinned to the top while scrolling. The
+ * logo sits in a 3px electric-blue frame with a heavy shadow under it and is
+ * taller than the bar, so it hangs below it. That overhang is the site's
+ * signature. At 1,440 pixels wide the logo frame starts 100 pixels from the
+ * left edge and 8 from the top. The menu is five square tabs (Case Studies
+ * left the menu), nav blue (#0D63D1) with a white Forum label, 43 pixels
+ * tall with about 43 pixels of space either side of the label; the current
+ * page and the one under the pointer reverse to white with blue text. There
+ * is no Home tab; the logo goes home.
  *
  * Phone: logo on the left, a three-line menu icon on the right. The icon
  * opens a full-screen cream menu with an extra Home item, in the old teal
@@ -43,12 +47,12 @@ export function WixHeader() {
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#d8c7bd] bg-[#e8e6e6]">
-      <div className="mx-auto flex h-[96px] max-w-[1280px] items-center justify-between gap-4 px-4 md:h-[85px] md:justify-start md:gap-6 lg:px-[40px]">
+    <header className="sticky top-0 z-40 bg-[#cccccc]">
+      <div className="mx-auto flex h-[96px] max-w-[1280px] items-center justify-between gap-4 px-4 md:h-[87px] md:justify-start md:gap-6 lg:px-[20px] xl:gap-[7px]">
         <Link
           href="/"
           aria-label="L. Therese White, home"
-          className="relative z-10 block shrink-0 self-start rounded-[6px] border-[3px] border-[#1d2cf3] bg-white shadow-[0_0_3px_rgba(0,0,0,0.5),0_10px_12px_-6px_rgba(0,0,0,0.55)] mt-3 md:mt-[11px]"
+          className="relative z-10 block shrink-0 self-start rounded-[6px] border-[3px] border-[#1d2cf3] bg-white shadow-[0_0_3px_rgba(0,0,0,0.5),0_16px_14px_-8px_rgba(0,0,0,0.8)] mt-3 md:mt-[8px]"
         >
           <Image
             src={logo.src}
@@ -69,7 +73,7 @@ export function WixHeader() {
                   <Link
                     href={item.href}
                     aria-current={current ? "page" : undefined}
-                    className={`flex h-[43px] items-center border px-[9px] text-[14px] tracking-[0.05em] whitespace-nowrap transition-colors duration-[80ms] lg:px-[14px] lg:text-[17px] xl:px-[24px] xl:text-[19px] ${
+                    className={`flex h-[43px] items-center border px-[9px] text-[14px] tracking-[0.05em] whitespace-nowrap transition-colors duration-[80ms] lg:px-[22px] lg:text-[17px] xl:px-[43px] xl:text-[19px] ${
                       current
                         ? "border-[#0d63d1] bg-white text-[#0d63d1]"
                         : "border-white bg-[#0d63d1] text-white hover:border-[#0d63d1] hover:bg-white hover:text-[#0d63d1]"
