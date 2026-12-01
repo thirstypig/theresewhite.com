@@ -628,6 +628,101 @@ readable by anyone who looks.
 
 ---
 
+## Review staging site (white.pasadenaworks.com)
+
+A second copy of the whole site, for Bill and Therese to review things
+before they go live, modeled on the 1234 Ortho-K review copy
+(1234.pasadenaworks.com). It is the same code as the production site, built
+with one switch turned on, `SITE_MODE=review`. In the code that switch is
+the single `REVIEW` value in `src/lib/site-mode.ts`. With it on, every page
+gets:
+
+- **A password screen.** Reviewers type the password once per browser.
+  Capitals don't matter. Only a scrambled copy of the password is in this
+  repository, in `review/site/passphrase.json`; the password itself is never
+  written here. To change it, run `scripts/set-review-site-passphrase.sh` in
+  the Terminal app, commit the file, and rebuild. **This is not security:**
+  it keeps casual visitors and search engines out, and nothing more. Never
+  put anything confidential on the review copy.
+- **A noindex tag**, so search engines leave it alone even if they find it.
+- **A purple Feedback tab** on the right edge, just above the middle. It
+  opens a panel with instructions, a box for comments on the whole page,
+  and "Pin on page" for comments on one spot. Each page has its own
+  comments. At the bottom, a link to the **feedback log**
+  (`/_review/comments.html`), which lists every comment with its page, the
+  date it was made, and whether it has been addressed.
+- **A green Review tab** just below it, listing everything waiting for
+  review, each with a link to its page. The list comes from
+  `review/registry.json` (see that file's own notes for how to add an item).
+
+Nothing review-only is in `public/`, so none of it can reach the production
+build by accident. The files live in `review/` and
+`scripts/build-review-site.mjs` copies them in after the review build.
+
+### How the production site is protected
+
+The production deploy (`.github/workflows/deploy.yml`) runs
+`scripts/draft-guard.mjs` after the build. It **stops the deploy** if the
+production build contains anything from the review copy: its files, the
+password screen or either tab, "to confirm" highlights, a page listed as
+review-only in `review/registry.json`, a link to one, or a sentence listed
+there as proposed wording.
+
+For every pull request that changes the review copy, also prove the
+production site didn't change at all: build production on `main` and on the
+branch, then run `node scripts/compare-dist.mjs <main's out> <branch's out>`.
+It must print `identical`. It ignores only the random build number Next.js
+gives every build; any other difference is a real change to the live site.
+
+The browser tests check both builds: `npm run e2e:build` (two full builds,
+a few minutes), then `npm run test:e2e`. The production tests check none of
+the review tools are there; the review tests check they all work, with the
+comment service faked. To also test the real password, run
+`REVIEW_PASSPHRASE=<the password> npm run test:e2e` (it stays in your
+terminal, not in a file).
+
+### Rebuilding the review copy
+
+The review copy is not rebuilt on every push. Start it by hand:
+`gh workflow run deploy-review.yml`, or Actions → "Deploy the review copy"
+→ Run workflow. **Always start a fresh run; don't press Re-run on an old
+one.** An old run builds the code as it was then, and repeated reruns pile
+up old copies of the site on GitHub.
+
+### Comments: reading them and marking them addressed
+
+Comments go to the same Cloudflare service as the book and calculator pages
+(theresewhite-review, above), one thread per page: `white:en:home` for `/`,
+`white:en:about-therese` for `/about-therese/`, `white:en:blog_my-post` for
+`/blog/my-post/`.
+
+- `node scripts/review-comments.mjs list` shows open comments, each with
+  its page, date, thread and id. Add `--all` to include addressed ones.
+- `node scripts/review-comments.mjs resolve <thread> <id> --note "What we changed"`
+  marks one addressed. It disappears from its page and its pin goes away,
+  and the feedback log shows it as "Addressed" with the date. Nothing is
+  deleted. `reopen <thread> <id>` undoes it.
+- Marking comments addressed needs the service's `RESOLVE_TOKEN` secret.
+  The script reads it from `~/.config/theresewhite/resolve-token` (one line,
+  nothing else). It is never stored in this repository.
+
+### One-time setup
+
+| Step | Where | Who |
+|---|---|---|
+| DNS record: type **CNAME**, host **`white`**, value **`thirstypig.github.io`**. Leave the email records (MX, SPF) alone. | Squarespace → Domains → pasadenaworks.com → DNS | James, done 2026-12-01 |
+| Create the public repository `thirstypig/theresewhite-review` | GitHub | Waiting for James's OK |
+| Add a deploy key that can write to that repository only, and store its private half as the `REVIEW_DEPLOY_KEY` secret here | GitHub | Waiting for James's OK |
+| After the first run creates the `gh-pages` branch: Settings → Pages → Deploy from a branch → `gh-pages`, `/ (root)`; custom domain `white.pasadenaworks.com`; Enforce HTTPS | That repository | After the first run |
+| Deploy the updated comment service, which adds the review copy's address, the feedback log's listing and "mark addressed": `npx wrangler deploy` from `workers/review/` | Cloudflare | Waiting for James's OK (production action) |
+| Create the `RESOLVE_TOKEN` secret (`npx wrangler secret put RESOLVE_TOKEN` from `workers/review/`) and save the same value in `~/.config/theresewhite/resolve-token` | Cloudflare, and James's Mac | Waiting for James's OK |
+
+Until the comment service is redeployed, the review copy's tabs and
+password screen work, but comments can't be saved: the service doesn't yet
+accept requests from white.pasadenaworks.com.
+
+---
+
 ## Step 6 — Later: cutting over to theresewhite.com
 
 Not yet — only when the design is approved.

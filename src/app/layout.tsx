@@ -4,6 +4,7 @@ import "./globals.css";
 import { Consent } from "@/components/consent";
 import { contact } from "@/content/site";
 import { SITE_URL, IS_PRODUCTION_SITE } from "@/lib/site-config";
+import { REVIEW, allowIndexing } from "@/lib/site-mode";
 import {
   OG_IMAGE,
   SITE_TITLE,
@@ -82,8 +83,9 @@ export const metadata: Metadata = {
     images: [OG_IMAGE],
   },
   // Staging must never be indexed — it would compete with the live Wix site
-  // for her own name and split the ranking.
-  robots: IS_PRODUCTION_SITE
+  // for her own name and split the ranking. The review copy
+  // (white.pasadenaworks.com) never is either.
+  robots: allowIndexing(IS_PRODUCTION_SITE, REVIEW)
     ? { index: true, follow: true }
     : { index: false, follow: false },
 };
@@ -114,6 +116,42 @@ const structuredData = {
   ],
 };
 
+/*
+ * Applies the saved theme before first paint. Without this the page renders in
+ * the OS theme and then visibly repaints into the chosen one. It has to be
+ * inline and synchronous to beat the first paint — the content is a fixed
+ * literal, with no interpolation.
+ */
+const themeScript = (
+  <script
+    dangerouslySetInnerHTML={{
+      __html: `(function(){try{var t=localStorage.getItem("tw-theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t}}catch(e){}})();`,
+    }}
+  />
+);
+
+/*
+ * Review copy only (white.pasadenaworks.com): the password screen, the purple
+ * Feedback tab and the green Review tab. The files are copied in by
+ * scripts/build-review-site.mjs after the build. They are never in public/, so
+ * the production build has neither the files nor these tags, and
+ * scripts/draft-guard.mjs fails the production deploy if either shows up.
+ * config.js, model.js and gate.js load without defer on purpose: the password
+ * screen has to hide the page before it is drawn.
+ */
+const reviewScripts = (
+  <>
+    {/* eslint-disable-next-line @next/next/no-sync-scripts -- gate.js needs its settings before first paint */}
+    <script src="/_review/config.js" />
+    {/* eslint-disable-next-line @next/next/no-sync-scripts -- the tabs read it */}
+    <script src="/_review/model.js" />
+    {/* eslint-disable-next-line @next/next/no-sync-scripts -- hides the page before it is drawn */}
+    <script src="/_review/gate.js" />
+    <script src="/_review/overlay.js" defer />
+    <script src="/_review/review-tab.js" defer />
+  </>
+);
+
 export default function RootLayout({
   children,
 }: {
@@ -125,19 +163,13 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${fraunces.variable} ${instrumentSans.variable} ${martianMono.variable} h-full`}
     >
-      <head>
-        {/*
-          Applies the saved theme before first paint. Without this the page
-          renders in the OS theme and then visibly repaints into the chosen
-          one. It has to be inline and synchronous to beat the first paint —
-          the content is a fixed literal, with no interpolation.
-        */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem("tw-theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t}}catch(e){}})();`,
-          }}
-        />
-      </head>
+      {/*
+        In production the head holds only the theme script, exactly as before
+        the review copy existed. Writing `{REVIEW && ...}` beside it instead
+        would add an empty slot that changes the data Next.js writes into every
+        page, so the production build would no longer match byte for byte.
+      */}
+      <head>{REVIEW ? <>{themeScript}{reviewScripts}</> : themeScript}</head>
       {/*
         Deliberately thin. The header, footer and skip link live in
         src/app/(site)/layout.tsx so landing pages under (landing) can render

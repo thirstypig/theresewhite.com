@@ -1,19 +1,25 @@
-// Feedback panel and click-to-place pins for book.theresewhite.com and
-// calculator.theresewhite.com while they are under review. Comments are stored
-// by the theresewhite-review Worker (workers/review/). Added to the published
-// page by scripts/build-calculator-site.mjs (addReviewOverlay), never to the
-// main site. Adapted from the VIPOK project's review/overlay.js. Remove before
-// the pages launch.
+// The purple Feedback tab: a comment panel and click-to-place pins. Comments
+// are stored by the theresewhite-review Worker (workers/review/). Used in two
+// places, never on the production site:
+//  - the review copy, white.pasadenaworks.com, where every page has its own
+//    thread worked out from its address (review/site/model.js), the panel
+//    opens with instructions, and it links to the feedback log;
+//  - book.theresewhite.com and calculator.theresewhite.com while they are
+//    under review, where scripts/build-calculator-site.mjs (addReviewOverlay)
+//    sets one fixed thread ("book:en:home").
+// Adapted from the VIPOK project's review/overlay.js.
 //
-// Each page has one thread, set at build time ("book:en:home",
-// "calculator:en:home"). Pins are stored as a percentage of the whole page, so
-// a pin placed on a desktop can sit off target on a phone, where the page is
-// laid out differently.
+// Pins are stored as a percentage of the whole page, so a pin placed on a
+// desktop can sit off target on a phone, where the page is laid out
+// differently. Comments marked addressed (scripts/review-comments.mjs) no
+// longer show here or as pins; they stay in the feedback log.
 //
 // Comments are untrusted input: they are rendered with textContent only.
 (function () {
   const cfg = window.TW_REVIEW || {};
-  if (!cfg.thread) return;
+  const model = window.TWReviewModel;
+  if (cfg.site && model) cfg.thread = model.threadFromPath(cfg.site, location.pathname) || "";
+  if (!cfg.thread && !cfg.site) return;
   const OPEN_KEY = "tw-review-open";
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -24,14 +30,17 @@
 #vr-tab,#vr-panel,#vr-pins,#vr-hint{--vr-bg:#fff;--vr-ink:#111827;--vr-muted:#4b5563;
   --vr-line:#d1d5db;--vr-brand:#1f3864;--vr-on-brand:#fff;--vr-sunk:#f3f4f6;
   font:14px/1.5 system-ui,sans-serif;color:var(--vr-ink)}
-/* Sticky-note yellow: a color neither page uses, so the tab and the pins read
-   as review tools and stay visible on the book page's navy and the
-   calculator's blue. Ink on it is ~13:1. */
+/* Purple, a color none of the pages use, so the tab reads as a review tool.
+   White on #5b21b6 is about 8.6:1. Sized like the tabs on
+   karmart.pasadenaworks.com: large and easy to hit, slimmer on phones (below).
+   When the green Review tab is also on the page (review-tab.js adds
+   vr-two-tabs), Feedback sits just above the middle and Review just below. */
 #vr-tab{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:2147483000;writing-mode:vertical-rl;
-  padding:16px 10px;border:1px solid #c9a400;border-right:0;border-radius:10px 0 0 10px;cursor:pointer;
-  background:#ffd84d;color:#1d1600;font-weight:700;font-size:15px;letter-spacing:.02em;
+  padding:26px 15px;border:1px solid #3b0f80;border-right:0;border-radius:12px 0 0 12px;cursor:pointer;
+  background:#5b21b6;color:#fff;font-weight:700;font-size:19px;letter-spacing:.03em;
   box-shadow:0 2px 4px rgba(0,0,0,.25),0 8px 20px rgba(0,0,0,.3)}
-#vr-tab:hover{background:#ffe27a}
+#vr-tab:hover{background:#6d28d9}
+html.vr-two-tabs #vr-tab{top:calc(50% - 6px);transform:translateY(-100%)}
 #vr-panel{position:fixed;top:0;right:0;bottom:0;z-index:2147483001;width:min(360px,100vw);display:flex;flex-direction:column;
   gap:10px;padding:14px;overflow:auto;background:var(--vr-bg);border-left:1px solid var(--vr-line);
   box-shadow:0 8px 24px rgba(0,0,0,.15);box-sizing:border-box}
@@ -57,7 +66,12 @@
 #vr-pins{position:absolute;left:0;top:0;width:100%;z-index:2147482999;pointer-events:none}
 .vr-pin{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;width:28px;height:28px;border-radius:50%;
   display:grid;place-items:center;padding:0;cursor:pointer;font:700 13px/1 system-ui,sans-serif;
-  background:#ffd84d;color:#1d1600;border:2px solid #1d1600;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.4)}
+  background:#5b21b6;color:#fff;border:2px solid #fff;box-shadow:0 0 0 2px #3b0f80,0 2px 6px rgba(0,0,0,.4)}
+.vr-howto{border:1px solid var(--vr-line);border-radius:8px;background:#f5f3ff;padding:8px 10px}
+.vr-howto summary{cursor:pointer;font-weight:700}
+.vr-howto ol{margin:6px 0 0;padding-left:20px;display:grid;gap:4px}
+.vr-log{margin:0;padding-top:8px;border-top:1px solid var(--vr-line)}
+.vr-log a{color:var(--vr-brand);font-weight:600}
 .vr-pin.vr-draft{opacity:.7}
 .vr-pop{position:absolute;pointer-events:auto;width:min(280px,calc(100vw - 32px));box-sizing:border-box;display:grid;gap:8px;padding:12px;
   border-radius:10px;background:var(--vr-bg);border:1px solid var(--vr-line);box-shadow:0 8px 24px rgba(0,0,0,.2)}
@@ -68,7 +82,11 @@
 #vr-hint .vr-btn{padding:4px 10px}
 html.vr-placing,html.vr-placing *{cursor:crosshair!important}
 html.vr-placing #vr-panel,html.vr-placing #vr-panel *,html.vr-placing #vr-hint,html.vr-placing #vr-hint *{cursor:auto!important}
-@media (max-width:640px){#vr-panel{width:100vw;border-left:0}}
+/* Phones: full-width panel; smaller tab so it covers less of the page; 16px
+   fields so iOS Safari doesn't zoom the page when one is focused. */
+@media (max-width:640px){#vr-panel{width:100vw;border-left:0}
+  #vr-tab{padding:16px 9px;font-size:15px;border-radius:10px 0 0 10px}
+  #vr-panel textarea,.vr-pop textarea{font-size:16px}}
 [hidden]{display:none!important}`;
 
   const el = (tag, props = {}, kids = []) => {
@@ -104,10 +122,26 @@ html.vr-placing #vr-panel,html.vr-placing #vr-panel *,html.vr-placing #vr-hint,h
       el("div", { className: "vr-row" }, [addBtn, pinBtn]),
     ]);
     form.style.cssText = "display:grid;gap:6px";
+    // The review copy opens with how-to steps and ends with a link to the
+    // feedback log. The book and calculator pages keep their shorter panel.
+    const howTo = cfg.site ? el("details", { className: "vr-howto", open: true }, [
+      el("summary", { textContent: "Instructions" }),
+      el("ol", {}, [
+        el("li", { textContent: "To comment on one spot, click Pin on page, then click that spot. A box opens there for your comment. Press Esc to cancel." }),
+        el("li", { textContent: "To comment on the whole page, type in the box below and click Add comment." }),
+        el("li", { textContent: "Each page has its own comments. Move to another page and this panel shows that page's comments." }),
+        el("li", { textContent: "Once we've made the change, your comment and its pin disappear from the page. The feedback log keeps it, marked Addressed with the date." }),
+      ]),
+    ]) : null;
+    const logLink = cfg.logUrl ? el("p", { className: "vr-log" }, [
+      el("a", { href: cfg.logUrl, textContent: "See every comment and what's been addressed" }),
+    ]) : null;
     const panel = el("aside", { id: "vr-panel", hidden: true }, [
       el("div", { className: "vr-head" }, [el("p", { className: "vr-title" }, ["Feedback ", routeLabel]), closeBtn]),
-      el("p", { className: "vr-note", textContent: "Comments are not private: other reviewers see them, and so could anyone who finds where they are stored. Don't include anything confidential. Use Pin on page to point at a spot." }),
+      ...(howTo ? [howTo] : []),
+      el("p", { className: "vr-note", textContent: "Comments are not private: other reviewers see them, and so could anyone who finds where they are stored. Don't include anything confidential." }),
       form, status, list,
+      ...(logLink ? [logLink] : []),
     ]);
     panel.setAttribute("aria-label", "Review feedback");
     const layer = el("div", { id: "vr-pins" });
@@ -141,10 +175,13 @@ html.vr-placing #vr-panel,html.vr-placing #vr-panel *,html.vr-placing #vr-hint,h
       tab.hidden = open;
       tab.setAttribute("aria-expanded", String(open));
       store.set(OPEN_KEY, open ? "1" : "0");
+      // Only one panel at a time: the Review tab closes itself on this.
+      if (open) document.dispatchEvent(new CustomEvent("vr-panel-open", { detail: "feedback" }));
       if (focus) (open ? text : tab).focus();
     }
     tab.addEventListener("click", () => setOpen(true));
     closeBtn.addEventListener("click", () => setOpen(false));
+    document.addEventListener("vr-panel-open", e => { if (e.detail !== "feedback" && !panel.hidden) setOpen(false, false); });
 
     // ---------- API ----------
     async function api(path, init) {
@@ -154,16 +191,24 @@ html.vr-placing #vr-panel,html.vr-placing #vr-panel *,html.vr-placing #vr-hint,h
       if (!res.ok) throw new Error(body.error || `Request failed (${res.status})`);
       return body;
     }
+    // Addressed comments stay in the Worker (and the feedback log) but no
+    // longer show on the page.
+    const stillOpen = list => list.filter(c => !(c && typeof c.resolvedAt === "string" && c.resolvedAt));
     async function load() {
       const seq = ++loadSeq;
       thread = currentThread();
       comments = [];
+      if (!thread) {
+        status.textContent = "Comments can't be saved on this page: its address has characters the comment service doesn't accept.";
+        render();
+        return;
+      }
       status.textContent = "Loading…";
       render();
       try {
         const body = await api(`/comments?thread=${encodeURIComponent(thread)}`);
         if (seq !== loadSeq) return;                 // the route changed meanwhile
-        comments = Array.isArray(body.comments) ? body.comments : [];
+        comments = stillOpen(Array.isArray(body.comments) ? body.comments : []);
         status.textContent = "";
       } catch (err) {
         if (seq !== loadSeq) return;
@@ -191,7 +236,7 @@ html.vr-placing #vr-panel,html.vr-placing #vr-panel *,html.vr-placing #vr-hint,h
     }
     function render() {
       tab.textContent = `Feedback (${comments.length})`;
-      routeLabel.textContent = "\u00b7 " + thread.split(":")[0];
+      routeLabel.textContent = "\u00b7 " + (cfg.site ? location.pathname : thread.split(":")[0]);
       const nums = pinNumbers();
 
       list.replaceChildren();

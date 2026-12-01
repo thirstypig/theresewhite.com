@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Feedback log: L. Therese White review copy</title>
+<script src="/_review/config.js"></script>
+<script src="/_review/model.js"></script>
+<script src="/_review/gate.js"></script>
+<style>
+  body{margin:0;background:#f9fafb;color:#111827;font:16px/1.5 system-ui,sans-serif}
+  main{max-width:1000px;margin:0 auto;padding:32px 20px 64px}
+  h1{margin:0 0 8px;font-size:28px}
+  p{margin:0 0 12px}
+  .intro{color:#374151;max-width:70ch}
+  a{color:#1f3864}
+  #log-counts{font-weight:600}
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #d1d5db;border-radius:8px;overflow:hidden}
+  th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid #e5e7eb}
+  th{background:#f3f4f6;font-size:14px}
+  td.text{white-space:pre-wrap;overflow-wrap:anywhere;max-width:48ch}
+  tr.addressed td{color:#4b5563}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:13px;font-weight:700}
+  .badge.open{background:#ede9fe;color:#3b0f80}
+  .badge.done{background:#dcfce7;color:#14532d}
+  .pin,.note{display:block;font-size:13px;color:#4b5563}
+  @media (max-width:700px){
+    table,thead,tbody,tr,td{display:block}
+    thead{position:absolute;left:-9999px}
+    td{border:0;padding:4px 12px}
+    td::before{content:attr(data-label) ": ";font-weight:600}
+    tr{border-bottom:1px solid #e5e7eb;padding:8px 0}
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Feedback log</h1>
+  <p class="intro">Every comment left with the purple Feedback tab on the review copy, newest first. Open comments come first. Once we've made a change, the comment disappears from its page and shows here as Addressed, with the date.</p>
+  <p><a href="/">Back to the review copy</a></p>
+  <p id="log-counts" hidden></p>
+  <p id="log-state" role="status">Loading comments…</p>
+  <table id="log-table" hidden>
+    <thead><tr><th scope="col">Page</th><th scope="col">Comment</th><th scope="col">Made</th><th scope="col">Status</th></tr></thead>
+    <tbody id="log-body"></tbody>
+  </table>
+</main>
+<script src="/_review/comments-log.js" defer></script>
+</body>
+</html>

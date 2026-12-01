@@ -81,6 +81,14 @@ jobs:
       - name: Assert link-preview cards, and that locked pages ship locked
         run: npm run verify:build
 
+      # The review copy (white.pasadenaworks.com) is built from this same code
+      # with SITE_MODE=review. This stops the deploy if anything meant only
+      # for it reached this build: the password screen or either review tab,
+      # their files, draft or questions pages, "to confirm" highlights, or
+      # proposed wording listed in review/registry.json.
+      - name: Assert nothing from the review copy is in the production build
+        run: npm run guard:drafts
+
       # A 200 on / proves nothing here: the HTML is always fine, it's the
       # root-absolute /_next/* paths that break when the served root isn't the
       # site root. Check the built output instead of trusting the exit code.

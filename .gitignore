@@ -12,6 +12,10 @@
 
 # testing
 /coverage
+# Browser tests: the two builds they run against (npm run e2e:build) and their reports
+/.e2e/
+/test-results/
+/playwright-report/
 
 # next.js
 /.next/
