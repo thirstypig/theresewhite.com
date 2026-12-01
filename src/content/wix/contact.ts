@@ -3,7 +3,10 @@
  * as the page shows them, top to bottom.
  *
  * Captured from the rendered page on 2026-10-18
- * (docs/wix-capture/contact.json). Do not edit the words: James decided on
+ * (docs/wix-capture/contact.json) and checked again on 2026-12-01, when
+ * Therese had added the row of contact details (`info`) and taken the big
+ * "Contact" heading off the page; `title` stays only for the Contact draft
+ * at /contact-draft. Do not edit the words: James decided on
  * 2026-10-18 that the first build matches the Wix site word for word, and the
  * copy gets its own review later. Wix's invisible spacer characters and empty
  * lines are the only thing removed.
@@ -46,6 +49,21 @@ export const wixContact = {
   },
   urgentFollowUp:
     "I answer my own phone and read my own email. Say it's urgent and I'll treat it that way.",
+  /**
+   * The row of four contact details Therese added above the page's heading
+   * after October (seen 2026-12-01). The email link opens a new message with
+   * the subject line Wix sets, and Connect is a LinkedIn icon only.
+   */
+  info: {
+    address: { label: "Mailing Address", lines: ["10736 Jefferson Blvd, #363", "Culver City, CA 90230"] },
+    phone: { label: "Phone", text: "323-291-4813", href: "tel:+1-323-291-4813" },
+    email: {
+      label: "Email",
+      text: "Therese@ThereseWhite.com",
+      href: "mailto:therese@theresewhite.com?subject=I%20found%20you%20from%20your%20website%20-%20ThereseWhite.com",
+    },
+    connect: { label: "Connect", linkedIn: "https://www.linkedin.com/in/l-therese-white/", linkedInLabel: "LinkedIn" },
+  },
   image: {
     src: "/wix/contact/plan-chalkboard.webp",
     // Cropped the way Wix crops it (547 × 400 from the 640 × 427 original).

@@ -116,5 +116,8 @@ export function markdownToPlainText(markdown: string): string {
     .replace(/\[([^[\]]+)\]\(([^)\s]+)\)/g, "$1")
     .replace(/\*+/g, "")
     .replace(/\\\n/g, "\n")
-    .replace(/^- /gm, "");
+    .replace(/^- /gm, "")
+    // A numbered list's numbers are drawn by the browser, not part of the
+    // text, so a page's text (and Wix's) has no "1. " in it.
+    .replace(/^\d+\. /gm, "");
 }

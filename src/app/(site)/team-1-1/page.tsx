@@ -1,5 +1,4 @@
 import Image from "next/image";
-import { AssessmentBand } from "@/components/wix/wix-ui";
 import {
   wixEndorsements as page,
   type WixRichParagraph,
@@ -98,8 +97,6 @@ export default function EndorsementsPage() {
           ))}
         </div>
       </section>
-
-      <AssessmentBand background="#E8E6E6" />
     </>
   );
 }

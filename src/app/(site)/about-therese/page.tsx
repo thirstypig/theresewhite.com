@@ -1,5 +1,4 @@
 import Image from "next/image";
-import { AssessmentBand } from "@/components/wix/wix-ui";
 import { wixAboutTherese as page } from "@/content/wix/about-therese";
 import { pageMetadata } from "@/lib/page-metadata";
 
@@ -175,8 +174,6 @@ export default function AboutTheresePage() {
           </div>
         </div>
       </section>
-
-      <AssessmentBand background="#E8E6E6" />
     </>
   );
 }

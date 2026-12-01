@@ -9,14 +9,19 @@
  * copy gets its own review later. That includes the spaced ellipses, the
  * mixed straight and curly apostrophes, and "screw up royally".
  *
- * "12 Strategic Questions You Should Ask . . ." is the page's heading, at the
+ * "12 Important Questions You Should Ask . . ." is the page's heading, at the
  * top of the page. On Wix it is plain text: it does not link anywhere or open
  * anything (checked on the live page, 2026-10-18).
  */
 export const wixFaq = {
-  title: "12 Strategic Questions You Should Ask . . .",
+  // Heading and introduction as rewritten on Wix after October (seen
+  // 2026-12-01). They were "12 Strategic Questions You Should Ask . . ." and
+  // "Choosing the right strategic partner is a big decision . . .". The
+  // twelve questions and answers below were checked against the live page
+  // the same day and had not changed.
+  title: "12 Important Questions You Should Ask . . .",
   intro:
-    "Choosing the right strategic partner is a big decision — and the right questions make all the difference. Before you commit to any project or collaboration, these twelve questions will help you think clearly, plan wisely, and move forward with confidence.",
+    "Hiring the right mediator comes down to asking the right questions up front. Run through these questions before bringing someone in. Click each one to see my answer.",
   items: [
     {
       q: "Why should we invest in outside assistance instead of just handling difficult conflicts internally?",
