@@ -44,6 +44,10 @@
     "@media (max-width:640px){#rv-panel{width:100vw;border-left:0}",
     "  #rv-tab{padding:16px 9px;font-size:15px;border-radius:10px 0 0 10px}}",
     "#rv-panel[hidden],#rv-tab[hidden]{display:none!important}",
+    // While the Feedback panel is open, sit just left of it so it can still be clicked (desktop only).
+    "@media (min-width:641px){html.vr-fb-open #rv-tab{right:360px}}",
+    // The review copy runs no analytics, so the cookie question is only noise for reviewers.
+    "[role=dialog][aria-label=\"Cookie preferences\"]{display:none!important}",
   ].join("\n");
 
   function el(tag, props, kids) {
@@ -108,6 +112,7 @@
       tab.hidden = open;
       tab.setAttribute("aria-expanded", String(open));
       store.set(OPEN_KEY, open ? "1" : "0");
+      document.documentElement.classList.toggle("vr-rv-open", open);
       if (open) document.dispatchEvent(new CustomEvent("vr-panel-open", { detail: "review" }));
       if (focus !== false) (open ? close : tab).focus();
     }

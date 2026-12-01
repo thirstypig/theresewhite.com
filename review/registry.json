@@ -6,7 +6,9 @@
     "reviewOnlyRoutes: pages that exist only in the review copy, such as a questions page or a draft at its future address. scripts/draft-guard.mjs fails the production deploy if any of them, or a link to one, is in the production build.",
     "proposalStrings: proposed wording shown only in the review copy. The same guard fails the production deploy if any of these sentences appears in it. Keep each one at least 16 characters, so it is specific enough to search for."
   ],
-  "notes": [],
+  "notes": [
+    "The contact form on this copy is live: anything you send through it really reaches Therese."
+  ],
   "items": [],
   "reviewOnlyRoutes": [],
   "proposalStrings": []

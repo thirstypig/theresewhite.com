@@ -41,6 +41,8 @@
   box-shadow:0 2px 4px rgba(0,0,0,.25),0 8px 20px rgba(0,0,0,.3)}
 #vr-tab:hover{background:#6d28d9}
 html.vr-two-tabs #vr-tab{top:calc(50% - 6px);transform:translateY(-100%)}
+/* While the Review panel is open, sit just left of it so it can still be clicked (desktop; on phones the panels are full width). */
+@media (min-width:641px){html.vr-rv-open #vr-tab{right:360px}}
 #vr-panel{position:fixed;top:0;right:0;bottom:0;z-index:2147483001;width:min(360px,100vw);display:flex;flex-direction:column;
   gap:10px;padding:14px;overflow:auto;background:var(--vr-bg);border-left:1px solid var(--vr-line);
   box-shadow:0 8px 24px rgba(0,0,0,.15);box-sizing:border-box}
@@ -175,6 +177,7 @@ html.vr-placing #vr-panel,html.vr-placing #vr-panel *,html.vr-placing #vr-hint,h
       tab.hidden = open;
       tab.setAttribute("aria-expanded", String(open));
       store.set(OPEN_KEY, open ? "1" : "0");
+      document.documentElement.classList.toggle("vr-fb-open", open);
       // Only one panel at a time: the Review tab closes itself on this.
       if (open) document.dispatchEvent(new CustomEvent("vr-panel-open", { detail: "feedback" }));
       if (focus) (open ? text : tab).focus();
