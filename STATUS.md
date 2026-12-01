@@ -42,8 +42,9 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 ## In progress
 - Review copy at white.pasadenaworks.com (PR 1 of 2, 2026-12-01): password screen, purple Feedback tab with instructions and a feedback log, green Review tab, and a production leak guard. The DNS record is done. Still needed, each waiting for James's OK: create the `thirstypig/theresewhite-review` repository and its deploy key (`REVIEW_DEPLOY_KEY`), redeploy the comment Worker, and set its `RESOLVE_TOKEN` secret. PR 2 adds the first things to review: the Version 2 homepage, the Contact redesign, and the Collaborate and About drafts.
 - Version 2 homepage design: next is turning on comment pins on `/stylebible` so Bill (mainly) and Therese can review and approve it. Those pages are locked since 2026-11-21, so the reviewers need a password first (the admin one, or one of their own: undecided). Once approved, the rest of the site gets built in that design.
-- Field Notes issue #1 drafted in Kit for Tuesday 2026-12-01; awaiting a test send and James's approval. Still to test: whether the welcome email reaches someone already on the list.
-- Field Notes monthly draft job runs on James's Mac (`scripts/field-notes/draft.sh`, every Thursday 9 a.m.; acts only on the Thursday before a first Tuesday). It saves a Kit draft and never sends; a safety check blocks any scheduling. Needs a long-lived Claude Code token in the Keychain to keep working past 2026-11-22.
+- Moving email from Kit to Loops (James, 2026-12-01). Book signups and Therese's Field Notes will move to a new Loops team of Therese's own, not the existing "Pasadena Works" team. Loops' free plan includes automated emails, so new signups can get a proper welcome email. Before Loops can send, James adds Loops' DNS records in Wix, which runs theresewhite.com's DNS. Kit had 6 active subscribers, mostly test addresses.
+- Field Notes issue #1 was not sent on 2026-12-01. It is held for Loops and becomes Loops' first send once the domain is verified. Its text is Kit draft 26669990.
+- Field Notes monthly draft job on James's Mac (`scripts/field-notes/draft.sh`) failed on 2026-11-26 without saving anything. The scheduled job couldn't find Node, so the Kit connector never started. It only works with Kit and must be rewritten for Loops. It also still needs a long-lived Claude Code token in the Keychain.
 - Confirming the `/collaborate` form submission reached Therese.
 - Contact redesign: needs wording approval, button names, field list, thank-you promises.
 
@@ -52,7 +53,7 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 - Placeholders copied verbatim from Wix ("[NUMBER] business days", "Add subtitle.").
 - Privacy and terms not lawyer-reviewed.
 - The lock on `/admin` and `/stylebible` keeps visitors and search engines out, but it is not real security: it runs in the browser and this repo is public. Nothing confidential belongs on those pages.
-- The admin password is still the one the site was built with, which is in the public repo. It now guards `/stylebible` too. James changes it by running `scripts/set-admin-password.sh`.
+- The `/admin` and `/stylebible` password is kept as the one the site was built with, on purpose (James, 2026-12-01), so Bill and Therese can type it easily. It is in the public repo's history and easy to guess, so it only keeps casual visitors out. James can change it at any time by running `scripts/set-admin-password.sh` in the Terminal app, then `gh workflow run deploy.yml`.
 - Kit confirmation email likely never test-delivered.
 
 ## Next phases (in order)
