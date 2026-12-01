@@ -5,7 +5,11 @@
   "scripts": {
     "dev": "next dev -p 3160",
     "build": "next build && cp out/opengraph-image out/og.png",
+    "build:review": "SITE_MODE=review NEXT_PUBLIC_SITE_URL=https://white.pasadenaworks.com next build && cp out/opengraph-image out/og.png && node scripts/build-review-site.mjs out",
     "verify:build": "node scripts/verify-built-output.mjs",
+    "guard:drafts": "node scripts/draft-guard.mjs out",
+    "e2e:build": "npm run build && rm -rf .e2e && mkdir -p .e2e && cp -R out .e2e/production && npm run build:review && cp -R out .e2e/review",
+    "test:e2e": "playwright test",
     "serve": "npx serve out -l 3160",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -19,6 +23,7 @@
     "react-dom": "19.2.8"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

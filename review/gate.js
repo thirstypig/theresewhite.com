@@ -1,5 +1,7 @@
-// Password screen for book.theresewhite.com and calculator.theresewhite.com
-// while they are under review. Added to the published page by
+// Password screen for pages under review. Used on the review copy,
+// white.pasadenaworks.com, where scripts/build-review-site.mjs supplies the
+// hash from review/site/passphrase.json. Also used on book.theresewhite.com
+// and calculator.theresewhite.com while they are under review, added by
 // scripts/build-calculator-site.mjs (addReviewOverlay) when the
 // REVIEW_PASSPHRASE_HASH repository variable is set. Adapted from the VIPOK
 // project's review/gate.js.

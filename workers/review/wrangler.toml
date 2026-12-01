@@ -1,13 +1,18 @@
-# Review comments for book.theresewhite.com and calculator.theresewhite.com.
+# Review comments for the review copy (white.pasadenaworks.com) and for
+# book.theresewhite.com and calculator.theresewhite.com.
 # Deploy from this folder with `npx wrangler deploy`. That is a production
-# action: it changes what reviewers' comments go to.
+# action: it changes what reviewers' comments go to. Ask James first.
+#
+# Secret, set once with `npx wrangler secret put RESOLVE_TOKEN` (never in this
+# repository): lets scripts/review-comments.mjs mark comments addressed.
+# Until it is set, marking a comment addressed always answers 401.
 name = "theresewhite-review"
 main = "src/index.js"
 compatibility_date = "2026-09-01"
 
 [vars]
-# Only these two pages may call this Worker from a browser.
-ALLOWED_ORIGINS = "https://book.theresewhite.com,https://calculator.theresewhite.com"
+# Only these pages may call this Worker from a browser.
+ALLOWED_ORIGINS = "https://book.theresewhite.com,https://calculator.theresewhite.com,https://white.pasadenaworks.com"
 
 # Its own storage. Never share it with another project.
 [[kv_namespaces]]

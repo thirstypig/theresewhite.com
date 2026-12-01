@@ -1,0 +1,4 @@
+{
+  "_about": "The review copy's password, stored only as a scrambled copy: the SHA-256 of 'theresewhite-review:' followed by the password, trimmed and lowercased, so capitals don't matter. Never write the password itself anywhere in this repository. To change it, run scripts/set-review-site-passphrase.sh in the Terminal app, commit this file, and rebuild the review copy.",
+  "hash": "21417e4172a3d590a51b04f757f2488a5ac71fb190708fb2b8c754d0f0b381ae"
+}

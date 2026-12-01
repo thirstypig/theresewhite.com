@@ -1,6 +1,6 @@
 # STATUS — theresewhite.com
 
-**Last updated:** 2026-11-21
+**Last updated:** 2026-12-01
 
 ## One-line description
 Static Next.js rebuild of the Wix marketing site for L. Therese White, employment mediator and workplace conflict coach, plus a calculator subdomain and a free-guide signup subdomain.
@@ -14,10 +14,12 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 - Next.js 16 (static export), React 19, Tailwind v4, TypeScript, Vitest.
 - GitHub Pages via `.github/workflows/deploy.yml` on push to `main`.
 - Web3Forms (forms), Kit (guide signups), Calendly (booking), consent-gated analytics.
-- Cloudflare Worker (`workers/review`) for reviewer comments; currently off.
+- Cloudflare Worker (`workers/review`) for reviewer comments: off on the book and calculator pages; being extended for the review copy (needs a redeploy, waiting for James's OK).
+- Review copy: the same code built with `SITE_MODE=review` (`.github/workflows/deploy-review.yml`, run by hand), published from `thirstypig/theresewhite-review`. `scripts/draft-guard.mjs` stops the production deploy if anything review-only reaches it.
 
 ## URLs
 - Staging: https://theresewhite.bahtzang.com (`noindex`)
+- Review copy for Bill and Therese: https://white.pasadenaworks.com (password screen, `noindex`; not live until the setup below is done)
 - Production: https://www.theresewhite.com — still on Wix
 - https://calculator.theresewhite.com
 - https://book.theresewhite.com
@@ -38,6 +40,7 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 - Style bible locked (2026-11-21): every page under `/stylebible` opens only with the `/admin` password, and the deploy stops if one of those pages would be published without its password screen. The password can now be changed with `scripts/set-admin-password.sh`; before this, the deploy ignored the setting. Same change: on `/stylebible/compare`, switching Phone then Desktop no longer leaves blank space under columns 2 and 3.
 
 ## In progress
+- Review copy at white.pasadenaworks.com (PR 1 of 2, 2026-12-01): password screen, purple Feedback tab with instructions and a feedback log, green Review tab, and a production leak guard. The DNS record is done. Still needed, each waiting for James's OK: create the `thirstypig/theresewhite-review` repository and its deploy key (`REVIEW_DEPLOY_KEY`), redeploy the comment Worker, and set its `RESOLVE_TOKEN` secret. PR 2 adds the first things to review: the Version 2 homepage, the Contact redesign, and the Collaborate and About drafts.
 - Version 2 homepage design: next is turning on comment pins on `/stylebible` so Bill (mainly) and Therese can review and approve it. Those pages are locked since 2026-11-21, so the reviewers need a password first (the admin one, or one of their own: undecided). Once approved, the rest of the site gets built in that design.
 - Field Notes issue #1 drafted in Kit for Tuesday 2026-12-01; awaiting a test send and James's approval. Still to test: whether the welcome email reaches someone already on the list.
 - Field Notes monthly draft job runs on James's Mac (`scripts/field-notes/draft.sh`, every Thursday 9 a.m.; acts only on the Thursday before a first Tuesday). It saves a Kit draft and never sends; a safety check blocks any scheduling. Needs a long-lived Claude Code token in the Keychain to keep working past 2026-11-22.

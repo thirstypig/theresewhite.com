@@ -1,0 +1,195 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * The review copy (white.pasadenaworks.com), built with SITE_MODE=review.
+ *
+ * The comment service is always faked here (page.route); these tests never
+ * reach the real Worker. The real password is never written in this
+ * repository: run with REVIEW_PASSPHRASE=<the password> to test it against
+ * the real stored hash. Without it, the tests swap in the hash of a test
+ * phrase, which still proves the screen works and ignores capitals.
+ */
+
+const API = "https://theresewhite-review.jimmyc316.workers.dev";
+const scramble = (s: string) => createHash("sha256").update("theresewhite-review:" + s.trim().toLowerCase()).digest("hex");
+const REAL = process.env.REVIEW_PASSPHRASE;
+const PHRASE = REAL ?? "test phrase";
+const HASH = REAL
+  ? JSON.parse(readFileSync(join(__dirname, "..", "review", "site", "passphrase.json"), "utf8")).hash
+  : scramble(PHRASE);
+
+type Comment = { id: string; text: string; createdAt: string; thread: string; xPercent?: number; yPercent?: number; resolvedAt?: string };
+
+/** A fake comment service. Returns what it received, so tests can check it. */
+async function fakeWorker(page: Page, seed: Comment[] = []) {
+  const store: Comment[] = [...seed];
+  const posted: Record<string, unknown>[] = [];
+  await page.route(`${API}/**`, async (route) => {
+    const url = new URL(route.request().url());
+    const headers = { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" };
+    if (route.request().method() === "POST" && url.pathname === "/comments") {
+      const body = route.request().postDataJSON();
+      posted.push(body);
+      const c = { id: `c${store.length + 1}`, createdAt: new Date().toISOString(), ...body };
+      store.push(c);
+      return route.fulfill({ status: 201, headers, body: JSON.stringify({ comment: c }) });
+    }
+    if (url.pathname === "/comments/all") return route.fulfill({ headers, body: JSON.stringify({ comments: store }) });
+    const thread = url.searchParams.get("thread");
+    return route.fulfill({ headers, body: JSON.stringify({ comments: store.filter((c) => c.thread === thread) }) });
+  });
+  if (!REAL) {
+    // Swap the stored hash for the test phrase's; everything else is the real file.
+    await page.route("**/_review/config.js", async (route) => {
+      const res = await route.fetch();
+      const text = (await res.text()).replace(/"hash":"[0-9a-f]{64}"/, `"hash":"${HASH}"`);
+      return route.fulfill({ response: res, body: text });
+    });
+  }
+  return { store, posted };
+}
+
+/** Skips the password screen, as a returning reviewer would. */
+async function unlocked(page: Page) {
+  await page.addInitScript((h) => localStorage.setItem("tw-review-unlocked", h), HASH);
+}
+
+test.describe("password screen", () => {
+  test("hides every page until the password is entered", async ({ page }) => {
+    await fakeWorker(page);
+    await page.goto("/about-therese/");
+    await expect(page.locator("#vr-gate")).toBeVisible();
+    await expect(page.locator("html")).toHaveClass(/vr-locked/);
+    await expect(page.locator("#vr-tab")).toHaveCount(0);
+  });
+
+  test("a wrong password is refused", async ({ page }) => {
+    await fakeWorker(page);
+    await page.goto("/");
+    await page.getByLabel("Review password").fill("definitely wrong");
+    await page.getByRole("button", { name: "Open the page" }).click();
+    await expect(page.getByRole("alert")).toHaveText(/didn't match/);
+    await expect(page.locator("#vr-gate")).toBeVisible();
+  });
+
+  for (const [label, entry] of [["lowercase", PHRASE.toLowerCase()], ["capitals", ` ${PHRASE.toUpperCase()} `]]) {
+    test(`the password works in ${label}`, async ({ page }) => {
+      await fakeWorker(page);
+      await page.goto("/");
+      await page.getByLabel("Review password").fill(entry);
+      await page.getByRole("button", { name: "Open the page" }).click();
+      await expect(page.locator("#vr-gate")).toHaveCount(0);
+      await expect(page.locator("#vr-tab")).toBeVisible();
+      await expect(page.locator("#rv-tab")).toBeVisible();
+    });
+  }
+});
+
+test("every review page is noindex", async ({ page }) => {
+  await fakeWorker(page);
+  for (const path of ["/", "/about-therese/", "/_review/comments.html"]) {
+    await page.goto(path);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  }
+});
+
+test("both tabs sit on the right edge, Feedback above Review, large enough to hit", async ({ page }) => {
+  await unlocked(page);
+  await fakeWorker(page);
+  await page.goto("/");
+  const fb = (await page.locator("#vr-tab").boundingBox())!;
+  const rv = (await page.locator("#rv-tab").boundingBox())!;
+  expect(Math.round(fb.x + fb.width)).toBe(1440);
+  expect(Math.round(rv.x + rv.width)).toBe(1440);
+  expect(fb.y + fb.height).toBeLessThanOrEqual(rv.y);
+  expect(fb.width).toBeGreaterThanOrEqual(44);
+  await expect(page.locator("#vr-tab")).toHaveCSS("background-color", "rgb(91, 33, 182)");
+  await expect(page.locator("#rv-tab")).toHaveCSS("background-color", "rgb(22, 101, 52)");
+});
+
+test("the Feedback panel opens with instructions and a link to the feedback log", async ({ page }) => {
+  await unlocked(page);
+  await fakeWorker(page);
+  await page.goto("/about-therese/");
+  await page.locator("#vr-tab").click();
+  const panel = page.locator("#vr-panel");
+  await expect(panel).toBeVisible();
+  await expect(panel.locator("summary")).toHaveText("Instructions");
+  await expect(panel).toContainText("Pin on page");
+  await expect(panel).toContainText("Addressed");
+  await expect(panel.getByRole("link", { name: /every comment/ })).toHaveAttribute("href", "/_review/comments.html");
+  // Opening the Review tab closes Feedback: one panel at a time.
+  await page.getByRole("button", { name: "Close feedback" }).click();
+  await page.locator("#rv-tab").click();
+  await expect(page.locator("#rv-panel")).toBeVisible();
+  await expect(page.locator("#rv-panel")).toContainText("Nothing to review yet");
+  await expect(page.locator("#vr-panel")).toBeHidden();
+});
+
+test("a whole-page comment is saved to that page's own thread", async ({ page }) => {
+  await unlocked(page);
+  const worker = await fakeWorker(page);
+  await page.goto("/about-therese/");
+  await page.locator("#vr-tab").click();
+  await page.getByLabel("Comment on this page").fill("Shorter first paragraph, please.");
+  await page.getByRole("button", { name: "Add comment" }).click();
+  await expect(page.locator(".vr-status")).toHaveText("Comment added.");
+  expect(worker.posted).toEqual([{ thread: "white:en:about-therese", text: "Shorter first paragraph, please." }]);
+  await expect(page.locator("#vr-panel .vr-list")).toContainText("Shorter first paragraph");
+});
+
+test("placing a pin on a link drops the pin instead of following the link", async ({ page }) => {
+  await unlocked(page);
+  const worker = await fakeWorker(page);
+  await page.goto("/");
+  await page.locator("#vr-tab").click();
+  await page.getByRole("button", { name: "Pin on page" }).click();
+  // A real link to another page, on screen and clear of the open panel.
+  const target = await page.evaluate(() => {
+    const a = [...document.querySelectorAll<HTMLAnchorElement>("a[href^='/']")].find((el) => {
+      const r = el.getBoundingClientRect();
+      return el.getAttribute("href") !== "/" && r.width > 0 && r.height > 0 && r.top > 0 && r.bottom < innerHeight && r.right < innerWidth - 400;
+    });
+    if (!a) return null;
+    const r = a.getBoundingClientRect();
+    return { href: a.getAttribute("href"), x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  expect(target, "a link to click").not.toBeNull();
+  await page.mouse.click(target!.x, target!.y);
+  await expect(page.getByLabel("Pin comment")).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/");
+  await page.getByLabel("Pin comment").fill("Make this button bigger.");
+  await page.getByRole("button", { name: "Save pin" }).click();
+  await expect(page.locator(".vr-pin:not(.vr-draft)")).toHaveCount(1);
+  expect(worker.posted[0]).toMatchObject({ thread: "white:en:home", text: "Make this button bigger." });
+  expect(typeof worker.posted[0].xPercent).toBe("number");
+});
+
+test("addressed comments disappear from the page but stay in the feedback log", async ({ page }) => {
+  await unlocked(page);
+  await fakeWorker(page, [
+    { id: "a", thread: "white:en:about-therese", text: "Still open", createdAt: "2026-12-01T18:00:00Z" },
+    { id: "b", thread: "white:en:about-therese", text: "Already fixed", createdAt: "2026-12-01T17:00:00Z", resolvedAt: "2026-12-03T18:00:00Z", xPercent: 10, yPercent: 10 },
+  ]);
+  await page.goto("/about-therese/");
+  await expect(page.locator("#vr-tab")).toHaveText("Feedback (1)");
+  await expect(page.locator(".vr-pin")).toHaveCount(0);
+
+  await page.goto("/_review/comments.html");
+  await expect(page.locator("#log-counts")).toHaveText("2 comments: 1 open, 1 addressed");
+  const done = page.locator('tr[data-status="addressed"]');
+  await expect(done).toContainText("Already fixed");
+  await expect(done).toContainText("Addressed Dec 3, 2026");
+  await expect(done).toContainText("Dec 1, 2026");
+  await expect(page.locator('tr[data-status="open"]')).toContainText("Still open");
+  await expect(page.locator('tr[data-status="open"] a')).toHaveAttribute("href", "/about-therese/");
+});
+
+test("the feedback log is behind the password screen too", async ({ page }) => {
+  await fakeWorker(page);
+  await page.goto("/_review/comments.html");
+  await expect(page.locator("#vr-gate")).toBeVisible();
+});

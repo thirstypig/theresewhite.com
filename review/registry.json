@@ -1,0 +1,13 @@
+{
+  "_about": [
+    "Everything Bill and Therese are asked to review on white.pasadenaworks.com, in one place.",
+    "items: what the green Review tab lists. Each has a kind (questions, wording, images, draft or plan), a title, the page it links to (href), and an optional note. A questions item also gives total, the number of questions, so the tab can show 'N of M answered'.",
+    "notes: short lines for the reviewers, shown at the top of the Review tab. Notes go here or in the feedback log, never in the page copy.",
+    "reviewOnlyRoutes: pages that exist only in the review copy, such as a questions page or a draft at its future address. scripts/draft-guard.mjs fails the production deploy if any of them, or a link to one, is in the production build.",
+    "proposalStrings: proposed wording shown only in the review copy. The same guard fails the production deploy if any of these sentences appears in it. Keep each one at least 16 characters, so it is specific enough to search for."
+  ],
+  "notes": [],
+  "items": [],
+  "reviewOnlyRoutes": [],
+  "proposalStrings": []
+}

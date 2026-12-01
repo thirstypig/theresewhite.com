@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The browser tests' copies of the two builds, and their reports.
+    ".e2e/**",
+    "test-results/**",
+    "playwright-report/**",
   ]),
 ]);
 

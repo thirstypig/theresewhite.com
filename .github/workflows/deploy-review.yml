@@ -1,0 +1,76 @@
+name: Deploy the review copy (white.pasadenaworks.com)
+
+# The copy of the site Bill and Therese review: the same code as production,
+# built with SITE_MODE=review, which adds the password screen, the purple
+# Feedback tab, the green Review tab and anything waiting for their approval.
+# It never runs on its own: start it from the Actions tab ("Run workflow") or
+# with `gh workflow run deploy-review.yml`.
+#
+# To rebuild the review copy, always start a fresh run. Don't use "Re-run" on
+# an old one: an old run builds the code as it was then, and repeated reruns
+# pile up old copies of the site on GitHub.
+#
+# It publishes to a second repository, thirstypig/theresewhite-review, which
+# GitHub Pages serves from its gh-pages branch at white.pasadenaworks.com.
+# The only DNS record involved is the CNAME for white.pasadenaworks.com in
+# Squarespace. Never touch pasadenaworks.com's email records (MX, SPF).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One review deploy at a time; a newer run waits rather than cancelling.
+concurrency:
+  group: review-pages
+  cancel-in-progress: false
+
+jobs:
+  review-site:
+    runs-on: ubuntu-latest
+    env:
+      # No analytics on the review copy: reviewers' visits aren't traffic.
+      NEXT_PUBLIC_WEB3FORMS_KEY: ${{ vars.NEXT_PUBLIC_WEB3FORMS_KEY }}
+      NEXT_PUBLIC_ADMIN_PASSWORD_HASH: ${{ vars.NEXT_PUBLIC_ADMIN_PASSWORD_HASH }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+      # Builds with SITE_MODE=review and the review address, then adds the
+      # review files, the CNAME and .nojekyll (scripts/build-review-site.mjs).
+      # It stops if any page lacks the password screen or the noindex tag.
+      - run: npm run build:review
+
+      - name: Assert link-preview cards, and that locked pages ship locked
+        run: npm run verify:build
+
+      # A deploy key that can write to that one repository and nothing else.
+      # The private half is this repository's REVIEW_DEPLOY_KEY secret.
+      - name: Publish to thirstypig/theresewhite-review
+        env:
+          DEPLOY_KEY: ${{ secrets.REVIEW_DEPLOY_KEY }}
+        run: |
+          if [ -z "$DEPLOY_KEY" ]; then
+            echo "::warning::The REVIEW_DEPLOY_KEY secret is not set, so white.pasadenaworks.com was not updated. DEPLOY.md explains the one-time setup."
+            exit 0
+          fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/review_key
+          chmod 600 ~/.ssh/review_key
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/review_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          cd out
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Publish ${{ github.sha }} from ${{ github.repository }}"
+          # Replaces the branch outright: it holds build output only.
+          git push -q --force git@github.com:thirstypig/theresewhite-review.git gh-pages
