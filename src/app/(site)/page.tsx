@@ -98,7 +98,8 @@ export default function HomePage() {
             <h1 className="mt-2 text-[21px] leading-[1.25] font-bold text-black lg:mt-[11px] lg:text-[40px] lg:leading-[46px]">
               {hero.headline}
             </h1>
-            <p className="mt-3 text-[16px] leading-[1.4] font-bold text-[#414141] lg:mt-[13px] lg:w-[575px] lg:text-[26px] lg:leading-[36.4px]">
+            {/* 580, not Wix's 575: Wix's first line measures 575.02px, so a 575px box pushes "conversation" to a fourth line that runs into the stat buttons. */}
+            <p className="mt-3 text-[16px] leading-[1.4] font-bold text-[#414141] lg:mt-[13px] lg:w-[580px] lg:text-[26px] lg:leading-[36.4px]">
               {hero.lead}
             </p>
           </div>
