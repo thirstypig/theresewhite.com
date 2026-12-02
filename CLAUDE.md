@@ -50,3 +50,18 @@ without a follow-up question. If not, rewrite it.
 ## Status file
 
 STATUS.md is read by Jimmy's claude.ai assistant as the source of truth. Whenever a change affects scope, stack, hosting, URLs, shipped features, open bugs, or next phases, update STATUS.md and its Last updated date in the SAME commit.
+
+## Email (Loops)
+
+Therese's email runs on Loops (team "L. Therese White"), sending from
+therese@theresewhite.com. Kit is retired. Setup and how to test:
+DEPLOY.md, "Loops, step by step". Traps and working email settings:
+`docs/solutions/email/loops-email-setup-and-formatting.md`.
+
+- Writes reach real people. Never send, start a workflow, or email a list
+  without James's explicit OK; send him a test (`/preview`) first.
+- Only people who signed up go on a list. Past contacts are invited
+  personally, never imported.
+- The monthly Field Notes job (`scripts/field-notes/`) can only save drafts
+  and send James a test. To replace its Claude token, James copies a fresh
+  `claude setup-token` token and Claude runs `scripts/field-notes/save-token.sh`.
