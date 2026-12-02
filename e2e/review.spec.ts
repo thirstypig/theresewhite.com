@@ -363,19 +363,35 @@ test("the proposed menu replaces the live one: five links, one booking button, a
   await expect(aboutArrow).toHaveAttribute("aria-expanded", "false");
 });
 
-test("the proposed footer sits between the booking band and the contact row, with the legal links only once", async ({ page }) => {
+test("the proposed footer is one footer: band, contact and three link columns, then a legal bar, nothing twice", async ({ page }) => {
   await unlocked(page);
   await fakeWorker(page);
   await page.goto("/about-therese/");
   const footer = page.locator("footer");
   const proposal = footer.locator("[data-proposed-footer]");
   await expect(proposal.locator("[data-proposed-badge]")).toHaveText("Proposal");
-  await expect(proposal.locator(".rvp-col-head")).toHaveText(["Services", "Resources", "About"]);
-  await expect(proposal.locator("li a")).toHaveCount(14);
-  await expect(footer.getByRole("link", { name: "Privacy Policy", exact: false })).toHaveCount(1);
-  await expect(footer.locator("[data-proposed-location] a")).toHaveAttribute("href", "/workplace-mediator-los-angeles/");
-  // Order: band first, then the proposal.
+  await expect(proposal.locator("summary")).toHaveText(["Services", "Resources", "About"]);
+  await expect(proposal.locator("details li a")).toHaveCount(16);
+  // The old contact and legal row is replaced, so each appears once on screen.
+  await expect(footer.getByRole("link", { name: "Privacy Policy" }).filter({ visible: true })).toHaveCount(1);
+  await expect(footer.locator("a[href^='mailto:']").filter({ visible: true })).toHaveCount(1);
+  await expect(footer.locator("a[data-proposed-location]")).toHaveAttribute("href", "/workplace-mediator-los-angeles/");
+  // Order: the booking band first, then the proposal.
   expect(await proposal.evaluate((n) => n.previousElementSibling === n.parentElement!.firstElementChild)).toBe(true);
+  // The menu uses the site's Arial, not the old serif.
+  const font = await page.locator("nav[aria-label='Main'] a.rvp-top").first().evaluate((a) => getComputedStyle(a).fontFamily);
+  expect(font).toMatch(/^Arial/);
+});
+
+test("on a phone the footer's link groups start closed and open on tap", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await unlocked(page);
+  await fakeWorker(page);
+  await page.goto("/about-therese/");
+  const proposal = page.locator("footer [data-proposed-footer]");
+  await expect(proposal.getByRole("link", { name: "Workplace mediation" })).toBeHidden();
+  await proposal.locator("summary", { hasText: "Services" }).click();
+  await expect(proposal.getByRole("link", { name: "Workplace mediation" })).toBeVisible();
 });
 
 test("on a phone the proposed menu's lists start closed and open on tap", async ({ page }) => {

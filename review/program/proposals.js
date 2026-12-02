@@ -4,15 +4,18 @@
 //    approved: fewer items, plain text links, a lean footer, yellow marking).
 //    - Top menu: Services ▾, How It Works, Resources ▾, About ▾, Contact, and
 //      one filled "Book an Assessment" button that goes to Calendly, like the
-//      live site's assessment button. Items are plain text links in the live
-//      menu's serif font, so the button is the only thing that looks like a
+//      live site's assessment button. Items are plain text links in the
+//      site's Arial, so the button is the only thing that looks like a
 //      button. Each ▾ opens on hover, keyboard focus, or a click or tap on the
 //      arrow. On a phone the three lists start closed and open on tap.
-//    - Footer: three link columns (Services, Resources, About) between the
-//      existing "Schedule..." band and the existing contact and legal row, so
-//      the legal links appear once. A "Serving Los Angeles and Southern
-//      California" line, linking to the location page, joins the contact
-//      details.
+//    - Footer (merged into one, 2026-12-01): under the existing "Schedule..."
+//      band, the contact details plus three link columns (Services,
+//      Resources, About), then a thin bar with the copyright and legal
+//      links. It replaces the old contact and legal row, so nothing appears
+//      twice. A "Serving Los Angeles and Southern California" line links to
+//      the location page. On a phone the link groups open on tap.
+//    - Font (changed 2026-12-01): Arial like the rest of the site, dark text
+//      with a blue underline for the current page and on hover.
 //    - Marking: the menus are drawn as they would look after launch. Only a
 //      yellow "PROPOSAL" tag with a black border and a dashed outline mark
 //      them as proposals. That is deliberately unlike the "to confirm"
@@ -103,19 +106,24 @@
     // Hide the live menus; the proposal is drawn in their place.
     "nav[aria-label='Main']>ul:not([data-proposed-menu]),#wix-phone-menu>ul:not([data-proposed-menu]){display:none!important}",
     "nav[aria-label='Main']{margin-left:auto}",
-    // Top menu: plain text links in the live menu's serif, one filled button.
-    "nav[aria-label='Main']>[data-proposed-menu]{position:relative;display:flex;align-items:center;gap:2px;list-style:none;margin:0;padding:0;font-family:var(--wix-forum),Georgia,serif;font-size:15px;letter-spacing:.05em}",
-    "@media (min-width:1024px){nav[aria-label='Main']>[data-proposed-menu]{font-size:17px;gap:6px}}",
-    "@media (min-width:1280px){nav[aria-label='Main']>[data-proposed-menu]{font-size:19px;gap:10px}}",
+    // Top menu: plain text links in Arial, the font of almost all the site's
+    // text (measured 2026-12-01: about 90% Arial; the serif "forum" font was
+    // used only by the old menu, so it looked like a different site). Dark
+    // text with blue only as the accent: blue text on the gray header was
+    // about 3.4:1 contrast, under the 4.5:1 minimum for text this size.
+    "nav[aria-label='Main']>[data-proposed-menu]{position:relative;display:flex;align-items:center;gap:2px;list-style:none;margin:0;padding:0;font:400 15px/1.2 Arial,Helvetica,sans-serif;letter-spacing:.01em}",
+    "@media (min-width:1024px){nav[aria-label='Main']>[data-proposed-menu]{font-size:16px;gap:8px}}",
+    "@media (min-width:1280px){nav[aria-label='Main']>[data-proposed-menu]{gap:14px}}",
     "[data-proposed-menu]>li{position:relative;display:flex;align-items:center}",
-    "[data-proposed-menu] a.rvp-top{display:flex;align-items:center;height:43px;padding:0 6px;color:#0d63d1;text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent}",
+    "[data-proposed-menu] a.rvp-top{display:flex;align-items:center;height:43px;padding:0 6px;color:#1f2933;text-decoration:none;white-space:nowrap;border-bottom:3px solid transparent}",
     "[data-proposed-menu] a.rvp-top:hover,[data-proposed-menu] a.rvp-top:focus-visible,[data-proposed-menu] a.rvp-top[aria-current=page]{border-bottom-color:#0d63d1}",
-    "[data-proposed-menu] .rvp-toggle{display:flex;align-items:center;justify-content:center;width:24px;height:43px;margin-left:-4px;padding:0;border:0;background:none;color:#0d63d1;font-size:13px;cursor:pointer}",
+    "[data-proposed-menu] .rvp-toggle{display:flex;align-items:center;justify-content:center;width:24px;height:43px;margin-left:-4px;padding:0;border:0;background:none;color:#1f2933;font-size:12px;cursor:pointer}",
     "[data-proposed-menu] .rvp-toggle:focus-visible{outline:2px solid #0d63d1;outline-offset:-2px}",
     "[data-proposed-menu] .rvp-toggle span{display:inline-block;transition:transform .15s}",
     "[data-proposed-menu] li.rvp-open>.rvp-toggle span{transform:rotate(180deg)}",
-    "[data-proposed-menu] a.rvp-cta{display:flex;align-items:center;height:43px;margin-left:8px;padding:0 18px;border-radius:999px;background:#2e92e5;color:#fff;font:700 14px/1 Arial,Helvetica,sans-serif;letter-spacing:.04em;text-decoration:none;white-space:nowrap}",
-    "[data-proposed-menu] a.rvp-cta:hover,[data-proposed-menu] a.rvp-cta:focus-visible{background:#ed4545}",
+    // White on #0d63d1 is about 5.6:1; on the old light blue #2e92e5 it was 3.3:1.
+    "[data-proposed-menu] a.rvp-cta{display:flex;align-items:center;height:43px;margin-left:10px;padding:0 20px;border-radius:999px;background:#0d63d1;color:#fff;font:700 15px/1 Arial,Helvetica,sans-serif;letter-spacing:.01em;text-decoration:none;white-space:nowrap}",
+    "[data-proposed-menu] a.rvp-cta:hover,[data-proposed-menu] a.rvp-cta:focus-visible{background:#0a4fa8}",
     "[data-proposed-menu] .rvp-sub{display:none;position:absolute;top:100%;left:0;z-index:60;min-width:280px;margin:0;padding:6px 0;list-style:none;background:#fff;border:1px solid #c9c9c9;box-shadow:0 6px 18px rgba(0,0,0,.15);font:16px/1.3 Arial,Helvetica,sans-serif;letter-spacing:0}",
     "nav[aria-label='Main'] [data-proposed-menu] li:hover>.rvp-sub,nav[aria-label='Main'] [data-proposed-menu] li:focus-within>.rvp-sub,[data-proposed-menu] li.rvp-open>.rvp-sub{display:block}",
     "[data-proposed-menu] .rvp-sub a{display:block;padding:10px 16px;color:#0d63d1;text-decoration:none}",
@@ -130,17 +138,43 @@
     "#wix-phone-menu>[data-proposed-menu] .rvp-sub a{min-height:44px;display:flex;align-items:center;justify-content:center;color:#3e569e;font-size:17px}",
     "#wix-phone-menu>[data-proposed-menu]>li.rvp-cta-item{border:0;padding-top:20px}",
     "#wix-phone-menu>[data-proposed-menu] a.rvp-cta{flex:1;justify-content:center;height:52px;margin:0;font-size:16px}",
-    // Footer: three columns between the band and the contact/legal row.
-    "[data-proposed-footer]{position:relative;max-width:948px;margin:28px auto 8px;padding:8px 0;display:grid;gap:8px 24px;grid-template-columns:repeat(3,1fr);font:15px/2 Arial,Helvetica,sans-serif;color:#414141}",
-    "[data-proposed-footer] .rvp-col-head{margin:0 0 4px;font:700 13px/1.6 Arial,Helvetica,sans-serif;letter-spacing:.08em;text-transform:uppercase}",
-    "[data-proposed-footer] .rvp-col-head a{color:#414141;text-decoration:none}",
-    "[data-proposed-footer] ul{margin:0;padding:0;list-style:none}",
+    // Footer: one footer. Under the existing "Schedule..." band: contact
+    // details plus three link columns, then a thin bottom bar with the
+    // copyright and the legal links. It replaces the old contact and legal
+    // row (hidden on the review copy), so nothing appears twice. On a phone:
+    // contact first, the three link groups as tap-to-open sections with
+    // 48px rows, and the bottom bar stacked.
+    "footer>[data-replaced-by-proposal]{display:none!important}",
+    "[data-proposed-footer]{position:relative;max-width:980px;margin:28px auto 16px;padding:0 16px;font:15px/1.5 Arial,Helvetica,sans-serif;color:#414141;box-sizing:border-box}",
     "[data-proposed-footer] a{color:#414141;text-decoration:none}",
-    "[data-proposed-footer] a:hover,[data-proposed-footer] a:focus-visible{text-decoration:underline;color:#000}",
-    "@media (max-width:640px){[data-proposed-footer]{grid-template-columns:1fr 1fr;margin:28px 16px 8px}[data-proposed-footer] li a{display:inline-flex;align-items:center;min-height:44px;line-height:1.3}}",
-    "p.rvp-location{margin-top:12px}",
-    "p.rvp-location a{text-decoration:underline;text-underline-offset:2px}",
-    "p.rvp-location a::after{content:'';display:inline-block;width:8px;height:8px;margin-left:4px;vertical-align:super;background:#FFD60A;border:1px solid #1A1A1A}",
+    "[data-proposed-footer] a:hover,[data-proposed-footer] a:focus-visible{color:#000;text-decoration:underline;text-underline-offset:2px}",
+    "[data-proposed-footer] .rvp-f-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:32px;padding:8px 0 28px}",
+    "[data-proposed-footer] .rvp-f-name{margin:0 0 4px;font-weight:700;color:#1f2933}",
+    "[data-proposed-footer] .rvp-f-contact p{margin:0}",
+    "[data-proposed-footer] .rvp-f-contact .rvp-f-gap{margin-top:12px}",
+    "[data-proposed-footer] summary{list-style:none;margin:0 0 8px;font:700 13px/1.6 Arial,Helvetica,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#1f2933;pointer-events:none}",
+    "[data-proposed-footer] summary::-webkit-details-marker{display:none}",
+    "[data-proposed-footer] details ul{margin:0;padding:0;list-style:none}",
+    "[data-proposed-footer] details li{margin:0 0 6px}",
+    "[data-proposed-footer] .rvp-f-bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding:16px 0 4px;border-top:1px solid #c9c6c6;font-size:13px}",
+    "[data-proposed-footer] .rvp-f-bar ul{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0;padding:0;list-style:none}",
+    "[data-proposed-footer] .rvp-f-bar a{text-decoration:underline;text-underline-offset:2px}",
+    "@media (max-width:767px){" +
+      "[data-proposed-footer]{margin:28px 10px 16px;padding:0 6px}" +
+      "[data-proposed-footer] .rvp-f-grid{grid-template-columns:1fr;gap:0;padding-bottom:16px}" +
+      "[data-proposed-footer] .rvp-f-contact{padding-bottom:20px}" +
+      "[data-proposed-footer] details{border-top:1px solid #c9c6c6}" +
+      "[data-proposed-footer] details:last-child{border-bottom:1px solid #c9c6c6}" +
+      "[data-proposed-footer] summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;margin:0;pointer-events:auto;cursor:pointer}" +
+      "[data-proposed-footer] summary::after{content:'+';font-size:20px;font-weight:400}" +
+      "[data-proposed-footer] details[open] summary::after{content:'−'}" +
+      "[data-proposed-footer] details li{margin:0}" +
+      "[data-proposed-footer] details li a{display:flex;align-items:center;min-height:44px}" +
+      "[data-proposed-footer] details ul{padding-bottom:8px}" +
+      "[data-proposed-footer] .rvp-f-bar{flex-direction:column;align-items:flex-start}" +
+      "[data-proposed-footer] .rvp-f-bar a{display:inline-flex;align-items:center;min-height:36px}" +
+    "}",
+    "a.rvp-location::after{content:'';display:inline-block;width:8px;height:8px;margin-left:4px;vertical-align:super;background:#FFD60A;border:1px solid #1A1A1A}",
     // Service links in the text: the normal link style plus a yellow square.
     "a[data-proposed-link]{color:#0d63d1!important;text-decoration:underline!important;text-underline-offset:2px}",
     "a[data-proposed-link]::after{content:'';display:inline-block;width:8px;height:8px;margin-left:3px;vertical-align:super;background:#FFD60A;border:1px solid #1A1A1A}",
@@ -221,35 +255,74 @@
   }
 
   /**
-   * Puts the three proposed columns between the footer's "Schedule..." band
-   * (its first child) and its contact and legal row, and adds the location
-   * line under the contact details, above the copyright line.
+   * Draws one merged footer under the footer's "Schedule..." band (its first
+   * child): contact details and three link columns, then a bottom bar with
+   * the copyright and legal links. The contact details and legal links are
+   * copied from the existing contact and legal row, so they stay whatever the
+   * live footer says; that row is then hidden. Copies, not moves: React owns
+   * the original row, and moving its pieces can break React later.
    */
   function addFooter() {
     var footer = document.querySelector("footer");
     if (!footer || footer.querySelector("[data-proposed-footer]")) return;
+    var band = footer.firstElementChild;
+    var row = band && band.nextElementSibling;
+    var contact = row && row.firstElementChild;
+    var legal = row && row.lastElementChild;
+    if (!contact || !legal || contact === legal) return;
+
     var box = el("div", {});
     box.setAttribute("data-proposed-footer", "");
-    box.setAttribute("aria-label", "Proposed footer menu");
+    box.setAttribute("aria-label", "Proposed footer");
     box.append(tag("div"));
-    FOOTER.forEach(function (col) {
-      var head = el("p", { className: "rvp-col-head" }, [col.href ? el("a", { href: col.href, textContent: col.title }) : document.createTextNode(col.title)]);
-      box.append(el("div", {}, [
-        head,
-        el("ul", {}, col.links.map(function (l) { return el("li", {}, [el("a", { href: l.href, textContent: l.label })]); })),
-      ]));
+
+    // Contact column: the live lines, with the name in bold, then email and
+    // phone, then the proposed location line. The copyright moves to the bar.
+    var lines = [].slice.call(contact.children);
+    var copyright = lines.pop();
+    var col = el("div", { className: "rvp-f-contact" });
+    lines.forEach(function (p, i) {
+      var c = p.cloneNode(true);
+      c.removeAttribute("class");
+      if (i === 0) c.className = "rvp-f-name";
+      if (c.querySelector("a[href^='mailto:']")) c.className = "rvp-f-gap";
+      col.append(c);
     });
-    var band = footer.firstElementChild;
-    if (band && band.nextElementSibling) footer.insertBefore(box, band.nextElementSibling);
-    else footer.append(box);
-    var row = box.nextElementSibling;
-    var contact = row && row.firstElementChild;
-    if (contact) {
-      var p = el("p", { className: "rvp-location" }, [el("a", { href: LOCATION.href, textContent: LOCATION.label })]);
-      p.setAttribute("data-proposed-location", "");
-      // Above the copyright line, which is the column's last line.
-      contact.insertBefore(p, contact.lastElementChild);
-    }
+    var loc = el("a", { href: LOCATION.href, className: "rvp-location", textContent: LOCATION.label });
+    loc.setAttribute("data-proposed-location", "");
+    col.append(el("p", { className: "rvp-f-gap" }, [loc]));
+
+    var grid = el("div", { className: "rvp-f-grid" }, [col]);
+    FOOTER.forEach(function (c) {
+      var d = el("details", {}, [
+        el("summary", { textContent: c.title }),
+        el("ul", {}, (c.href ? [{ label: "All " + c.title.toLowerCase(), href: c.href }] : []).concat(c.links).map(function (l) {
+          return el("li", {}, [el("a", { href: l.href, textContent: l.label })]);
+        })),
+      ]);
+      d.className = "rvp-col";
+      grid.append(d);
+    });
+
+    // Bottom bar: copyright, then the legal links and Collaborate.
+    var barLinks = [].slice.call(legal.querySelectorAll("a")).map(function (a) {
+      return el("li", {}, [el("a", { href: a.getAttribute("href"), textContent: a.textContent.trim() })]);
+    });
+    var bar = el("div", { className: "rvp-f-bar" }, [
+      el("span", { textContent: copyright ? copyright.textContent.trim() : "" }),
+      el("ul", { "aria-label": "Legal" }, barLinks),
+    ]);
+    bar.querySelector("ul").setAttribute("aria-label", "Legal and more");
+
+    box.append(grid, bar);
+    footer.insertBefore(box, row);
+    row.setAttribute("data-replaced-by-proposal", "");
+
+    // On a computer every group shows; on a phone they start closed.
+    var phone = window.matchMedia("(max-width: 767px)");
+    function sync() { box.querySelectorAll("details").forEach(function (d) { d.open = !phone.matches; }); }
+    sync();
+    if (phone.addEventListener) phone.addEventListener("change", sync);
   }
 
   /** Links the first mention of each service in the page's main text. */
