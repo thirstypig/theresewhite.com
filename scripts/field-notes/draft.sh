@@ -1,32 +1,36 @@
 #!/bin/bash
-# Monthly draft of "Therese's Field Notes".
+# Monthly draft of "Therese's Field Notes", in Loops.
 #
 # macOS runs this every Thursday morning (see the .plist beside it). It does
 # nothing unless the coming Tuesday, five days out, is the first Tuesday of
-# the month. On that Thursday it asks Claude Code to draft the issue in Kit,
-# as a draft only, and shows a Mac notification with the result. James then
-# reviews it in Kit, sends himself a test, and schedules it.
+# the month. On that Thursday:
+#   1. loops.mjs reads Loops: the next issue number, the posts earlier issues
+#      already featured, and the latest issue as the model to follow.
+#   2. Claude Code writes the issue. It can only read the blog feed; it has
+#      no access to Loops at all.
+#   3. loops.mjs checks the draft and saves it as an UNSENT draft campaign
+#      addressed to the Field Notes list, then sends James a test copy.
+# A Mac notification gives the result. James reviews the test in his inbox
+# and clicks Send in Loops. Nothing here can send or schedule a campaign.
 #
 # Usage:
 #   draft.sh                       normal weekly run (checks the date first)
-#   draft.sh --dry-run 2027-01-05  drafts in the log only, saves nothing to Kit
-#   draft.sh --force 2027-01-05    saves a real Kit draft for that date now
+#   draft.sh --dry-run 2027-01-05  writes the draft to the log only, saves nothing
+#   draft.sh --force 2027-01-05    saves a real Loops draft for that date now
 #
-# It uses this Mac's existing Kit connection. For Claude itself, a normal
-# sign-in expires, so the job reads a long-lived Claude Code token from the
-# Mac's Keychain (item "field-notes-claude-token"). James creates it once:
+# Two Keychain items, created once by James in the Terminal app:
 #   claude setup-token
 #   security add-generic-password -a "$USER" -s field-notes-claude-token -w
-# (the second command asks for the token and stores it; nothing is written
-# to a file). Without it the job falls back to the normal sign-in.
+#   security add-generic-password -a "$USER" -s loops-api-key -w
+# (the last two ask for the value and store it; nothing is written to a
+# file). The Loops key comes from Loops → Settings → API.
 # Output goes to ~/Library/Logs/field-notes.log.
 
 set -euo pipefail
 
 # A scheduled job on a Mac only searches /usr/bin, /bin, /usr/sbin and /sbin
-# for programs, not the folders a Terminal adds. Node's npx, which starts the
-# Kit connector, lives in /usr/local/bin on this Mac, so without this line the
-# Kit connector never starts (that is what made the 2026-11-26 run fail).
+# for programs, not the folders a Terminal adds. Node lives in /usr/local/bin
+# on this Mac (that is what made the 2026-11-26 run fail).
 export PATH="/usr/local/bin:/opt/homebrew/bin:$HOME/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
 CLAUDE=/Users/jameschang/.local/bin/claude
@@ -50,39 +54,62 @@ case "${1:-}" in
   *) echo "Unknown option: $1" >&2; exit 64 ;;
 esac
 
-echo "$(date '+%F %T') Drafting Field Notes for $issue_date ($mode)."
-
-tools="mcp__kit__kit_list_broadcasts,mcp__kit__kit_get_broadcast,Read,Bash(curl -s https://www.theresewhite.com/blog-feed.xml)"
-[ "$mode" = create ] && tools="$tools,mcp__kit__kit_create_broadcast"
-
-settings=$(cat <<JSON
-{"hooks":{"PreToolUse":[{"matcher":"mcp__kit__.*","hooks":[{"type":"command","command":"/opt/homebrew/bin/python3 $HERE/block-send.py"}]}]}}
-JSON
-)
-
-if token="$(/usr/bin/security find-generic-password -s field-notes-claude-token -w 2>/dev/null)"; then
-  export CLAUDE_CODE_OAUTH_TOKEN="$token"
-fi
-
-cd "$REPO"
-output="$("$CLAUDE" -p "$(cat "$HERE/prompt.md")
-
-ISSUE_DATE: $issue_date
-MODE: $mode" \
-  --allowedTools "$tools" \
-  --disallowedTools "mcp__kit__kit_update_broadcast,mcp__kit__kit_delete_broadcast,Edit,Write" \
-  --settings "$settings" 2>&1)" || true
-
-echo "$output"
-result="$(printf '%s\n' "$output" | grep -E '^(DRAFTED|DRY RUN|ALREADY DRAFTED|FAILED):' | tail -1)"
-[ -n "$result" ] || result="FAILED: no result line; see ~/Library/Logs/field-notes.log"
-
-# Mac notification. The text is passed as arguments, not pasted into the
-# script, so quotes in a subject line can't break it.
-/usr/bin/osascript - "$result" <<'APPLESCRIPT' || true
+notify() {
+  # The text is passed as an argument, not pasted into the script, so quotes
+  # in a subject line can't break it.
+  /usr/bin/osascript - "$1" <<'APPLESCRIPT' || true
 on run argv
   display notification (item 1 of argv) with title "Therese's Field Notes" sound name "Glass"
 end run
 APPLESCRIPT
+  echo "$(date '+%F %T') $1"
+}
 
-echo "$(date '+%F %T') $result"
+echo "$(date '+%F %T') Drafting Field Notes for $issue_date ($mode)."
+
+if token="$(/usr/bin/security find-generic-password -s field-notes-claude-token -w 2>/dev/null)"; then
+  export CLAUDE_CODE_OAUTH_TOKEN="$token"
+fi
+if ! LOOPS_API_KEY="$(/usr/bin/security find-generic-password -s loops-api-key -w 2>/dev/null)"; then
+  notify 'FAILED: no Loops API key in the Keychain ("loops-api-key"); see draft.sh.'
+  exit 1
+fi
+export LOOPS_API_KEY
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+# 1. What Loops already has.
+if ! node "$HERE/loops.mjs" context "$issue_date" >"$work/context.json"; then
+  notify "$(tail -1 "$work/context.json")"
+  exit 1
+fi
+if node -e 'process.exit(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).existingDraft?0:1)' "$work/context.json"; then
+  notify "ALREADY DRAFTED: a Loops draft for $issue_date exists."
+  exit 0
+fi
+number="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).nextIssueNumber)' "$work/context.json")"
+
+# 2. Claude writes the issue. Its only tool is reading the blog feed.
+cd "$REPO"
+"$CLAUDE" -p "$(cat "$HERE/prompt.md")
+
+ISSUE_DATE: $issue_date
+ISSUE_NUMBER: $number
+CONTEXT:
+$(cat "$work/context.json")" \
+  --allowedTools "Bash(curl -s https://www.theresewhite.com/blog-feed.xml)" \
+  --disallowedTools "Edit,Write,WebFetch" \
+  >"$work/answer.txt" 2>&1 || true
+cat "$work/answer.txt"
+
+# 3. Check it, and save it (create mode) or just report (dry run).
+if grep -q '^FAILED:' "$work/answer.txt" && ! grep -q '```json' "$work/answer.txt"; then
+  result="$(grep '^FAILED:' "$work/answer.txt" | tail -1)"
+elif [ "$mode" = dry-run ]; then
+  result="$(node "$HERE/loops.mjs" check "$issue_date" "$work/answer.txt" || true)"
+else
+  result="$(node "$HERE/loops.mjs" create "$issue_date" "$work/answer.txt" || true)"
+fi
+[ -n "$result" ] || result="FAILED: no result; see ~/Library/Logs/field-notes.log"
+notify "$result"
