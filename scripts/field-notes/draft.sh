@@ -18,12 +18,17 @@
 #   draft.sh --dry-run 2027-01-05  writes the draft to the log only, saves nothing
 #   draft.sh --force 2027-01-05    saves a real Loops draft for that date now
 #
-# Two Keychain items, created once by James in the Terminal app:
-#   claude setup-token
-#   security add-generic-password -a "$USER" -s field-notes-claude-token -w
-#   security add-generic-password -a "$USER" -s loops-api-key -w
-# (the last two ask for the value and store it; nothing is written to a
-# file). The Loops key comes from Loops → Settings → API.
+# Two Keychain items, created once by James:
+#   - The Claude token: run `claude setup-token` in Terminal, copy the token
+#     it prints, then run scripts/field-notes/save-token.sh. That script
+#     takes the token from the clipboard, strips stray spaces and line breaks
+#     (a leading space broke the first token on 2026-12-02), replaces any
+#     token saved before, and never shows it. Typing the token into
+#     `security add-generic-password` by hand failed repeatedly with
+#     "already exists", because that command can't replace an item.
+#   - The Loops API key (Loops → Settings → API):
+#       security add-generic-password -a "$USER" -s loops-api-key -w
+# Nothing is written to a file.
 # Output goes to ~/Library/Logs/field-notes.log.
 
 set -euo pipefail
