@@ -104,7 +104,11 @@ $(cat "$work/context.json")" \
 cat "$work/answer.txt"
 
 # 3. Check it, and save it (create mode) or just report (dry run).
-if grep -q '^FAILED:' "$work/answer.txt" && ! grep -q '```json' "$work/answer.txt"; then
+if grep -qiE 'Failed to authenticate|OAuth access token is invalid|Invalid API key|/login' "$work/answer.txt" && ! grep -q '```json' "$work/answer.txt"; then
+  # The Keychain token is missing, wrong or revoked. Saying "no draft" here
+  # sent the reader looking in the wrong place (seen 2026-12-02).
+  result="FAILED: Claude sign-in failed. Save a fresh token: claude setup-token, then security add-generic-password -U -a \"\$USER\" -s field-notes-claude-token -w"
+elif grep -q '^FAILED:' "$work/answer.txt" && ! grep -q '```json' "$work/answer.txt"; then
   result="$(grep '^FAILED:' "$work/answer.txt" | tail -1)"
 elif [ "$mode" = dry-run ]; then
   result="$(node "$HERE/loops.mjs" check "$issue_date" "$work/answer.txt" || true)"
