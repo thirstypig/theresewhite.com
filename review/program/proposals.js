@@ -21,7 +21,9 @@
 //      instead of flat gray, the logo without its blue frame and heavy
 //      shadow, sitting inside the header instead of hanging below it, and
 //      the footer band's "Click Here" button renamed "Book your assessment"
-//      in Arial and a darker, readable blue. The whole header bar carries
+//      in Arial and a darker, readable blue (the same for "Click Here"
+//      booking buttons in the page, such as the homepage hero's). The whole
+//      header bar carries
 //      one PROPOSAL tag, replacing the menu's own tag on computers, and the
 //      whole footer (band, links and bottom bar) carries one more.
 //    - Marking: the menus are drawn as they would look after launch. Only a
@@ -200,6 +202,9 @@
     // Footer band: a button that says what it does, readable, in Arial.
     "[data-proposed-band] a{font:700 16px/1.2 Arial,Helvetica,sans-serif!important;text-transform:none!important;letter-spacing:.01em!important;background:#0d63d1!important}",
     "[data-proposed-band] a:hover,[data-proposed-band] a:focus-visible{background:#0a4fa8!important}",
+    "a[data-proposed-button]{position:relative;font:700 16px/1.2 Arial,Helvetica,sans-serif!important;text-transform:none!important;letter-spacing:.01em!important;background:#0d63d1!important;outline:2px dashed #1A1A1A;outline-offset:4px}",
+    "a[data-proposed-button]:hover,a[data-proposed-button]:focus-visible{background:#0a4fa8!important}",
+    "a[data-proposed-button]>.rvp-tag{position:absolute;top:-17px;left:-8px;z-index:61;display:block;line-height:0}",
     // Service links in the text: the normal link style plus a yellow square.
     "a[data-proposed-link]{color:#0d63d1!important;text-decoration:underline!important;text-underline-offset:2px}",
     "a[data-proposed-link]::after{content:'';display:inline-block;width:8px;height:8px;margin-left:3px;vertical-align:super;background:#FFD60A;border:1px solid #1A1A1A}",
@@ -372,6 +377,22 @@
     button.textContent = "Book your assessment";
   }
 
+  /**
+   * The same rename for "Click Here" booking buttons in the page itself (the
+   * homepage hero has one): any link to Calendly whose whole text is "Click
+   * Here". Each is outlined and tagged as a proposal.
+   */
+  function addBookingButtons() {
+    var main = document.getElementById("main");
+    if (!main) return;
+    main.querySelectorAll("a[href^='https://calendly.com/']").forEach(function (a) {
+      if (!/^click here$/i.test(a.textContent.trim()) || a.hasAttribute("data-proposed-button")) return;
+      a.setAttribute("data-proposed-button", "");
+      a.textContent = "Book your assessment";
+      a.append(tag("span"));
+    });
+  }
+
   /** Links the first mention of each service in the page's main text. */
   function addServiceLinks() {
     var main = document.getElementById("main");
@@ -440,6 +461,7 @@
       watchPhoneMenu();
       addBand();
       addFooter();
+      addBookingButtons();
       addServiceLinks();
     });
   }
