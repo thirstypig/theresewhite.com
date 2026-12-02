@@ -439,6 +439,8 @@ test("the first mention of a service links to its page, with a visible proposal 
   expect(glued).toBe(0);
   // Not in large display text, where a link can make a line wrap.
   await page.goto("/");
+  // The hero's "Click Here" booking button is proposed as "Book your assessment".
+  await expect(page.locator("main a[data-proposed-button]").first()).toContainText("Book your assessment");
   const big = await page.locator("main a[data-proposed-link]").evaluateAll((as) =>
     as.filter((a) => parseFloat(getComputedStyle(a.parentElement!).fontSize) >= 20).length);
   expect(big).toBe(0);
