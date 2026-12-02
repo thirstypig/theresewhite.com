@@ -30,6 +30,22 @@ import { calendlyUrl } from "@/content/wix/chrome";
  * list through the book form; they only miss the welcome email.
  */
 
+/**
+ * Loops (2026-12-02): Therese's email moves from Kit to Loops. When the
+ * NEXT_PUBLIC_LOOPS_FORM_ID repository variable is set, signups go to Loops
+ * instead of Kit, through Loops' public form address (no API key, like
+ * Kit's). Leaving it empty keeps Kit exactly as before, so switching is one
+ * repository variable and switching back is clearing it.
+ *
+ * In Loops, the new contact triggers the "Book download + Underneath Every
+ * Complaint" workflow (the book email, then a 7-email series), and joins the
+ * Field Notes mailing list named by NEXT_PUBLIC_LOOPS_LIST_ID. The source
+ * travels in four custom contact properties, utmSource, utmMedium,
+ * utmCampaign and utmContent, created in Loops on 2026-12-02.
+ */
+const LOOPS_FORM_ID = process.env.NEXT_PUBLIC_LOOPS_FORM_ID;
+const LOOPS_LIST_ID = process.env.NEXT_PUBLIC_LOOPS_LIST_ID;
+
 const KIT_FORM_ID = process.env.NEXT_PUBLIC_KIT_FORM_ID;
 const KIT_NEWSLETTER_FORM_ID = process.env.NEXT_PUBLIC_KIT_NEWSLETTER_FORM_ID;
 
@@ -77,6 +93,47 @@ export function readSource(search: string, referrer: string, ownHost: string): S
   return source;
 }
 
+/** Loops form and list ids are short lowercase letters and digits; anything else is a typo. */
+const LOOPS_ID = /^[a-z0-9]{10,40}$/;
+
+/**
+ * The address and body for a Loops form signup, or null when Loops isn't
+ * set up (or the form id is malformed, so it can never become part of a
+ * different address). Loops' form address takes form-encoded fields.
+ */
+export function loopsSignup(
+  fields: { email: string; firstName: string; lastName: string },
+  source: Source,
+  formId: string | undefined,
+  listId: string | undefined,
+): { url: string; body: URLSearchParams } | null {
+  if (!formId || !LOOPS_ID.test(formId)) return null;
+  const body = new URLSearchParams();
+  body.set("email", fields.email.trim());
+  body.set("firstName", fields.firstName.trim());
+  body.set("lastName", fields.lastName.trim());
+  body.set("source", "book.theresewhite.com");
+  if (listId && LOOPS_ID.test(listId)) body.set("mailingLists", listId);
+  body.set("utmSource", source.utm_source);
+  body.set("utmMedium", source.utm_medium);
+  body.set("utmCampaign", source.utm_campaign);
+  body.set("utmContent", source.utm_content);
+  return { url: `https://app.loops.so/api/newsletter-form/${formId}`, body };
+}
+
+/**
+ * Whether Loops took the signup. A person who signs up twice (to download
+ * the guide again) is already a contact; Loops' wording for that isn't
+ * documented, so any answer that says "already" counts as taken rather than
+ * showing them an error.
+ */
+export async function loopsAccepted(res: Response): Promise<boolean> {
+  if (res.ok) return true;
+  if (res.status === 429) return false;
+  const data = (await res.json().catch(() => ({}))) as { message?: unknown };
+  return typeof data.message === "string" && /already/i.test(data.message);
+}
+
 export function BookSignupForm() {
   const [done, setDone] = useState(false);
   const [sending, setSending] = useState(false);
@@ -90,6 +147,41 @@ export function BookSignupForm() {
       document.referrer,
       window.location.host,
     );
+
+    const loops = loopsSignup(
+      {
+        email: String(form.get("email") ?? ""),
+        firstName: String(form.get("first_name") ?? ""),
+        lastName: String(form.get("last_name") ?? ""),
+      },
+      source,
+      LOOPS_FORM_ID,
+      LOOPS_LIST_ID,
+    );
+    if (loops) {
+      setSending(true);
+      try {
+        const res = await fetch(loops.url, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: loops.body.toString(),
+        });
+        if (!(await loopsAccepted(res))) throw new Error(`Loops answered ${res.status}`);
+        window.gtag?.("event", "generate_lead", { lead_source: "book", ...source });
+        setDone(true);
+      } catch {
+        // Same as Kit below: a second failure gets the guide anyway.
+        if (failures >= 1) {
+          window.gtag?.("event", "book_signup_failed", source);
+          setDone(true);
+        } else {
+          setFailures(failures + 1);
+        }
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
 
     if (!KIT_FORM_ID) {
       console.warn(
