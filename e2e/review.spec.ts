@@ -189,7 +189,9 @@ test("placing a pin on a link drops the pin instead of following the link", asyn
   const target = await page.evaluate(() => {
     const a = [...document.querySelectorAll<HTMLAnchorElement>("a[href^='/']")].find((el) => {
       const r = el.getBoundingClientRect();
-      return el.getAttribute("href") !== "/" && r.width > 0 && r.height > 0 && r.top > 0 && r.bottom < innerHeight && r.right < innerWidth - 400;
+      // Also not covered by anything, such as the placement hint at the top.
+      const onTop = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("a") === el;
+      return el.getAttribute("href") !== "/" && r.width > 0 && r.height > 0 && r.top > 0 && r.bottom < innerHeight && r.right < innerWidth - 400 && onTop;
     });
     if (!a) return null;
     const r = a.getBoundingClientRect();
@@ -333,19 +335,72 @@ test("the calendar is behind the password screen", async ({ page }) => {
   await expect(page.locator("#vr-gate")).toBeVisible();
 });
 
-test("the proposed menu replaces the live one, marked as a proposal, with services underneath", async ({ page }) => {
+test("the proposed menu replaces the live one: five links, one booking button, a yellow proposal tag", async ({ page }) => {
   await unlocked(page);
   await fakeWorker(page);
   await page.goto("/about-therese/");
   const menu = page.locator("nav[aria-label='Main'] [data-proposed-menu]");
   await expect(menu).toBeVisible();
-  await expect(menu).toContainText("Proposed menu");
-  for (const label of ["Services", "How It Works", "About", "Case Studies", "Insights", "Resources", "FAQ", "Book an Assessment"]) {
+  await expect(menu.locator("[data-proposed-badge]")).toHaveText("Proposal");
+  for (const label of ["Services", "How It Works", "Resources", "About", "Contact"]) {
     await expect(menu.getByRole("link", { name: label, exact: true })).toBeVisible();
   }
+  await expect(menu.locator("a.rvp-top")).toHaveCount(5);
+  // The booking button goes to Calendly, like the live site's assessment button.
+  await expect(menu.getByRole("link", { name: "Book an Assessment" })).toHaveAttribute("href", /^https:\/\/calendly\.com\//);
+  // Menu items are plain text links; only the booking button is filled.
+  const bg = await menu.getByRole("link", { name: "Services", exact: true }).evaluate((a) => getComputedStyle(a).backgroundColor);
+  expect(bg).toBe("rgba(0, 0, 0, 0)");
+  // Lists open on hover, and on a click of the arrow for touch screens.
   await menu.getByRole("link", { name: "Services", exact: true }).hover();
   await expect(menu.getByRole("link", { name: "Workplace mediation" })).toBeVisible();
-  await expect(page.locator("footer [data-proposed-footer]")).toContainText("Proposed footer menu");
+  await page.mouse.move(5, 600);
+  const aboutArrow = menu.getByRole("button", { name: "Show About pages" });
+  await aboutArrow.click();
+  await expect(aboutArrow).toHaveAttribute("aria-expanded", "true");
+  await expect(menu.getByRole("link", { name: "Who I Help" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(aboutArrow).toHaveAttribute("aria-expanded", "false");
+});
+
+test("the proposed footer sits between the booking band and the contact row, with the legal links only once", async ({ page }) => {
+  await unlocked(page);
+  await fakeWorker(page);
+  await page.goto("/about-therese/");
+  const footer = page.locator("footer");
+  const proposal = footer.locator("[data-proposed-footer]");
+  await expect(proposal.locator("[data-proposed-badge]")).toHaveText("Proposal");
+  await expect(proposal.locator(".rvp-col-head")).toHaveText(["Services", "Resources", "About"]);
+  await expect(proposal.locator("li a")).toHaveCount(14);
+  await expect(footer.getByRole("link", { name: "Privacy Policy", exact: false })).toHaveCount(1);
+  await expect(footer.locator("[data-proposed-location] a")).toHaveAttribute("href", "/workplace-mediator-los-angeles/");
+  // Order: band first, then the proposal.
+  expect(await proposal.evaluate((n) => n.previousElementSibling === n.parentElement!.firstElementChild)).toBe(true);
+});
+
+test("on a phone the proposed menu's lists start closed and open on tap", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await unlocked(page);
+  await fakeWorker(page);
+  await page.goto("/about-therese/");
+  await page.getByRole("button", { name: "Open navigation menu" }).click();
+  const menu = page.locator("#wix-phone-menu [data-proposed-menu]");
+  await expect(menu.getByRole("link", { name: "Services", exact: true })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Workplace mediation" })).toBeHidden();
+  await menu.getByRole("button", { name: "Show Services pages" }).click();
+  await expect(menu.getByRole("link", { name: "Workplace mediation" })).toBeVisible();
+  const cta = menu.getByRole("link", { name: "Book an Assessment" });
+  expect(await cta.evaluate((a) => getComputedStyle(a).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+});
+
+test("draft pages keep text lines to a readable width and show list bullets", async ({ page }) => {
+  await unlocked(page);
+  await fakeWorker(page);
+  await page.goto("/how-it-works/");
+  const p = page.locator(".rvd-wrap > p").first();
+  expect((await p.boundingBox())!.width).toBeLessThanOrEqual(641);
+  const ul = page.locator(".rvd ul:not(.rvd-steps)").first();
+  if (await ul.count()) expect(await ul.evaluate((n) => getComputedStyle(n).listStyleType)).toBe("disc");
 });
 
 test("the first mention of a service links to its page, with a visible proposal underline", async ({ page }) => {

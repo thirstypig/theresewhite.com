@@ -1,3 +1,4 @@
+import { calendlyUrl } from "@/content/wix/chrome";
 import { DRAFT_CSS } from "./draft-styles";
 
 /**
@@ -63,12 +64,19 @@ export function Gap({ q, children }: { q: number; children: React.ReactNode }) {
   );
 }
 
-/** The closing call to action on each draft, pointing at the existing assessment booking. */
+/**
+ * The closing line on each draft, linking to the assessment booking on
+ * Calendly, as the live site's assessment buttons do. A plain line, not a
+ * gray box: every page's footer already opens with the gray "Schedule Your
+ * Confidential Conflict Assessment" band, and two boxes in a row read as a
+ * repeat (2026-12-01 design review).
+ */
 export function DraftCta({ text = "Not sure which of these fits your situation? That's what the first conversation is for." }: { text?: string }) {
   return (
     <div className="rvd-cta">
-      <p>{text}</p>
-      <a href="/contact/">Schedule your confidential conflict assessment</a>
+      <p>
+        {text} <a href={calendlyUrl}>Book a confidential conflict assessment</a>.
+      </p>
     </div>
   );
 }
