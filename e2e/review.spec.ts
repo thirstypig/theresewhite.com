@@ -54,7 +54,8 @@ async function fakeWorker(page: Page, seed: Comment[] = [], approvalsSeed: Recor
   });
   if (!REAL) {
     // Swap the stored hash for the test phrase's; everything else is the real file.
-    await page.route("**/_review/config.js", async (route) => {
+    // The glob ends in * because each build adds ?v=<version> to the address.
+    await page.route("**/_review/config.js*", async (route) => {
       const res = await route.fetch();
       const text = (await res.text()).replace(/"hash":"[0-9a-f]{64}"/, `"hash":"${HASH}"`);
       return route.fulfill({ response: res, body: text });
@@ -376,4 +377,20 @@ test("the Review tab lists pages, blog posts and LinkedIn posts with their statu
   }
   await expect(panel.locator('[data-status-for="services"]')).toHaveText("Not published — needs review");
   await expect(panel).toContainText("Planned: Tue, Dec 8, 2026");
+});
+
+// A general check that draft pages load cleanly. It does NOT reproduce the
+// React error #418 seen on white.pasadenaworks.com draft posts on 2026-12-01:
+// that depends on network timing, and this local server is too fast (verified:
+// it passes with the old scripts too). Check that one on the live review copy.
+test("draft pages load without page errors", async ({ page }) => {
+  await unlocked(page);
+  await fakeWorker(page);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(`${page.url()}: ${e.message.slice(0, 80)}`));
+  for (const path of ["/post/the-most-expensive-way-to-end-a-conflict/", "/post/why-hr-cant-be-the-mediator/", "/services/", "/how-it-works/"]) {
+    await page.goto(path);
+    await page.waitForTimeout(1500);
+  }
+  expect(errors).toEqual([]);
 });

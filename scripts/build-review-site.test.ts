@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  assembleReviewSite, REVIEW_FILES, registryProblems, unguardedPages,
+  assembleReviewSite, stampReviewScripts, REVIEW_FILES, registryProblems, unguardedPages,
   readLinkedInPosts, linkedInProblems, plainPostText, LINKEDIN_MAX,
 } from "./build-review-site.mjs";
 
@@ -71,6 +71,24 @@ describe("assembleReviewSite", () => {
   it("checks every page, not just the home page", () => {
     const { out } = fixture({ "index.html": REVIEW_PAGE, "blog/x/index.html": PRODUCTION_PAGE });
     expect(unguardedPages(out)).toEqual(["blog/x/index.html: no password screen", "blog/x/index.html: no noindex tag"]);
+  });
+});
+
+describe("script versions", () => {
+  it("gives every review script address the build's version, on site pages and review pages alike", () => {
+    const { out, reviewDir } = fixture({ "index.html": REVIEW_PAGE, "about/index.html": REVIEW_PAGE });
+    expect(assembleReviewSite(out, { reviewDir, stamp: "abc123" })).toEqual([]);
+    expect(readFileSync(join(out, "index.html"), "utf8")).toContain('src="/_review/gate.js?v=abc123"');
+    expect(readFileSync(join(out, "about", "index.html"), "utf8")).not.toContain('src="/_review/gate.js"');
+  });
+
+  it("touches only /_review/ scripts, and refuses a version that could break the address", () => {
+    const { out } = fixture({ "index.html": '<script src="/_next/static/x.js"></script><script src="/_review/gate.js"></script>' });
+    expect(stampReviewScripts(out, "v2")).toBe(1);
+    const html = readFileSync(join(out, "index.html"), "utf8");
+    expect(html).toContain('src="/_next/static/x.js"');
+    expect(html).toContain('src="/_review/gate.js?v=v2"');
+    expect(() => stampReviewScripts(out, 'x" onload="')).toThrow();
   });
 });
 

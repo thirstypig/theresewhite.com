@@ -198,7 +198,13 @@
   function whenHydrated(node, cb) {
     var tries = 0;
     (function check() {
-      var ready = node && Object.keys(node).some(function (k) { return k.indexOf("__react") === 0; });
+      // React can take over the page in pieces, header first, so also wait
+      // for the last element inside node. Editing a part React hasn't reached
+      // yet makes it log error #418 and redraw that part (seen 2026-12-01 on
+      // draft blog posts).
+      var all = node ? node.querySelectorAll("*") : [];
+      var last = all.length ? all[all.length - 1] : node;
+      var ready = [node, last].every(function (n) { return n && Object.keys(n).some(function (k) { return k.indexOf("__react") === 0; }); });
       if (ready || tries++ > 100) cb();
       else setTimeout(check, 50);
     })();
@@ -206,7 +212,7 @@
 
   function mount() {
     document.head.append(el("style", { textContent: STYLES }));
-    var anchor = document.querySelector("header") || document.body;
+    var anchor = document.getElementById("main") || document.querySelector("header") || document.body;
     whenHydrated(anchor, function () {
       addTopMenu();
       watchPhoneMenu();
