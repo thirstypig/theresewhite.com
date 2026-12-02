@@ -330,23 +330,31 @@ exactly like the calculator above, from a third repository,
 
 What happens when someone signs up:
 
-1. Their first name and email go to **Therese's Kit account**, through the
-   Kit form whose number is the `NEXT_PUBLIC_KIT_FORM_ID` repository
-   variable. The page needs no Kit password or API key to do this.
-2. **Where they came from goes with them**, into four Kit custom fields:
-   `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`. These are read
-   from the link they clicked (see "Tagging LinkedIn links" below). With no
-   tags, `utm_source` holds the site that sent them (`linkedin.com`, say) or
-   `direct`.
-3. The page swaps the form for a **Download** button and a link to her
-   booking calendar. The PDF is `public/book/from-meltdown-to-resolution.pdf`,
-   compressed from the 8.4 MB original to 0.8 MB.
-4. If they accepted the cookie banner, Google Analytics records a
+1. Their first and last name and email go to **Therese's Loops account**
+   (team "L. Therese White"), through Loops' public form address. Its id is
+   the `NEXT_PUBLIC_LOOPS_FORM_ID` repository variable. The page needs no
+   Loops password or API key to do this.
+2. **Where they came from goes with them**, into four Loops custom contact
+   properties: `utmSource`, `utmMedium`, `utmCampaign`, `utmContent`. These
+   are read from the link they clicked (see "Tagging LinkedIn links" below).
+   With no tags, `utmSource` holds the site that sent them (`linkedin.com`,
+   say) or `direct`.
+3. They join the **Field Notes** mailing list (`NEXT_PUBLIC_LOOPS_LIST_ID`),
+   which gets the monthly newsletter.
+4. Loops starts the **"Book download + Underneath Every Complaint"**
+   workflow: the book email with the PDF link at once, then a 7-email series
+   on days 0, 2, 5, 8, 12, 16 and 21.
+5. The page swaps the form for a **Download** button, the line "A copy is on
+   its way to your inbox too.", and a link to her booking calendar. The PDF
+   is `public/book/from-meltdown-to-resolution.pdf`, compressed from the
+   8.4 MB original to 0.8 MB.
+6. If they accepted the cookie banner, Google Analytics records a
    `generate_lead` event carrying the same four values.
 
-Why the Kit fields matter more than Google Analytics here: Analytics only
+Why the Loops fields matter more than Google Analytics here: Analytics only
 counts visitors who click Accept on the cookie banner, so it misses everyone
-who ignores it. The Kit record has the source for every person who signs up.
+who ignores it. The Loops record has the source for every person who signs
+up.
 
 What anyone can do with the PDF: its address is public, so someone could pass
 the direct link around without filling in the form. That was accepted in
@@ -370,101 +378,40 @@ https://book.theresewhite.com/?utm_source=linkedin&utm_medium=social&utm_campaig
 Use lowercase and hyphens, and reuse the exact same words every time, because
 `LinkedIn` and `linkedin` count as two different sources.
 
-### Kit, step by step
+### Loops, step by step
 
-Therese's Kit account is on the free plan and sends from
-therese@theresewhite.com. Before the book it had two forms, "Newsletter" and
-"New landing page"; the book gets its own, so book signups can be told apart
-from newsletter signups. Kit does not let outside tools create forms, so this
-part is done by hand, logged in as Therese at kit.com.
+Therese's email moved from Kit to Loops on 2026-12-02, and the Kit account
+was closed. The Loops setup, all done on 2026-12-02:
 
-Steps 1–5 were done on 2026-10-22. The email's words (step 3, first bullet) were rewritten on 2026-10-28, and James's own signup that day confirmed the email arrives. `NEXT_PUBLIC_KIT_SENDS_COPY` was left off on purpose (see step 5).
+1. **The team** is "L. Therese White" (formerly named "Pasadena Works").
+2. **Sending domain:** `theresewhite.com`, so email comes from
+   therese@theresewhite.com with replies to the same address. Its DNS
+   records are in Wix: three DKIM CNAMEs (`…._domainkey`), a
+   `_loops-verification` TXT, and an MX and an SPF TXT on `envelope`. DMARC
+   reuses the domain's existing record. Therese's Google mail records (the
+   root MX and SPF) were not touched. Older records on `mail.theresewhite.com`
+   from a first setup are no longer used.
+3. **The Field Notes mailing list** (public, id `cmx6dfd911ka70k3seizsfn61`).
+   Forms can only add people to public lists.
+4. **Four custom contact properties:** `utmSource`, `utmMedium`,
+   `utmCampaign`, `utmContent`.
+5. **The welcome workflow**, "Book download + Underneath Every Complaint",
+   triggered by "Contact added" and limited to the Field Notes list. It
+   starts only for new signups, not for contacts added any other way.
+6. **The form id** (`cmwu44fl005100j4ayz3hnxa8`) comes from Loops → Forms →
+   Settings tab → Form Endpoint. It and the list id are the
+   `NEXT_PUBLIC_LOOPS_FORM_ID` and `NEXT_PUBLIC_LOOPS_LIST_ID` repository
+   variables (this repository → Settings → Secrets and variables → Actions →
+   Variables). Changing either needs a fresh run of "Deploy to GitHub
+   Pages" to reach the page.
+7. **Field Notes issues** are Loops campaigns sent to the Field Notes list on
+   the first Tuesday of each month, drafted by Claude and sent only after
+   James approves (`scripts/field-notes/`).
 
-1. **Create the four source fields.** Done through Kit's API. These are four
-   blank boxes on every subscriber's record that the page fills in with the
-   post that sent each person; nobody types into them. The names must be
-   exactly `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, or the
-   page's values are silently dropped. (With an empty list, Kit's
-   Subscribers page is an onboarding screen with no way to add a field; the
-   form editor's "Add Custom Field" or the API are the ways in.)
-2. **Create the book's form.** Done: **"From Meltdown to Resolution", form
-   10084320.** A Kit "form" here is only an inbox that receives signups;
-   Kit does **not** build the landing page, which is book.theresewhite.com.
-   The path was **Audience growth → Landing pages & forms → Forms tab → New
-   form → Inline → "Clare" template**, renamed with the pencil, then **Save &
-   Publish**. Its look does not matter: visitors never see it.
-3. **Attach the PDF and set how people are added.** Open the form
-   (`app.kit.com/forms/designers/10084320/edit`), click **Settings** in the
-   top bar, then the **Confirmation email** tab:
-   - Leave **Send confirmation email** checked. Click **Edit Email
-     Contents** to change the subject and words; then **Save**, and **Save &
-     Publish** on the form. Done 2026-10-28 with James's copy. In the
-     editor, write the reader's first name as
-     `{{ subscriber.first_name | default: "there" }}`; Kit leaves
-     `{{first_name}}` unfilled. Kit will not let anyone delete the blue
-     button or the footer's "Unsubscribe | Update your profile" line; the
-     button's label can change (it says "Download book") but not where it
-     goes.
-   - Check **Auto-confirm new subscribers**. Without it, Kit holds each
-     person off her list until they click the email. With it, they join
-     immediately and still get the email.
-   - Under **After confirming redirect to**, choose **Download** and upload
-     `public/book/from-meltdown-to-resolution.pdf`. The email's button then
-     downloads the book.
-   - **Save**, then **Save & Publish**.
-   - On the **General** tab the success message does not matter: the page
-     shows its own.
-   - Kit cannot attach files to emails; it sends a download link instead,
-     which is what the **Download** setting does. That is also kinder to
-     work inboxes, which often block attachments.
-   - The sender name and the footer's postal address are account-wide, set
-     under Kit → Settings → Email (`app.kit.com/account_settings/email`).
-     Since 2026-10-28 they are "Therese White" and 10736 Jefferson Blvd,
-     #363, Culver City, CA 90230, copied from the live site. Before that the
-     footer showed Kit's own Seattle address. US law requires a postal
-     address in marketing email.
-4. **The form's number** is 10084320, the digits in the editor's address.
-5. **Connect the page to the form.** `NEXT_PUBLIC_KIT_FORM_ID` = `10084320`
-   is set (this repository → Settings → Secrets and variables → Actions →
-   Variables). A second variable, `NEXT_PUBLIC_KIT_SENDS_COPY` = `true`,
-   would add the thank-you line "A copy is on its way to your inbox too."
-   James chose on 2026-10-28 to leave it unset: the thank-you message
-   already offers the download, so the line adds nothing.
-6. **Test it once the page is live.** Sign up with your own address through a
-   tagged link. In Kit, the subscriber should appear under the form,
-   confirmed, with the four fields filled in, and the email with the PDF
-   should arrive. Step 3's combination (auto-confirm on, email still sent)
-   was confirmed on 2026-10-28, when James signed up and got the email.
-7. **Field Notes, the monthly newsletter (since 2026-11-19).** Every book
-   signup is also posted to a second Kit form, "Therese's Field Notes"
-   (number 10215781), through the repository variable
-   `NEXT_PUBLIC_KIT_NEWSLETTER_FORM_ID` = `10215781`. That form has
-   auto-confirm on, and its confirmation email is the welcome to Field Notes
-   (edited in the form's Settings → Confirmation email). Its required button,
-   "Read my field notes", goes to https://www.theresewhite.com/blog. So a new
-   signup gets two emails: the guide, then the welcome. Kit's free plan has
-   no automations, which is why a second form does this job. If the variable
-   is empty, signups still work and still join the list; they just get no
-   welcome email. Kit's built-in "Newsletter site" form (9955240) was
-   considered and rejected: its confirmation email cannot be edited.
-   Issues go out on the first Tuesday of each month as Kit broadcasts,
-   drafted by Claude and sent only after James approves.
-
-### One-time setup
-
-| Step | Where | Who |
-|---|---|---|
-| Steps 1–2 above: four source fields and the book's form | Therese's Kit account | Done 2026-10-22 |
-| Step 3 above: auto-confirm on and the PDF attached under Download (done 2026-10-22); the email rewritten in James's copy (done 2026-10-28) | Therese's Kit account | Done 2026-10-28 |
-| Step 5 above: `NEXT_PUBLIC_KIT_FORM_ID` set to 10084320 (2026-10-22); `NEXT_PUBLIC_KIT_SENDS_COPY` left unset by choice (2026-10-28) | This repository → Settings → Secrets and variables → Actions → Variables | Done 2026-10-22 |
-| Step 7 above: the "Therese's Field Notes" form (10215781) with its welcome email, and `NEXT_PUBLIC_KIT_NEWSLETTER_FORM_ID` set to 10215781 | Therese's Kit account; this repository's Variables | Done 2026-11-19 |
-| Create the public repository `thirstypig/theresewhite-book` | GitHub | Done 2026-10-22 |
-| Add a deploy key that can write to that repository only, and store its private half as the `BOOK_DEPLOY_KEY` secret here. Until it exists the `book-site` job skips publishing with a warning | GitHub | Done 2026-10-22 |
-| After the first deploy creates the `gh-pages` branch: Settings → Pages → Deploy from a branch → `gh-pages`, `/ (root)`; custom domain `book.theresewhite.com`; Enforce HTTPS. (GitHub turned Pages on by itself when the branch arrived; the domain and HTTPS were then set through its API, and the certificate was issued within a minute.) | That repository | Done 2026-10-22 |
-| Add a DNS record: type **CNAME**, host **`book`**, value **`thirstypig.github.io`** | Therese's Wix account → Domains → theresewhite.com → DNS records | Done 2026-10-22 |
-
-If the security certificate stalls, the fix in the calculator's section above
-(remove the custom domain and add it back) applies here too.
+To test: sign up through a tagged link with a `+test` address. In Loops the
+contact should appear on the Field Notes list with the four properties
+filled in, and the book email should arrive within minutes. Delete the test
+contact afterward so it doesn't receive the series and the newsletter.
 
 ### At cutover
 
