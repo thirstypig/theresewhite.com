@@ -14,6 +14,12 @@
  *   node scripts/review-comments.mjs approve <id> <Therese|Bill>   record an approval given another way
  *   node scripts/review-comments.mjs unapprove <id>         back to "Not published — needs review"
  *
+ * Answers to the questions on /questions/ that arrive by email or phone:
+ *   node scripts/review-comments.mjs answer <number> "the answer"   e.g. answer 7 "Yes, those five are all."
+ * It saves "[Q7] the answer" in the answers thread, as the page's answer form
+ * does, so the Review tab's count and every Approve button see it. No token
+ * needed. The newest answer to a question counts.
+ *
  * Copy <thread> and <id> from `list`. Marking a comment addressed hides it and
  * its pin from the page, and the feedback log (/_review/comments.html) shows
  * it as "Addressed" with today's date. Nothing is ever deleted.
@@ -129,7 +135,21 @@ export async function main(argv, { env = process.env, fetchImpl = fetch, log = c
     log(status === "posted" ? `Posted: ${id}` : status === "approved" ? `Approved by ${who}: ${id}` : `Back to "needs review": ${id}`);
     return;
   }
-  throw new Error('Usage: list [--all] | resolve <thread> <id> [--note "..."] | reopen <thread> <id> | approvals | posted <id> | approve <id> <Therese|Bill> | unapprove <id>');
+  if (cmd === "answer") {
+    const [n, ...words] = pos;
+    const text = words.join(" ").trim();
+    if (!/^[1-9]\d*$/.test(n ?? "") || !text) throw new Error('Usage: answer <question number> "the answer" (numbers are on /questions/).');
+    const res = await fetchImpl(`${API}/comments`, {
+      method: "POST",
+      headers: { Origin: ORIGIN, "Content-Type": "application/json" },
+      body: JSON.stringify({ thread: `${SITE}:en:questions-answers`, text: `[Q${n}] ${text}` }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(`The comment service answered ${res.status}: ${body.error ?? ""}`);
+    log(`Saved the answer to Q${n}.`);
+    return;
+  }
+  throw new Error('Usage: list [--all] | resolve <thread> <id> [--note "..."] | reopen <thread> <id> | approvals | posted <id> | approve <id> <Therese|Bill> | unapprove <id> | answer <number> "the answer"');
 }
 
 /** One line per approval: id, status, who, when. Newest first. */
