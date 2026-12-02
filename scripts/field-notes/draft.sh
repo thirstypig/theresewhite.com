@@ -23,6 +23,12 @@
 
 set -euo pipefail
 
+# A scheduled job on a Mac only searches /usr/bin, /bin, /usr/sbin and /sbin
+# for programs, not the folders a Terminal adds. Node's npx, which starts the
+# Kit connector, lives in /usr/local/bin on this Mac, so without this line the
+# Kit connector never starts (that is what made the 2026-11-26 run fail).
+export PATH="/usr/local/bin:/opt/homebrew/bin:$HOME/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
 CLAUDE=/Users/jameschang/.local/bin/claude
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
