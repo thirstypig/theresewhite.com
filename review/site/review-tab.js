@@ -3,7 +3,9 @@
 // page. The list comes from review/registry.json, which
 // scripts/build-review-site.mjs copies into window.TW_REVIEW.registry.
 // A questions item shows how many of its questions have an answer, counted
-// from the answers saved with the Worker.
+// from the answers saved with the Worker (the questions page's answer form,
+// and older "[Q3] ..." comments on that page). The top of the panel shows how
+// many pages and posts are approved, such as "5 of 33 approved".
 //
 // Review copy only. scripts/draft-guard.mjs fails the production deploy if
 // this file or the tab reaches the production build.
@@ -40,6 +42,8 @@
     "#rv-panel ul.rv-items a{color:#1f3864;font-weight:600}",
     "#rv-panel .rv-meta{display:block;color:#4b5563;font-size:13px}",
     "#rv-panel .rv-status{font-weight:600;color:#7c2d12}",
+    "#rv-panel .rv-summary{margin:0;font-weight:700;color:#0b3d1f}",
+    "#rv-panel .rv-summary:empty{display:none}",
     "#rv-panel .rv-log{margin:0;padding-top:8px;border-top:1px solid #d1d5db}",
     "#rv-panel .rv-log a{color:#1f3864;font-weight:600}",
     "@media (max-width:640px){#rv-panel{width:100vw;border-left:0}",
@@ -105,9 +109,13 @@
       body.push(el("div", { className: "rv-group" }, [el("p", { className: "rv-label", textContent: g.label }), ul]));
     });
 
+    // "5 of 33 approved" across every page and post.
+    var summary = el("p", { className: "rv-summary", textContent: "" });
+    summary.setAttribute("data-approved-summary", "");
     var panel = el("aside", { id: "rv-panel", hidden: true }, [
       el("div", { className: "rv-head" }, [el("p", { className: "rv-title", textContent: "For Bill and Therese to review" }), close]),
       el("p", { className: "rv-intro", textContent: "Everything waiting for your review, with a link to each page. Leave comments on any page with the purple Feedback tab." }),
+      summary,
       notes.length ? el("ul", { className: "rv-notes" }, notes.map(function (n) { return el("li", { textContent: String(n) }); })) : null,
     ].concat(body, [
       cfg.logUrl ? el("p", { className: "rv-log" }, [el("a", { href: cfg.logUrl, textContent: "See every comment and what's been addressed" })]) : null,
@@ -132,27 +140,41 @@
     setOpen(store.get(OPEN_KEY) === "1", false);
 
     // Live approval status for each page and post (saved with the comment service).
+    function showSummary(approvals) {
+      var sum = model.approvedSummary(items, approvals);
+      summary.textContent = sum.total ? sum.approved + " of " + sum.total + " approved" : "";
+    }
+    showSummary({});
     if (statuses.length && cfg.api) {
       fetch(cfg.api.replace(/\/$/, "") + "/approvals?site=" + encodeURIComponent(cfg.site))
         .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
         .then(function (data) {
           var approvals = data && data.approvals ? data.approvals : {};
           statuses.forEach(function (s) { s.node.textContent = model.statusLabel(model.statusOf(s.item, approvals)); });
+          showSummary(approvals);
         })
         .catch(function () { /* keeps the registry's status */ });
     }
 
-    if (counters.length && cfg.api) {
-      fetch(cfg.api.replace(/\/$/, "") + "/comments?thread=" + encodeURIComponent(model.answersThread(cfg.site)))
-        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
-        .then(function (data) {
-          var n = model.answeredCount(Array.isArray(data.comments) ? data.comments : []);
+    // Answers are read from both places they're kept (model.answerThreads),
+    // and read again whenever the questions page sends new answers.
+    function refreshCounts() {
+      if (!counters.length || !cfg.api) return;
+      Promise.all(model.answerThreads(cfg.site).map(function (t) {
+        return fetch(cfg.api.replace(/\/$/, "") + "/comments?thread=" + encodeURIComponent(t))
+          .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+          .then(function (data) { return Array.isArray(data.comments) ? data.comments : []; });
+      }))
+        .then(function (lists) {
+          var n = model.answeredCount([].concat.apply([], lists));
           counters.forEach(function (c) { c.node.textContent = Math.min(n, c.total) + " of " + c.total + " answered"; });
         })
         .catch(function () {
           counters.forEach(function (c) { c.node.textContent = c.total + " questions"; });
         });
     }
+    refreshCounts();
+    document.addEventListener("tw-answers-changed", refreshCounts);
   }
 
   function start() {

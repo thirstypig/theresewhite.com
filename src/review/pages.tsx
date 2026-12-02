@@ -406,9 +406,10 @@ export function QuestionsPage() {
         Every yellow &ldquo;to confirm&rdquo; highlight in the draft pages and posts links to one of these questions.
       </p>
       <p>
-        To answer, open the purple Feedback tab on this page and start your comment with the question&apos;s number, for
-        example &ldquo;[Q3] Say a six-figure check instead.&rdquo; The green Review tab counts how many have an answer.
-        Nothing here is published; it exists only on this review copy.
+        To answer, type in the box under each question, then press <strong>Send answers</strong> at the bottom. You can
+        answer some now and the rest later: what you type is kept in this browser until you send it. The green Review tab
+        counts how many have an answer, and each draft page can be approved once its questions are answered. Nothing here
+        is published; it exists only on this review copy.
       </p>
       <div className="rvd-quote">
         <strong>Most important: Q7, your list of services.</strong> Every service page, and the new menu, depends on it.

@@ -15,7 +15,7 @@
   "items": [
     { "kind": "questions", "title": "Questions for Therese", "href": "/questions/", "total": 18 },
     { "kind": "plan", "title": "Content calendar: LinkedIn and blog posts, with approvals", "href": "/_review/calendar.html", "note": "LinkedIn on Tuesdays and Thursdays, the blog twice a month." },
-    { "kind": "plan", "title": "Proposed menus at the top and bottom of every page", "href": "/", "note": "Marked \"Proposed menu.\" Where a page first mentions a service, it now links to that service's page (dotted underline)." },
+    { "kind": "plan", "title": "Proposed header, menu, footer and booking buttons on every page", "href": "/", "note": "Marked with a yellow PROPOSAL tag and a dashed outline. Where a page first mentions a service, it links to that service's page, with a small yellow square after the link." },
 
     { "kind": "draft", "id": "services", "title": "Services", "href": "/services/", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
     { "kind": "draft", "id": "service-workplace-mediation", "title": "Services: Workplace mediation", "href": "/services/workplace-mediation/", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },

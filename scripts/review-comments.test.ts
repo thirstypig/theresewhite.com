@@ -98,6 +98,17 @@ describe("review-comments", () => {
     expect(JSON.parse(String(f.calls[0].init?.body))).toEqual({ site: "white", id: "services", status: "needs-review" });
   });
 
+  it("answer saves an emailed answer as \"[Q7] ...\" in the answers thread, without a token", async () => {
+    const f = fakeFetch(201, { comment: {} });
+    const lines: string[] = [];
+    await main(["answer", "7", "Yes,", "those", "five", "are", "all."], { fetchImpl: f.impl as never, log: (s: string) => lines.push(s), env: {} });
+    expect(f.calls[0].url).toBe(`${API}/comments`);
+    expect(JSON.parse(String(f.calls[0].init?.body))).toEqual({ thread: "white:en:questions-answers", text: "[Q7] Yes, those five are all." });
+    expect(lines).toEqual(["Saved the answer to Q7."]);
+    await expect(main(["answer", "seven", "x"], { fetchImpl: f.impl as never, env: {} })).rejects.toThrow(/Usage: answer/);
+    await expect(main(["answer", "7"], { fetchImpl: f.impl as never, env: {} })).rejects.toThrow(/Usage: answer/);
+  });
+
   it("approvals lists what's approved or posted, newest first", async () => {
     const f = fakeFetch(200, { approvals: {
       a: { status: "approved", by: "Bill", at: "2026-12-02T10:00:00Z" },

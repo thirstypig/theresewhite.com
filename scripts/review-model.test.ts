@@ -148,3 +148,34 @@ describe("review password file", () => {
     expect(scramble(p.toUpperCase())).toBe(hash);
   });
 });
+
+describe("answers, approval counts and the questions a page asks", () => {
+  it("keeps the newest answer to each question and ignores empty ones", () => {
+    const a = m.answersByQuestion([
+      { text: "[Q3] first try", createdAt: "2026-12-01T10:00:00Z" },
+      { text: "[q3]  the real answer ", createdAt: "2026-12-02T10:00:00Z" },
+      { text: "[Q4]", createdAt: "2026-12-02T10:00:00Z" },
+      { text: "No number here", createdAt: "2026-12-02T10:00:00Z" },
+    ]);
+    expect(a).toEqual({ 3: { text: "the real answer", at: "2026-12-02T10:00:00Z" } });
+    expect(m.answeredCount([{ text: "[Q1] a" }, { text: "[Q1] b" }, { text: "[Q2] c" }])).toBe(2);
+  });
+
+  it("reads answers from the answer form's thread and from older comments on the questions page", () => {
+    expect(m.answerThreads("white")).toEqual(["white:en:questions-answers", "white:en:questions"]);
+  });
+
+  it("counts pages and posts approved or posted, not questions or plans", () => {
+    const items = [
+      { kind: "draft", id: "a" }, { kind: "blog", id: "b" }, { kind: "linkedin", id: "c" },
+      { kind: "questions", total: 3 }, { kind: "plan" },
+    ];
+    expect(m.approvedSummary(items, {})).toEqual({ approved: 0, total: 3 });
+    expect(m.approvedSummary(items, { a: { status: "approved", by: "Bill" }, c: { status: "posted", by: "Therese" } }))
+      .toEqual({ approved: 2, total: 3 });
+  });
+
+  it("lists each question a page's highlights point at once, in order", () => {
+    expect(m.questionNumbers(["/questions/#q3", "/questions/#q12", "/questions/#q3", "/other/", null])).toEqual([3, 12]);
+  });
+});

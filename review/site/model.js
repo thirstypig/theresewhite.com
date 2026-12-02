@@ -101,14 +101,56 @@
     return { total: rows.length, open: open, addressed: rows.length - open };
   }
 
+  /**
+   * The latest answer to each question, from comments that start with its
+   * number: "[Q3] Say a six-figure check instead." Returns
+   * { 3: { text: "Say a six-figure check instead.", at: "2026-12-02T..." } }.
+   * The newest comment wins, whatever order the comments arrive in. An empty
+   * answer ("[Q3]" and nothing else) doesn't count.
+   */
+  function answersByQuestion(comments) {
+    var out = {};
+    (comments || []).forEach(function (c) {
+      var m = c && typeof c.text === "string" && /^\s*\[Q(\d+)\]\s*([\s\S]*)$/i.exec(c.text);
+      if (!m || !m[2].trim()) return;
+      var n = Number(m[1]);
+      var at = String(c.createdAt || "");
+      if (!out[n] || at > out[n].at) out[n] = { text: m[2].trim(), at: at };
+    });
+    return out;
+  }
+
   /** How many different questions have an answer: "[Q3] ..." counts once for Q3. */
   function answeredCount(comments) {
+    return Object.keys(answersByQuestion(comments)).length;
+  }
+
+  /**
+   * Where answers are read from: the answers thread, which the questions
+   * page's answer form writes to, and the questions page's own comments,
+   * because before 2026-12-02 the page told reviewers to answer with the
+   * Feedback tab there ("[Q3] ...").
+   */
+  function answerThreads(site) {
+    return [answersThread(site), site + ":en:questions"];
+  }
+
+  /** "5 of 33 approved": content items approved or already posted. */
+  function approvedSummary(items, approvals) {
+    var content = (items || []).filter(function (i) { return i && CONTENT_KINDS.indexOf(i.kind) !== -1; });
+    var done = content.filter(function (i) { return statusOf(i, approvals).status !== "needs-review"; }).length;
+    return { approved: done, total: content.length };
+  }
+
+  /** The question numbers a set of "to confirm" highlights point at, each once, in order. */
+  function questionNumbers(hrefs) {
     var seen = {};
-    (comments || []).forEach(function (c) {
-      var m = c && typeof c.text === "string" && /^\s*\[Q(\d+)\]/i.exec(c.text);
-      if (m) seen[Number(m[1])] = true;
+    var out = [];
+    (hrefs || []).forEach(function (h) {
+      var m = /\/questions\/#q(\d+)$/.exec(String(h || ""));
+      if (m && !seen[m[1]]) { seen[m[1]] = true; out.push(Number(m[1])); }
     });
-    return Object.keys(seen).length;
+    return out;
   }
 
   /**
@@ -225,6 +267,10 @@
     logRows: logRows,
     summary: summary,
     answeredCount: answeredCount,
+    answersByQuestion: answersByQuestion,
+    answerThreads: answerThreads,
+    approvedSummary: approvedSummary,
+    questionNumbers: questionNumbers,
     reviewGroups: reviewGroups,
     statusOf: statusOf,
     statusLabel: statusLabel,

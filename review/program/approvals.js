@@ -11,6 +11,14 @@
 // Undoing an approval, or marking something posted, is James's job with
 // scripts/review-comments.mjs and the resolve token.
 //
+// Approve waits for answers (2026-12-02): the buttons stay disabled, showing
+// "N questions left", until every question that a "to confirm" highlight on
+// that page (or LinkedIn post) points at has an answer.
+//
+// Also draws the answer form on the questions page: a box under each
+// question, kept as a draft in this browser until "Send answers" saves each
+// one as a comment "[Q3] ..." in the answers thread. No Worker change.
+//
 // Also sets the review copy's shared look for "to confirm" highlights
 // (yellow, linking to /questions/) wherever they appear, including blog posts.
 //
@@ -43,6 +51,18 @@
     "[data-review-banner] button{font:600 14px/1 system-ui,sans-serif;padding:10px 14px;border-radius:6px;border:1px solid #0b3d1f;background:#166534;color:#fff;cursor:pointer}",
     "[data-review-banner] button.rva-secondary{background:#fff;color:#111827;border-color:#9ca3af}",
     "[data-review-banner] button:focus-visible{outline:3px solid #1f3864;outline-offset:2px}",
+    "[data-review-banner] button:disabled{background:#d1d5db;border-color:#9ca3af;color:#374151;cursor:not-allowed}",
+    "[data-review-banner] .rva-left a{color:inherit;font-weight:700}",
+    ".rvq-form{margin:12px 0 0;max-width:40rem}",
+    ".rvq-form label{display:block;margin:0 0 6px;font:700 15px/1.4 Arial,Helvetica,sans-serif;color:#1f2933}",
+    ".rvq-form textarea{box-sizing:border-box;width:100%;min-height:84px;padding:10px 12px;border:1px solid #9ca3af;border-radius:6px;font:16px/1.5 Arial,Helvetica,sans-serif;color:#1f2933;background:#fff}",
+    ".rvq-form textarea:focus-visible{outline:3px solid #1f3864;outline-offset:1px}",
+    ".rvq-state{margin:6px 0 0;font:14px/1.4 Arial,Helvetica,sans-serif;color:#4b5563}",
+    ".rvq-answered{margin:10px 0 0;padding:10px 12px;border-left:4px solid #15803d;background:#ecfdf3;font:15px/1.5 Arial,Helvetica,sans-serif;color:#0b3d1f;white-space:pre-wrap}",
+    ".rvq-send{position:sticky;bottom:0;z-index:5;margin:24px 0 0;padding:14px 0;background:#fff;border-top:1px solid #e3e3e3;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}",
+    ".rvq-send button{font:700 16px/1 Arial,Helvetica,sans-serif;padding:12px 20px;border-radius:999px;border:0;background:#0d63d1;color:#fff;cursor:pointer}",
+    ".rvq-send button:disabled{background:#9ca3af;cursor:not-allowed}",
+    ".rvq-send button:focus-visible{outline:3px solid #1f3864;outline-offset:2px}",
   ].join("\n");
 
   function el(tag, props, kids) {
@@ -68,14 +88,49 @@
     }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); });
   }
 
+  /**
+   * Every answer so far, { 3: { text, at } }, from both places answers are
+   * kept (see model.answerThreads). Kept in `answers` once loaded; null while
+   * loading or if it failed, in which case Approve stays disabled.
+   */
+  var answers = null;
+  function loadAnswers() {
+    if (!api) return Promise.reject(new Error("no comment service"));
+    return Promise.all(model.answerThreads(cfg.site).map(function (t) {
+      return fetch(api + "/comments?thread=" + encodeURIComponent(t))
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function (d) { return Array.isArray(d.comments) ? d.comments : []; });
+    })).then(function (lists) {
+      answers = model.answersByQuestion([].concat.apply([], lists));
+      return answers;
+    });
+  }
+
+  /** Approvals, after the answers have loaded too, so Approve can check them. */
+  function loadAll() {
+    return Promise.all([loadApprovals(), loadAnswers().catch(function () { return null; })])
+      .then(function (r) { return r[0]; });
+  }
+
+  /** The questions the highlights inside `scope` point at that have no answer yet. */
+  function openQuestions(scope) {
+    if (!scope) return [];
+    var hrefs = [].map.call(scope.querySelectorAll("a.rvd-gap"), function (a) { return a.getAttribute("href"); });
+    return model.questionNumbers(hrefs).filter(function (n) { return !(answers && answers[n]); });
+  }
+
   // Shared with the content calendar and the Review tab.
-  window.TWApprovals = { load: loadApprovals, approve: approve, APPROVERS: APPROVERS };
+  window.TWApprovals = { load: loadAll, loadAnswers: loadAnswers, approve: approve, APPROVERS: APPROVERS };
 
   /**
    * Draws a status banner with Approve buttons into `box` for one registry
-   * item. onChange(approvals) runs after a successful approval.
+   * item. onChange(approvals) runs after a successful approval. `scope` is
+   * the element holding that item's text (the page's main area, or one
+   * LinkedIn post): Approve stays disabled until every question its
+   * highlights point at has an answer. `false` means "approve this on its
+   * own page" (blog posts on the calendar).
    */
-  function drawBanner(box, item, approvals, onChange) {
+  function drawBanner(box, item, approvals, onChange, scope) {
     var st = model.statusOf(item, approvals);
     box.replaceChildren();
     box.className = st.status === "posted" ? "rva-posted" : st.status === "approved" ? "rva-approved" : "rva-needs";
@@ -91,6 +146,30 @@
 
     function showChoices() {
       actions.replaceChildren();
+      // A blog post listed on the calendar is approved on its own page,
+      // where its highlights are, so the calendar can't skip the check.
+      if (scope === false) {
+        status.replaceChildren(el("a", { href: String(item.href || "/"), textContent: "Open the post to approve it" }));
+        return;
+      }
+      var left = scope ? openQuestions(scope) : [];
+      if (scope && (answers === null || left.length)) {
+        APPROVERS.forEach(function (who) {
+          actions.append(el("button", { type: "button", disabled: true, textContent: "Approve as " + who }));
+        });
+        if (answers === null) {
+          status.textContent = "Checking which questions are answered…";
+        } else {
+          status.replaceChildren(
+            el("span", { className: "rva-left", textContent: left.length + (left.length === 1 ? " question" : " questions") + " left before this can be approved: " }),
+          );
+          left.forEach(function (n, i) {
+            status.append(el("a", { href: "/questions/#q" + n, textContent: "Q" + n }), i < left.length - 1 ? ", " : ".");
+          });
+        }
+        return;
+      }
+      status.textContent = "";
       APPROVERS.forEach(function (who) {
         var b = el("button", { type: "button", textContent: "Approve as " + who });
         b.addEventListener("click", function () { confirmStep(who); });
@@ -139,8 +218,100 @@
     })();
   }
 
+  /**
+   * The answer form on the questions page: a box under each question, saved
+   * as a draft in this browser as you type, and one "Send answers" button
+   * that saves every filled-in box as a comment "[Q3] ..." in the answers
+   * thread. A question already answered shows its latest answer; typing a
+   * new one replaces it (the newest answer counts).
+   */
+  function mountAnswerForm(root) {
+    var sections = [].slice.call(root.querySelectorAll("section.rvd-q[id^='q']"));
+    if (!sections.length) return;
+    var KEY = "tw-review-answer-draft:";
+    var store = {
+      get: function (k) { try { return localStorage.getItem(KEY + k) || ""; } catch { return ""; } },
+      set: function (k, v) { try { if (v) localStorage.setItem(KEY + k, v); else localStorage.removeItem(KEY + k); } catch { /* private mode */ } },
+    };
+    var boxes = [];
+    sections.forEach(function (sec) {
+      var n = Number(sec.id.slice(1));
+      if (!n) return;
+      var id = "rvq-answer-" + n;
+      var area = el("textarea", { id: id, value: store.get(n) });
+      var state = el("p", { className: "rvq-state", textContent: "" });
+      var shown = el("div", {});
+      area.addEventListener("input", function () {
+        store.set(n, area.value.trim() ? area.value : "");
+        state.textContent = area.value.trim() ? "Draft kept in this browser. Not sent yet." : "";
+        refresh();
+      });
+      if (area.value.trim()) state.textContent = "Draft kept in this browser. Not sent yet.";
+      var form = el("div", { className: "rvq-form" }, [
+        el("label", { htmlFor: id, textContent: "Your answer to Q" + n }),
+        area, state, shown,
+      ]);
+      sec.append(form);
+      boxes.push({ n: n, area: area, state: state, shown: shown });
+    });
+
+    var send = el("button", { type: "button", textContent: "Send answers" });
+    var note = el("span", { textContent: "" });
+    note.setAttribute("role", "status");
+    var bar = el("div", { className: "rvq-send" }, [send, note]);
+    root.querySelector(".rvd-wrap").append(bar);
+
+    function drafts() { return boxes.filter(function (b) { return b.area.value.trim(); }); }
+    function refresh() {
+      var d = drafts().length;
+      send.disabled = d === 0;
+      send.textContent = d ? "Send " + d + (d === 1 ? " answer" : " answers") : "Send answers";
+    }
+    function showAnswers() {
+      boxes.forEach(function (b) {
+        var a = answers && answers[b.n];
+        b.shown.replaceChildren();
+        if (a) b.shown.append(el("p", { className: "rvq-answered", textContent: "Answered " + (model.formatDay(a.at) || "") + ": " + a.text }));
+      });
+    }
+
+    send.addEventListener("click", function () {
+      var list = drafts();
+      if (!list.length || !api) return;
+      send.disabled = true;
+      note.textContent = "Sending…";
+      var failed = 0;
+      // One comment per answer, one after another, so none is dropped.
+      list.reduce(function (p, b) {
+        return p.then(function () {
+          return fetch(api + "/comments", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ thread: model.answersThread(cfg.site), text: "[Q" + b.n + "] " + b.area.value.trim() }),
+          }).then(function (r) {
+            if (!r.ok) throw r.status;
+            b.area.value = "";
+            store.set(b.n, "");
+            b.state.textContent = "Sent.";
+          }).catch(function () { failed++; b.state.textContent = "Couldn't send this one. It's still kept here; try again."; });
+        });
+      }, Promise.resolve()).then(function () {
+        note.textContent = failed ? failed + " didn't send. They're still in their boxes." : "Sent. Thank you.";
+        document.dispatchEvent(new CustomEvent("tw-answers-changed"));
+        return loadAnswers().then(showAnswers).catch(function () {});
+      }).then(refresh);
+    });
+
+    refresh();
+    loadAnswers().then(showAnswers).catch(function () {
+      note.textContent = "Couldn't load earlier answers. You can still type and send.";
+    });
+  }
+
   function mount() {
     document.head.append(el("style", { textContent: STYLES }));
+    var qroot = document.querySelector("[data-review-draft='questions']");
+    if (qroot) { whenHydrated(qroot, function () { mountAnswerForm(qroot); }); return; }
     var item = model.itemForPath(items, location.pathname);
     if (!item) return;
     var main = document.getElementById("main") || document.querySelector("main");
@@ -150,9 +321,9 @@
       box.setAttribute("data-review-banner", "");
       box.setAttribute("aria-label", "Review status");
       main.prepend(box);
-      function render(approvals) { drawBanner(box, item, approvals, render); }
+      function render(approvals) { drawBanner(box, item, approvals, render, main); }
       render({});
-      loadApprovals().then(render).catch(function () { /* keeps the registry's status */ });
+      loadAll().then(render).catch(function () { /* keeps the registry's status */ });
     });
   }
 

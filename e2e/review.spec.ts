@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { QUESTIONS_TOTAL } from "../src/review/questions";
 
 /**
  * The review copy (white.pasadenaworks.com), built with SITE_MODE=review.
@@ -65,6 +66,11 @@ async function fakeWorker(page: Page, seed: Comment[] = [], approvalsSeed: Recor
 }
 
 type Approval = { status: string; by?: string; at?: string; postedAt?: string };
+
+/** An answer to every question, as if the answer form had been used. */
+const ALL_ANSWERED: Comment[] = Array.from({ length: QUESTIONS_TOTAL }, (_, i) => ({
+  thread: "white:en:questions-answers", id: `a${i + 1}`, text: `[Q${i + 1}] Answered.`, createdAt: "2026-12-02T18:00:00.000Z",
+}));
 
 /** Skips the password screen, as a returning reviewer would. */
 async function unlocked(page: Page) {
@@ -268,7 +274,7 @@ for (const path of DRAFT_PAGES) {
 
 test("approving asks once more, saves who approved, and the banner and Review tab then say so", async ({ page }) => {
   await unlocked(page);
-  const worker = await fakeWorker(page);
+  const worker = await fakeWorker(page, ALL_ANSWERED);
   await page.goto("/how-it-works/");
   const banner = page.locator("[data-review-banner]");
   await banner.getByRole("button", { name: "Approve as Bill" }).click();
@@ -285,9 +291,67 @@ test("approving asks once more, saves who approved, and the banner and Review ta
   await expect(page.locator('#rv-panel [data-status-for="how-it-works"]')).toHaveText("Approved — OK to post (by Bill, Dec 3, 2026)");
 });
 
-test("cancel leaves a draft unapproved", async ({ page }) => {
+test("Approve waits until every question on the page is answered", async ({ page }) => {
+  await unlocked(page);
+  await fakeWorker(page);
+  await page.goto("/how-it-works/");
+  const banner = page.locator("[data-review-banner]");
+  await expect(banner.getByRole("button", { name: "Approve as Bill" })).toBeDisabled();
+  await expect(banner).toContainText(/\d+ questions? left before this can be approved: Q\d+/);
+  await expect(banner.locator("a[href^='/questions/#q']").first()).toBeVisible();
+});
+
+test("the questions page has an answer box under each question, and Send answers saves them", async ({ page }) => {
   await unlocked(page);
   const worker = await fakeWorker(page);
+  await page.goto("/questions/");
+  await expect(page.locator("section.rvd-q textarea")).toHaveCount(QUESTIONS_TOTAL);
+  const send = page.locator(".rvq-send button");
+  await expect(send).toBeDisabled();
+  await page.getByLabel("Your answer to Q7").fill("Yes, those five are all.");
+  await expect(page.locator("#q7 .rvq-state")).toHaveText("Draft kept in this browser. Not sent yet.");
+  // The draft survives a reload until it's sent.
+  await page.reload();
+  await expect(page.getByLabel("Your answer to Q7")).toHaveValue("Yes, those five are all.");
+  await expect(send).toHaveText("Send 1 answer");
+  await send.click();
+  await expect(page.locator(".rvq-send [role=status]")).toHaveText("Sent. Thank you.");
+  expect(worker.posted).toEqual([{ thread: "white:en:questions-answers", text: "[Q7] Yes, those five are all." }]);
+  await expect(page.locator("#q7 .rvq-answered")).toContainText("Yes, those five are all.");
+  await expect(page.getByLabel("Your answer to Q7")).toHaveValue("");
+  await page.locator("#rv-tab").click();
+  await expect(page.locator("#rv-panel")).toContainText(`1 of ${QUESTIONS_TOTAL} answered`);
+});
+
+test("older answers left with the Feedback tab on the questions page still count", async ({ page }) => {
+  await unlocked(page);
+  await fakeWorker(page, [{ thread: "white:en:questions", id: "old", text: "[Q2] About ten hours, yes.", createdAt: "2026-12-01T18:00:00.000Z" }]);
+  await page.goto("/questions/");
+  await expect(page.locator("#q2 .rvq-answered")).toContainText("About ten hours, yes.");
+  await page.locator("#rv-tab").click();
+  await expect(page.locator("#rv-panel")).toContainText(`1 of ${QUESTIONS_TOTAL} answered`);
+});
+
+test("the Review tab shows how many pages and posts are approved", async ({ page }) => {
+  await unlocked(page);
+  await fakeWorker(page, [], { "how-it-works": { status: "approved", by: "Bill", at: "2026-12-03T18:00:00.000Z" } });
+  await page.goto("/");
+  await page.locator("#rv-tab").click();
+  await expect(page.locator("#rv-panel [data-approved-summary]")).toHaveText(/^1 of \d+ approved$/);
+});
+
+test("a blog post on the calendar is approved on its own page, where its questions are checked", async ({ page }) => {
+  await unlocked(page);
+  await fakeWorker(page);
+  await page.goto("/_review/calendar.html");
+  const blog = page.locator("#blog-most-expensive-way-to-end-a-conflict [data-review-banner]");
+  await expect(blog.getByRole("link", { name: "Open the post to approve it" })).toBeVisible();
+  await expect(blog.getByRole("button")).toHaveCount(0);
+});
+
+test("cancel leaves a draft unapproved", async ({ page }) => {
+  await unlocked(page);
+  const worker = await fakeWorker(page, ALL_ANSWERED);
   await page.goto("/resources/");
   const banner = page.locator("[data-review-banner]");
   await banner.getByRole("button", { name: "Approve as Therese" }).click();

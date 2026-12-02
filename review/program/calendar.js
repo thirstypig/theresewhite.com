@@ -87,7 +87,9 @@
       var banner = el("div", {});
       banner.setAttribute("data-review-banner", "");
       card.append(banner);
-      if (window.TWApprovals) window.TWApprovals.drawBanner(banner, item, approvals, render);
+      // LinkedIn posts carry their own highlights, so Approve checks this card's
+      // questions. Blog posts are approved on their own draft page.
+      if (window.TWApprovals) window.TWApprovals.drawBanner(banner, item, approvals, render, item.kind === "linkedin" ? card : false);
       root.append(card);
     });
     if (location.hash) {
