@@ -16,6 +16,14 @@
 //      the location page. On a phone the link groups open on tap.
 //    - Font (changed 2026-12-01): Arial like the rest of the site, dark text
 //      with a blue underline for the current page and on hover.
+//    - Header and booking band (proposed 2026-12-01, James asked for a
+//      senior designer's fixes): a white header with a thin line under it
+//      instead of flat gray, the logo without its blue frame and heavy
+//      shadow, sitting inside the header instead of hanging below it, and
+//      the footer band's "Click Here" button renamed "Book your assessment"
+//      in Arial and a darker, readable blue. The whole header bar carries
+//      one PROPOSAL tag, replacing the menu's own tag on computers, and the
+//      whole footer (band, links and bottom bar) carries one more.
 //    - Marking: the menus are drawn as they would look after launch. Only a
 //      yellow "PROPOSAL" tag with a black border and a dashed outline mark
 //      them as proposals. That is deliberately unlike the "to confirm"
@@ -101,8 +109,11 @@
   // and footer (#e8e6e6).
   var STYLES = [
     ".rvp-badge{display:inline-block;padding:2px 6px;background:#FFD60A;color:#1A1A1A;border:1px solid #1A1A1A;border-radius:0;font:700 11px/1.4 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}",
-    "[data-proposed-menu],[data-proposed-footer]{outline:2px dashed #1A1A1A;outline-offset:6px}",
-    "[data-proposed-menu]>.rvp-tag,[data-proposed-footer]>.rvp-tag{position:absolute;top:-17px;left:-8px;z-index:61;display:block;line-height:0}",
+    "[data-proposed-menu]{outline:2px dashed #1A1A1A;outline-offset:6px}",
+    "[data-proposed-menu]>.rvp-tag{position:absolute;top:-17px;left:-8px;z-index:61;display:block;line-height:0}",
+    // The whole footer (band, links, bottom bar) is one proposal, one tag.
+    "footer[data-proposed-footer-wrap]{position:relative;outline:2px dashed #1A1A1A;outline-offset:-5px}",
+    "footer[data-proposed-footer-wrap]>.rvp-tag{position:absolute;top:2px;right:10px;z-index:61;display:block;line-height:0}",
     // Hide the live menus; the proposal is drawn in their place.
     "nav[aria-label='Main']>ul:not([data-proposed-menu]),#wix-phone-menu>ul:not([data-proposed-menu]){display:none!important}",
     "nav[aria-label='Main']{margin-left:auto}",
@@ -160,7 +171,7 @@
     "[data-proposed-footer] .rvp-f-bar ul{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0;padding:0;list-style:none}",
     "[data-proposed-footer] .rvp-f-bar a{text-decoration:underline;text-underline-offset:2px}",
     "@media (max-width:767px){" +
-      "[data-proposed-footer]{margin:28px 10px 16px;padding:0 6px}" +
+      "[data-proposed-footer]{margin:28px 6px 16px;padding:0 10px}" +
       "[data-proposed-footer] .rvp-f-grid{grid-template-columns:1fr;gap:0;padding-bottom:16px}" +
       "[data-proposed-footer] .rvp-f-contact{padding-bottom:20px}" +
       "[data-proposed-footer] details{border-top:1px solid #c9c6c6}" +
@@ -175,6 +186,20 @@
       "[data-proposed-footer] .rvp-f-bar a{display:inline-flex;align-items:center;min-height:36px}" +
     "}",
     "a.rvp-location::after{content:'';display:inline-block;width:8px;height:8px;margin-left:4px;vertical-align:super;background:#FFD60A;border:1px solid #1A1A1A}",
+    // Header proposal: white bar, thin line, logo unframed and inside the bar.
+    "header[data-proposed-header-wrap]{background:#fff!important;border-bottom:1px solid #e3e3e3}",
+    "[data-proposed-header]{position:relative;outline:2px dashed #1A1A1A;outline-offset:-5px}",
+    "[data-proposed-header]>.rvp-tag{position:absolute;top:2px;right:10px;left:auto;z-index:61;display:block;line-height:0}",
+    "@media (min-width:768px){[data-proposed-header]{height:96px!important}}",
+    "header[data-proposed-header-wrap] a[aria-label^='L. Therese White']{border:0!important;border-radius:0!important;box-shadow:none!important;margin-top:0!important;align-self:center!important}",
+    "header[data-proposed-header-wrap] a[aria-label^='L. Therese White'] img{width:160px!important}",
+    "@media (min-width:768px){header[data-proposed-header-wrap] a[aria-label^='L. Therese White'] img{width:176px!important}}",
+    // One tag for the whole header bar on computers, so the menu drops its own.
+    "[data-proposed-header] nav[aria-label='Main']>[data-proposed-menu]{outline:none}",
+    "[data-proposed-header] nav[aria-label='Main']>[data-proposed-menu]>.rvp-tag{display:none}",
+    // Footer band: a button that says what it does, readable, in Arial.
+    "[data-proposed-band] a{font:700 16px/1.2 Arial,Helvetica,sans-serif!important;text-transform:none!important;letter-spacing:.01em!important;background:#0d63d1!important}",
+    "[data-proposed-band] a:hover,[data-proposed-band] a:focus-visible{background:#0a4fa8!important}",
     // Service links in the text: the normal link style plus a yellow square.
     "a[data-proposed-link]{color:#0d63d1!important;text-decoration:underline!important;text-underline-offset:2px}",
     "a[data-proposed-link]::after{content:'';display:inline-block;width:8px;height:8px;margin-left:3px;vertical-align:super;background:#FFD60A;border:1px solid #1A1A1A}",
@@ -274,7 +299,6 @@
     var box = el("div", {});
     box.setAttribute("data-proposed-footer", "");
     box.setAttribute("aria-label", "Proposed footer");
-    box.append(tag("div"));
 
     // Contact column: the live lines, with the name in bold, then email and
     // phone, then the proposed location line. The copyright moves to the bar.
@@ -317,12 +341,35 @@
     box.append(grid, bar);
     footer.insertBefore(box, row);
     row.setAttribute("data-replaced-by-proposal", "");
+    footer.setAttribute("data-proposed-footer-wrap", "");
+    footer.append(tag("div"));
 
     // On a computer every group shows; on a phone they start closed.
     var phone = window.matchMedia("(max-width: 767px)");
     function sync() { box.querySelectorAll("details").forEach(function (d) { d.open = !phone.matches; }); }
     sync();
     if (phone.addEventListener) phone.addEventListener("change", sync);
+  }
+
+  /** Marks the header bar as a proposal: white background, unframed logo. */
+  function addHeader() {
+    var header = document.querySelector("header");
+    var bar = header && header.firstElementChild;
+    if (!bar || bar.hasAttribute("data-proposed-header")) return;
+    header.setAttribute("data-proposed-header-wrap", "");
+    bar.setAttribute("data-proposed-header", "");
+    bar.append(tag("div"));
+  }
+
+  /** Renames the footer band's "Click Here" button and marks the band. */
+  function addBand() {
+    var footer = document.querySelector("footer");
+    var band = footer && footer.firstElementChild;
+    var inner = band && band.firstElementChild;
+    var button = inner && inner.querySelector("a");
+    if (!button || inner.hasAttribute("data-proposed-band")) return;
+    inner.setAttribute("data-proposed-band", "");
+    button.textContent = "Book your assessment";
   }
 
   /** Links the first mention of each service in the page's main text. */
@@ -340,6 +387,11 @@
         var p = node.parentElement;
         if (!p || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
         if (p.closest("a,button,h1,h2,h3,h4,label,summary,script,style,[data-review-banner],[data-review-draft='questions'],[contenteditable]")) return NodeFilter.FILTER_REJECT;
+        // Skip large display text (20px and up), such as the homepage's
+        // opening line: a link there changes its width, and on the homepage
+        // that made the line wrap and push the paragraph into the stat
+        // buttons (seen 2026-12-01). Body text is where these links belong.
+        if (parseFloat(getComputedStyle(p).fontSize) >= 20) return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT;
       },
     });
@@ -383,8 +435,10 @@
     document.head.append(el("style", { textContent: STYLES }));
     var anchor = document.getElementById("main") || document.querySelector("header") || document.body;
     whenHydrated(anchor, function () {
+      addHeader();
       addTopMenu();
       watchPhoneMenu();
+      addBand();
       addFooter();
       addServiceLinks();
     });

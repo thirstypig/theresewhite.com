@@ -341,7 +341,10 @@ test("the proposed menu replaces the live one: five links, one booking button, a
   await page.goto("/about-therese/");
   const menu = page.locator("nav[aria-label='Main'] [data-proposed-menu]");
   await expect(menu).toBeVisible();
-  await expect(menu.locator("[data-proposed-badge]")).toHaveText("Proposal");
+  // One PROPOSAL tag for the whole header bar, which is white with an unframed logo.
+  await expect(page.locator("[data-proposed-header] > [data-proposed-badge]")).toHaveText("Proposal");
+  expect(await page.locator("header").evaluate((h) => getComputedStyle(h).backgroundColor)).toBe("rgb(255, 255, 255)");
+  expect(await page.getByRole("link", { name: "L. Therese White, home" }).evaluate((a) => getComputedStyle(a).boxShadow)).toBe("none");
   for (const label of ["Services", "How It Works", "Resources", "About", "Contact"]) {
     await expect(menu.getByRole("link", { name: label, exact: true })).toBeVisible();
   }
@@ -369,13 +372,15 @@ test("the proposed footer is one footer: band, contact and three link columns, t
   await page.goto("/about-therese/");
   const footer = page.locator("footer");
   const proposal = footer.locator("[data-proposed-footer]");
-  await expect(proposal.locator("[data-proposed-badge]")).toHaveText("Proposal");
+  await expect(footer.locator(":scope > [data-proposed-badge]")).toHaveText("Proposal");
   await expect(proposal.locator("summary")).toHaveText(["Services", "Resources", "About"]);
   await expect(proposal.locator("details li a")).toHaveCount(16);
   // The old contact and legal row is replaced, so each appears once on screen.
   await expect(footer.getByRole("link", { name: "Privacy Policy" }).filter({ visible: true })).toHaveCount(1);
   await expect(footer.locator("a[href^='mailto:']").filter({ visible: true })).toHaveCount(1);
   await expect(footer.locator("a[data-proposed-location]")).toHaveAttribute("href", "/workplace-mediator-los-angeles/");
+  // The band's button says what it does.
+  await expect(footer.locator("[data-proposed-band] a")).toHaveText("Book your assessment");
   // Order: the booking band first, then the proposal.
   expect(await proposal.evaluate((n) => n.previousElementSibling === n.parentElement!.firstElementChild)).toBe(true);
   // The menu uses the site's Arial, not the old serif.
@@ -432,6 +437,11 @@ test("the first mention of a service links to its page, with a visible proposal 
   const glued = await links.evaluateAll((as) =>
     as.filter((a) => /[\w-]$/.test(a.previousSibling?.textContent ?? "") || /^[\w-]/.test(a.nextSibling?.textContent ?? "")).length);
   expect(glued).toBe(0);
+  // Not in large display text, where a link can make a line wrap.
+  await page.goto("/");
+  const big = await page.locator("main a[data-proposed-link]").evaluateAll((as) =>
+    as.filter((a) => parseFloat(getComputedStyle(a.parentElement!).fontSize) >= 20).length);
+  expect(big).toBe(0);
   // Also on the FAQ, where the mentions sit inside the answers.
   await page.goto("/services-3/");
   await expect(page.locator("main a[data-proposed-link]").first()).toHaveAttribute("href", /^\/services\/[a-z-]+\/$/);
