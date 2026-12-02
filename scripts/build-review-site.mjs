@@ -231,14 +231,38 @@ export function unguardedPages(outDir) {
 }
 
 /**
+ * Adds a version to every review script address in the built pages
+ * ("/_review/gate.js" becomes "/_review/gate.js?v=<stamp>"). GitHub Pages
+ * tells browsers to keep each file for 10 minutes, so without this a reviewer
+ * who comes back right after a rebuild can get new pages with old scripts,
+ * and the Approve buttons break until the old copies expire (seen
+ * 2026-12-01). Returns how many pages it changed.
+ *
+ * @param {string} outDir
+ * @param {string} stamp
+ * @returns {number}
+ */
+export function stampReviewScripts(outDir, stamp) {
+  if (!/^[0-9a-z]{1,40}$/.test(stamp)) throw new Error(`Bad script version "${stamp}": use letters and digits only.`);
+  let changed = 0;
+  for (const file of walk(outDir)) {
+    if (!file.endsWith(".html")) continue;
+    const html = readFileSync(file, "utf8");
+    const next = html.replace(/(src="\/_review\/[a-z0-9-]+\.js)"/g, `$1?v=${stamp}"`);
+    if (next !== html) { writeFileSync(file, next); changed++; }
+  }
+  return changed;
+}
+
+/**
  * Adds the review files to a finished review build. Returns a list of
  * problems; empty means out/ is ready to publish.
  *
  * @param {string} outDir
- * @param {{ reviewDir?: string, api?: string }} [options]
+ * @param {{ reviewDir?: string, api?: string, draftsDir?: string, stamp?: string }} [options]
  * @returns {string[]}
  */
-export function assembleReviewSite(outDir, { reviewDir = join(ROOT, "review"), api = REVIEW_API, draftsDir = join(ROOT, "content", "posts-drafts") } = {}) {
+export function assembleReviewSite(outDir, { reviewDir = join(ROOT, "review"), api = REVIEW_API, draftsDir = join(ROOT, "content", "posts-drafts"), stamp = Date.now().toString(36) } = {}) {
   if (!existsSync(join(outDir, "index.html"))) return [`${outDir}/index.html is missing. Run the review build first.`];
 
   const { hash } = JSON.parse(readFileSync(join(reviewDir, "site", "passphrase.json"), "utf8"));
@@ -271,6 +295,7 @@ export function assembleReviewSite(outDir, { reviewDir = join(ROOT, "review"), a
     linkedinMax: LINKEDIN_MAX,
   };
   writeFileSync(join(dest, "calendar-data.js"), `window.TW_CALENDAR=${JSON.stringify(calendar).replace(/</g, "\\u003c")};\n`);
+  stampReviewScripts(outDir, stamp);
   writeFileSync(join(outDir, "CNAME"), `${REVIEW_HOST}\n`);
   writeFileSync(join(outDir, ".nojekyll"), "");
   return [];
@@ -278,7 +303,9 @@ export function assembleReviewSite(outDir, { reviewDir = join(ROOT, "review"), a
 
 function main() {
   const outDir = process.argv[2] ?? "out";
-  const problems = assembleReviewSite(outDir, { api: (process.env.REVIEW_API ?? "").trim() || REVIEW_API });
+  // The commit being published, so every rebuild gets fresh script addresses.
+  const stamp = (process.env.GITHUB_SHA ?? "").slice(0, 12) || Date.now().toString(36);
+  const problems = assembleReviewSite(outDir, { api: (process.env.REVIEW_API ?? "").trim() || REVIEW_API, stamp });
   if (problems.length) {
     console.error("::error::The review copy is not ready to publish:");
     for (const p of problems.slice(0, 40)) console.error(`  ${p}`);
