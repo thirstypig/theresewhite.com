@@ -61,8 +61,10 @@ export const book = {
     body: "Download it now, and keep it somewhere you can reach before your next hard conversation.",
     button: "Download the guide (PDF)",
     /**
-     * Only shown once Kit is set to email a copy. Saying it before that is
-     * true would send people looking for an email that never comes.
+     * True since 2026-12-02: every signup gets the book email from Loops (the
+     * "Book download + Underneath Every Complaint" workflow). If that workflow
+     * is ever paused, take this line off the page, or people will look for an
+     * email that never comes.
      */
     emailCopy: "A copy is on its way to your inbox too.",
     nextStep: {

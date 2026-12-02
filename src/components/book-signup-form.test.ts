@@ -3,7 +3,7 @@ import { loopsAccepted, loopsSignup, readSource } from "./book-signup-form";
 
 /**
  * Where a signup came from is the point of book.theresewhite.com, and it is
- * stored on the Kit subscriber from these four values. Each test is a way the
+ * stored on the Loops contact from these four values. Each test is a way the
  * record could end up wrong or empty.
  */
 
@@ -57,7 +57,7 @@ describe("loopsSignup", () => {
   const source = { utm_source: "linkedin", utm_medium: "social", utm_campaign: "launch", utm_content: "post-1" };
   const fields = { email: " ana@example.com ", firstName: "Ana", lastName: "Ruiz" };
 
-  it("stays off until a Loops form id is set, so Kit keeps working", () => {
+  it("sends nothing until a Loops form id is set", () => {
     expect(loopsSignup(fields, source, undefined, undefined)).toBeNull();
     expect(loopsSignup(fields, source, "", "list123456789")).toBeNull();
   });

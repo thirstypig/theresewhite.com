@@ -6,54 +6,31 @@ import { calendlyUrl } from "@/content/wix/chrome";
 
 /**
  * The signup form on book.theresewhite.com: a first and last name and an
- * email go to Therese's Kit account, and the download appears in place.
+ * email go to Therese's Loops account, and the download appears in place.
  *
- * Where the visitor came from travels WITH the signup, in four Kit custom
- * fields (utm_source, utm_medium, utm_campaign, utm_content). That is the
- * point of the page. Google Analytics only counts visitors who accept the
- * cookie banner, so it under-counts LinkedIn traffic by however many people
- * ignore the banner; the Kit record has the source for every single signup,
- * banner or no banner. The fields are read from the link the visitor
- * arrived on — tag every post's link, as DEPLOY.md explains.
+ * Where the visitor came from travels WITH the signup, in four Loops custom
+ * contact properties (utmSource, utmMedium, utmCampaign, utmContent). That
+ * is the point of the page. Google Analytics only counts visitors who accept
+ * the cookie banner, so it under-counts LinkedIn traffic by however many
+ * people ignore the banner; the Loops record has the source for every single
+ * signup, banner or no banner. The values are read from the link the visitor
+ * arrived on; tag every post's link, as DEPLOY.md explains.
  *
- * It posts to Kit's public form address, which needs only the form's number,
- * not an API key. The number is NEXT_PUBLIC_KIT_FORM_ID, a repository
- * variable. Without it (local development) nothing is sent, and the page
- * says so in the browser console rather than pretending.
+ * It posts to Loops' public form address, which needs only the form's id,
+ * not an API key. The id is NEXT_PUBLIC_LOOPS_FORM_ID, a repository variable;
+ * NEXT_PUBLIC_LOOPS_LIST_ID is the "Field Notes" mailing list every signup
+ * joins. Without the form id (local development) nothing is sent, and the
+ * page says so in the browser console rather than pretending.
  *
- * Every signup also joins Therese's Field Notes, the monthly newsletter, by
- * a second post to a second Kit form (NEXT_PUBLIC_KIT_NEWSLETTER_FORM_ID).
- * That form's own confirmation email is the "welcome to Field Notes" email.
- * It is done this way because Kit's free plan has no automations that could
- * send a second email after the first. The second post never holds up the
- * guide: if it fails, the visitor still gets the guide and is still on the
- * list through the book form; they only miss the welcome email.
- */
-
-/**
- * Loops (2026-12-02): Therese's email moves from Kit to Loops. When the
- * NEXT_PUBLIC_LOOPS_FORM_ID repository variable is set, signups go to Loops
- * instead of Kit, through Loops' public form address (no API key, like
- * Kit's). Leaving it empty keeps Kit exactly as before, so switching is one
- * repository variable and switching back is clearing it.
+ * In Loops, each new contact starts the "Book download + Underneath Every
+ * Complaint" workflow: the book email at once, then a 7-email series. That
+ * is why the thank-you message says a copy is on its way.
  *
- * In Loops, the new contact triggers the "Book download + Underneath Every
- * Complaint" workflow (the book email, then a 7-email series), and joins the
- * Field Notes mailing list named by NEXT_PUBLIC_LOOPS_LIST_ID. The source
- * travels in four custom contact properties, utmSource, utmMedium,
- * utmCampaign and utmContent, created in Loops on 2026-12-02.
+ * History: signups went to Kit until 2026-12-02, when Therese's email moved
+ * to Loops; the Kit account was then closed and its code removed.
  */
 const LOOPS_FORM_ID = process.env.NEXT_PUBLIC_LOOPS_FORM_ID;
 const LOOPS_LIST_ID = process.env.NEXT_PUBLIC_LOOPS_LIST_ID;
-
-const KIT_FORM_ID = process.env.NEXT_PUBLIC_KIT_FORM_ID;
-const KIT_NEWSLETTER_FORM_ID = process.env.NEXT_PUBLIC_KIT_NEWSLETTER_FORM_ID;
-
-/**
- * True once Kit is set to email a copy of the guide on signup. Until then
- * the thank-you message must not promise one.
- */
-const KIT_SENDS_COPY = process.env.NEXT_PUBLIC_KIT_SENDS_COPY === "true";
 
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content"] as const;
 type Source = Record<(typeof UTM_KEYS)[number], string>;
@@ -170,7 +147,8 @@ export function BookSignupForm() {
         window.gtag?.("event", "generate_lead", { lead_source: "book", ...source });
         setDone(true);
       } catch {
-        // Same as Kit below: a second failure gets the guide anyway.
+        // A second failure is more likely Loops than a typo. Give them the
+        // guide rather than a dead end; the signup is lost either way.
         if (failures >= 1) {
           window.gtag?.("event", "book_signup_failed", source);
           setDone(true);
@@ -183,61 +161,8 @@ export function BookSignupForm() {
       return;
     }
 
-    if (!KIT_FORM_ID) {
-      console.warn(
-        "NEXT_PUBLIC_KIT_FORM_ID is not set, so this signup was not sent to Kit.",
-        { source },
-      );
-      setDone(true);
-      return;
-    }
-
-    const body = new FormData();
-    body.set("email_address", String(form.get("email") ?? ""));
-    body.set("first_name", String(form.get("first_name") ?? ""));
-    // Kit has no built-in last name; this lands in the "last_name" custom
-    // field, and Kit drops it if that field does not exist in the account.
-    body.set("fields[last_name]", String(form.get("last_name") ?? ""));
-    for (const key of UTM_KEYS) body.set(`fields[${key}]`, source[key]);
-
-    setSending(true);
-    try {
-      const res = await fetch(`https://app.kit.com/forms/${KIT_FORM_ID}/subscriptions`, {
-        method: "POST",
-        headers: { Accept: "application/json" },
-        body,
-      });
-      if (!res.ok) throw new Error(`Kit answered ${res.status}`);
-      if (KIT_NEWSLETTER_FORM_ID) {
-        // Not awaited, and failures are ignored on purpose; see the note at
-        // the top of this file. keepalive lets it finish even if the visitor
-        // leaves the page right away.
-        fetch(`https://app.kit.com/forms/${KIT_NEWSLETTER_FORM_ID}/subscriptions`, {
-          method: "POST",
-          headers: { Accept: "application/json" },
-          body,
-          keepalive: true,
-        }).catch(() => {});
-      }
-      // Only reaches Google if the visitor accepted the cookie banner;
-      // otherwise gtag was never loaded and this does nothing.
-      window.gtag?.("event", "generate_lead", {
-        lead_source: "book",
-        ...source,
-      });
-      setDone(true);
-    } catch {
-      // A second failure is more likely Kit than a typo. Give them the guide
-      // rather than a dead end; the signup is lost either way.
-      if (failures >= 1) {
-        window.gtag?.("event", "book_signup_failed", source);
-        setDone(true);
-      } else {
-        setFailures(failures + 1);
-      }
-    } finally {
-      setSending(false);
-    }
+    console.warn("NEXT_PUBLIC_LOOPS_FORM_ID is not set, so this signup was not sent to Loops.", { source });
+    setDone(true);
   }
 
   if (done) {
@@ -246,7 +171,7 @@ export function BookSignupForm() {
         <p className="book-serif m-0 text-3xl text-heading">{book.thanks.heading}</p>
         <p className="mt-3 text-base leading-relaxed text-charcoal">
           {book.thanks.body}
-          {KIT_SENDS_COPY ? ` ${book.thanks.emailCopy}` : ""}
+          {` ${book.thanks.emailCopy}`}
         </p>
         <a
           href={book.pdfHref}

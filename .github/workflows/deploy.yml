@@ -171,8 +171,8 @@ jobs:
   # book.theresewhite.com, the free-guide signup page for LinkedIn posts.
   # Published exactly like the calculator above, from a third repository,
   # thirstypig/theresewhite-book, with the PDF beside the page. Signups go to
-  # Therese's Kit account; the form's number is the NEXT_PUBLIC_KIT_FORM_ID
-  # repository variable (public by design: Kit's form address needs no key).
+  # Therese's Loops account; the form's id is the NEXT_PUBLIC_LOOPS_FORM_ID
+  # repository variable (public by design: Loops' form address needs no key).
   #
   # Until the BOOK_DEPLOY_KEY secret exists this job skips the publish step
   # with a warning rather than failing, so the one-time setup in DEPLOY.md
@@ -184,14 +184,8 @@ jobs:
       NEXT_PUBLIC_SITE_URL: https://book.theresewhite.com
       NEXT_PUBLIC_CLARITY_ID: xxajqpw2g7
       NEXT_PUBLIC_GA_ID: G-4QVRMZJVWS
-      NEXT_PUBLIC_KIT_FORM_ID: ${{ vars.NEXT_PUBLIC_KIT_FORM_ID }}
-      # The second Kit form, "Therese's Field Notes" (10215781): each book
-      # signup also joins the monthly newsletter and gets its welcome email.
-      NEXT_PUBLIC_KIT_NEWSLETTER_FORM_ID: ${{ vars.NEXT_PUBLIC_KIT_NEWSLETTER_FORM_ID }}
-      NEXT_PUBLIC_KIT_SENDS_COPY: ${{ vars.NEXT_PUBLIC_KIT_SENDS_COPY }}
-      # Loops (2026-12-02). When NEXT_PUBLIC_LOOPS_FORM_ID is set, signups go
-      # to Loops instead of Kit; clear it to go back to Kit. The list id is
-      # the Loops "Field Notes" mailing list. Both are public by design.
+      # Loops: the form id and the "Field Notes" mailing list id. Both are
+      # public by design. See DEPLOY.md, "Loops, step by step".
       NEXT_PUBLIC_LOOPS_FORM_ID: ${{ vars.NEXT_PUBLIC_LOOPS_FORM_ID }}
       NEXT_PUBLIC_LOOPS_LIST_ID: ${{ vars.NEXT_PUBLIC_LOOPS_LIST_ID }}
       # The review password screen and feedback panel, as above.
@@ -214,9 +208,9 @@ jobs:
         run: node scripts/verify-built-output.mjs book-site
 
       # Without a form number the page still works but records nobody.
-      - name: Warn if signups are not connected to Kit
-        if: ${{ vars.NEXT_PUBLIC_KIT_FORM_ID == '' && vars.NEXT_PUBLIC_LOOPS_FORM_ID == '' }}
-        run: echo "::warning::Neither NEXT_PUBLIC_LOOPS_FORM_ID nor NEXT_PUBLIC_KIT_FORM_ID is set, so book.theresewhite.com gives the guide away without recording anyone."
+      - name: Warn if signups are not connected to Loops
+        if: ${{ vars.NEXT_PUBLIC_LOOPS_FORM_ID == '' }}
+        run: echo "::warning::NEXT_PUBLIC_LOOPS_FORM_ID is not set, so book.theresewhite.com gives the guide away without recording anyone."
 
       - name: Publish to thirstypig/theresewhite-book
         env:
