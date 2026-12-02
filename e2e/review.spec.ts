@@ -24,12 +24,23 @@ const HASH = REAL
 type Comment = { id: string; text: string; createdAt: string; thread: string; xPercent?: number; yPercent?: number; resolvedAt?: string };
 
 /** A fake comment service. Returns what it received, so tests can check it. */
-async function fakeWorker(page: Page, seed: Comment[] = []) {
+async function fakeWorker(page: Page, seed: Comment[] = [], approvalsSeed: Record<string, Approval> = {}) {
   const store: Comment[] = [...seed];
   const posted: Record<string, unknown>[] = [];
+  const approvals: Record<string, Approval> = { ...approvalsSeed };
+  const approvalPosts: Record<string, unknown>[] = [];
   await page.route(`${API}/**`, async (route) => {
     const url = new URL(route.request().url());
     const headers = { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" };
+    if (url.pathname === "/approvals") {
+      if (route.request().method() === "POST") {
+        const body = route.request().postDataJSON();
+        approvalPosts.push(body);
+        approvals[body.id] = { status: "approved", by: body.approver, at: "2026-12-03T18:00:00.000Z" };
+        return route.fulfill({ headers, body: JSON.stringify({ record: approvals[body.id] }) });
+      }
+      return route.fulfill({ headers, body: JSON.stringify({ approvals }) });
+    }
     if (route.request().method() === "POST" && url.pathname === "/comments") {
       const body = route.request().postDataJSON();
       posted.push(body);
@@ -49,8 +60,10 @@ async function fakeWorker(page: Page, seed: Comment[] = []) {
       return route.fulfill({ response: res, body: text });
     });
   }
-  return { store, posted };
+  return { store, posted, approvals, approvalPosts };
 }
+
+type Approval = { status: string; by?: string; at?: string; postedAt?: string };
 
 /** Skips the password screen, as a returning reviewer would. */
 async function unlocked(page: Page) {
@@ -125,7 +138,7 @@ test("the Feedback panel opens with instructions and a link to the feedback log"
   await page.getByRole("button", { name: "Close feedback" }).click();
   await page.locator("#rv-tab").click();
   await expect(page.locator("#rv-panel")).toBeVisible();
-  await expect(page.locator("#rv-panel")).toContainText("Nothing to review yet");
+  await expect(page.locator("#rv-panel")).toContainText("Questions for Therese");
   await expect(page.locator("#vr-panel")).toBeHidden();
 });
 
@@ -216,4 +229,151 @@ test("the feedback log is behind the password screen too", async ({ page }) => {
   await fakeWorker(page);
   await page.goto("/_review/comments.html");
   await expect(page.locator("#vr-gate")).toBeVisible();
+});
+
+// ---------- the content program (2026-12-01) ----------
+
+const DRAFT_PAGES = [
+  "/services/",
+  "/services/workplace-mediation/",
+  "/services/conflict-coaching/",
+  "/services/team-facilitation/",
+  "/services/fact-finding-interviews/",
+  "/services/conflict-prevention-workshops/",
+  "/how-it-works/",
+  "/who-i-help/",
+  "/workplace-mediator-los-angeles/",
+  "/resources/",
+  "/resources/mediation-vs-investigation/",
+  "/resources/mediation-vs-coaching/",
+  "/post/the-most-expensive-way-to-end-a-conflict/",
+  "/post/why-hr-cant-be-the-mediator/",
+];
+
+for (const path of DRAFT_PAGES) {
+  test(`${path} is marked "Not published — needs review", with one h1`, async ({ page }) => {
+    await unlocked(page);
+    await fakeWorker(page);
+    await page.goto(path);
+    const banner = page.locator("[data-review-banner]");
+    await expect(banner).toContainText("Not published — needs review");
+    await expect(banner.getByRole("button", { name: "Approve as Therese" })).toBeVisible();
+    await expect(banner.getByRole("button", { name: "Approve as Bill" })).toBeVisible();
+    await expect(page.locator("h1")).toHaveCount(1);
+  });
+}
+
+test("approving asks once more, saves who approved, and the banner and Review tab then say so", async ({ page }) => {
+  await unlocked(page);
+  const worker = await fakeWorker(page);
+  await page.goto("/how-it-works/");
+  const banner = page.locator("[data-review-banner]");
+  await banner.getByRole("button", { name: "Approve as Bill" }).click();
+  // Nothing is saved until the second click.
+  expect(worker.approvalPosts).toHaveLength(0);
+  await expect(banner).toContainText("Mark this OK to post, approved by Bill?");
+  await banner.getByRole("button", { name: "Yes, OK to post (Bill)" }).click();
+  await expect(banner).toContainText("Approved — OK to post (by Bill, Dec 3, 2026)");
+  expect(worker.approvalPosts).toEqual([{ site: "white", id: "how-it-works", approver: "Bill" }]);
+  await expect(banner.getByRole("button")).toHaveCount(0);
+
+  await page.reload();
+  await page.locator("#rv-tab").click();
+  await expect(page.locator('#rv-panel [data-status-for="how-it-works"]')).toHaveText("Approved — OK to post (by Bill, Dec 3, 2026)");
+});
+
+test("cancel leaves a draft unapproved", async ({ page }) => {
+  await unlocked(page);
+  const worker = await fakeWorker(page);
+  await page.goto("/resources/");
+  const banner = page.locator("[data-review-banner]");
+  await banner.getByRole("button", { name: "Approve as Therese" }).click();
+  await banner.getByRole("button", { name: "Cancel" }).click();
+  await expect(banner.getByRole("button", { name: "Approve as Therese" })).toBeVisible();
+  expect(worker.approvalPosts).toHaveLength(0);
+});
+
+test("a posted item says when it was posted and offers no Approve button", async ({ page }) => {
+  await unlocked(page);
+  await fakeWorker(page, [], { "who-i-help": { status: "posted", by: "Therese", at: "x", postedAt: "2026-12-08T17:00:00.000Z" } });
+  await page.goto("/who-i-help/");
+  await expect(page.locator("[data-review-banner]")).toHaveText("Posted (Dec 8, 2026)");
+});
+
+test('"to confirm" highlights are yellow and link to their question', async ({ page }) => {
+  await unlocked(page);
+  await fakeWorker(page);
+  await page.goto("/post/the-most-expensive-way-to-end-a-conflict/");
+  const gap = page.locator('[data-review-gap="Q3"]').first();
+  await expect(gap).toHaveAttribute("href", "/questions/#q3");
+  await expect(gap).toHaveCSS("background-color", "rgb(255, 243, 163)");
+  await page.goto("/questions/");
+  await expect(page.locator("#q3")).toContainText("Q3.");
+  await expect(page.locator("section.rvd-q")).toHaveCount(18);
+});
+
+test("the content calendar lists every post by date, LinkedIn in full with a character count", async ({ page }) => {
+  await unlocked(page);
+  await fakeWorker(page, [], { "li-02-grudge-tax": { status: "approved", by: "Therese", at: "2026-12-03T18:00:00.000Z" } });
+  await page.goto("/_review/calendar.html");
+  const posts = page.locator("section.post");
+  await expect(posts).toHaveCount(10);
+  await expect(posts.first()).toContainText("Tue, Dec 8, 2026");
+  await expect(posts.first()).toContainText("LinkedIn");
+  await expect(posts.first().locator(".post-tools")).toContainText(/\d+ of 3000 characters/);
+  await expect(page.locator("#li-02-grudge-tax [data-review-banner]")).toContainText("Approved — OK to post (by Therese, Dec 3, 2026)");
+  await expect(page.locator("#li-02-grudge-tax .rvd-gap").first()).toHaveAttribute("href", /\/questions\/#q\d+/);
+  await expect(page.locator("#blog-most-expensive-way-to-end-a-conflict a").first()).toHaveAttribute("href", "/post/the-most-expensive-way-to-end-a-conflict/");
+});
+
+test("the calendar is behind the password screen", async ({ page }) => {
+  await fakeWorker(page);
+  await page.goto("/_review/calendar.html");
+  await expect(page.locator("#vr-gate")).toBeVisible();
+});
+
+test("the proposed menu replaces the live one, marked as a proposal, with services underneath", async ({ page }) => {
+  await unlocked(page);
+  await fakeWorker(page);
+  await page.goto("/about-therese/");
+  const menu = page.locator("nav[aria-label='Main'] [data-proposed-menu]");
+  await expect(menu).toBeVisible();
+  await expect(menu).toContainText("Proposed menu");
+  for (const label of ["Services", "How It Works", "About", "Case Studies", "Insights", "Resources", "FAQ", "Book an Assessment"]) {
+    await expect(menu.getByRole("link", { name: label, exact: true })).toBeVisible();
+  }
+  await menu.getByRole("link", { name: "Services", exact: true }).hover();
+  await expect(menu.getByRole("link", { name: "Workplace mediation" })).toBeVisible();
+  await expect(page.locator("footer [data-proposed-footer]")).toContainText("Proposed footer menu");
+});
+
+test("the first mention of a service links to its page, with a visible proposal underline", async ({ page }) => {
+  await unlocked(page);
+  await fakeWorker(page);
+  await page.goto("/about-therese/");
+  const links = page.locator("main a[data-proposed-link]");
+  await expect(links.first()).toHaveAttribute("href", /^\/services\/[a-z-]+\/$/);
+  // Only the first mention of each service is linked.
+  const hrefs = await links.evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  expect(new Set(hrefs).size).toBe(hrefs.length);
+  // Whole words only: "pre-mediation" on this page is not a mention of the service.
+  const glued = await links.evaluateAll((as) =>
+    as.filter((a) => /[\w-]$/.test(a.previousSibling?.textContent ?? "") || /^[\w-]/.test(a.nextSibling?.textContent ?? "")).length);
+  expect(glued).toBe(0);
+  // Also on the FAQ, where the mentions sit inside the answers.
+  await page.goto("/services-3/");
+  await expect(page.locator("main a[data-proposed-link]").first()).toHaveAttribute("href", /^\/services\/[a-z-]+\/$/);
+});
+
+test("the Review tab lists pages, blog posts and LinkedIn posts with their status and dates", async ({ page }) => {
+  await unlocked(page);
+  await fakeWorker(page);
+  await page.goto("/");
+  await page.locator("#rv-tab").click();
+  const panel = page.locator("#rv-panel");
+  for (const label of ["Questions to answer", "Plans", "Draft pages", "Blog posts", "LinkedIn posts"]) {
+    await expect(panel).toContainText(label);
+  }
+  await expect(panel.locator('[data-status-for="services"]')).toHaveText("Not published — needs review");
+  await expect(panel).toContainText("Planned: Tue, Dec 8, 2026");
 });

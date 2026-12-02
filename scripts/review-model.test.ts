@@ -73,7 +73,55 @@ describe("Review tab", () => {
   });
 
   it("supports every kind the registry may use", () => {
-    expect(m.KINDS.map((k: string[]) => k[0])).toEqual(["questions", "wording", "images", "draft", "plan"]);
+    expect(m.KINDS.map((k: string[]) => k[0])).toEqual(["questions", "plan", "wording", "images", "draft", "blog", "linkedin"]);
+  });
+});
+
+describe("approval status", () => {
+  const item = { id: "services", kind: "draft", href: "/services/", status: "needs-review" };
+
+  it("a draft with no saved approval needs review", () => {
+    expect(m.statusLabel(m.statusOf(item, {}))).toBe("Not published — needs review");
+  });
+
+  it("a saved approval wins over the registry and says who and when, in Pacific time", () => {
+    const st = m.statusOf(item, { services: { status: "approved", by: "Therese", at: "2026-12-03T18:00:00.000Z" } });
+    expect(m.statusLabel(st)).toBe("Approved — OK to post (by Therese, Dec 3, 2026)");
+  });
+
+  it("posted shows the day it went out", () => {
+    const st = m.statusOf(item, { services: { status: "posted", by: "Bill", at: "x", postedAt: "2026-12-08T17:00:00.000Z" } });
+    expect(m.statusLabel(st)).toBe("Posted (Dec 8, 2026)");
+  });
+
+  it("an unknown saved status never makes a draft look approved", () => {
+    expect(m.statusOf(item, { services: { status: "maybe", by: "Bill" } }).status).toBe("needs-review");
+    expect(m.statusOf({ ...item, status: "published" }, {}).status).toBe("needs-review");
+  });
+
+  it("finds the draft for the page being read, with or without the trailing slash", () => {
+    const items = [item, { id: "li-1", kind: "linkedin", href: "/_review/calendar.html#li-1" }];
+    expect(m.itemForPath(items, "/services/")).toBe(item);
+    expect(m.itemForPath(items, "/services/index.html")).toBe(item);
+    expect(m.itemForPath(items, "/services")).toBe(item);
+    expect(m.itemForPath(items, "/about-therese/")).toBeNull();
+  });
+
+  it("planned dates read as a weekday in Pacific time", () => {
+    expect(m.formatPlanned("2026-12-08")).toBe("Tue, Dec 8, 2026");
+    expect(m.formatPlanned("Dec 8")).toBe("");
+  });
+});
+
+describe('"to confirm" markers', () => {
+  it("splits [[Q3: words]] into pieces drawn with textContent", () => {
+    expect(m.gapPieces("It costs [[Q3: $40,000 a month]] or more.")).toEqual([
+      { text: "It costs " }, { text: "$40,000 a month", q: 3 }, { text: " or more." },
+    ]);
+  });
+
+  it("the posted text keeps the words and drops the markers", () => {
+    expect(m.plainText("A [[Q1: big]] and [[Q12: small]] thing.")).toBe("A big and small thing.");
   });
 });
 

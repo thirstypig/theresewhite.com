@@ -3,19 +3,36 @@ import { pageMetadata } from "@/lib/page-metadata";
 import { PageHeader } from "@/components/page-header";
 import { AssessmentCta } from "@/components/assessment-cta";
 import { services, reasons } from "@/content/site";
+import { REVIEW } from "@/lib/site-mode";
+import { ServicesOverviewDraft, servicesOverviewMeta } from "@/review/services";
 
-export const metadata: Metadata = pageMetadata({
-  title: "Services",
-  description:
-    "Mediation, one-on-one coaching, facilitated team discussions, fact-finding interviews, and prevention workshops — matched to the conflict rather than sold as a package.",
-  path: "/services",
-  // Off the menu since 2026-10-18 (kept for later, not deleted), so kept
-  // out of search too: an orphan page would compete with the Wix-copy pages.
-  noindex: true,
-  follow: true,
-});
+/*
+ * The review copy (white.pasadenaworks.com) shows the new Services draft
+ * here instead (src/review/services.tsx), for Bill and Therese to approve.
+ * The production build keeps this page exactly as it was: both exports below
+ * pick the existing page when REVIEW is off, and scripts/compare-dist.mjs
+ * proved the production output unchanged.
+ */
+export const metadata: Metadata = pageMetadata(
+  REVIEW
+    ? servicesOverviewMeta
+    : {
+        title: "Services",
+        description:
+          "Mediation, one-on-one coaching, facilitated team discussions, fact-finding interviews, and prevention workshops — matched to the conflict rather than sold as a package.",
+        path: "/services",
+        // Off the menu since 2026-10-18 (kept for later, not deleted), so kept
+        // out of search too: an orphan page would compete with the Wix-copy pages.
+        noindex: true,
+        follow: true,
+      },
+);
 
 export default function ServicesPage() {
+  return REVIEW ? <ServicesOverviewDraft /> : <ExistingServicesPage />;
+}
+
+function ExistingServicesPage() {
   return (
     <>
       <PageHeader

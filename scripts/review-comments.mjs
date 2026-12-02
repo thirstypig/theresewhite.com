@@ -7,6 +7,13 @@
  *   node scripts/review-comments.mjs resolve <thread> <id> [--note "What we changed"]
  *   node scripts/review-comments.mjs reopen <thread> <id>
  *
+ * Approvals of draft pages, blog posts and LinkedIn posts (ids are in
+ * review/registry.json):
+ *   node scripts/review-comments.mjs approvals              what's approved or posted
+ *   node scripts/review-comments.mjs posted <id>            after someone actually posts it
+ *   node scripts/review-comments.mjs approve <id> <Therese|Bill>   record an approval given another way
+ *   node scripts/review-comments.mjs unapprove <id>         back to "Not published — needs review"
+ *
  * Copy <thread> and <id> from `list`. Marking a comment addressed hides it and
  * its pin from the page, and the feedback log (/_review/comments.html) shows
  * it as "Addressed" with today's date. Nothing is ever deleted.
@@ -97,7 +104,40 @@ export async function main(argv, { env = process.env, fetchImpl = fetch, log = c
     log(cmd === "resolve" ? `Addressed: ${body.comment.text}` : `Open again: ${body.comment.text}`);
     return;
   }
-  throw new Error('Usage: list [--all] | resolve <thread> <id> [--note "..."] | reopen <thread> <id>');
+  if (cmd === "approvals") {
+    const res = await fetchImpl(`${API}/approvals?site=${SITE}`, { headers: { Origin: ORIGIN } });
+    if (!res.ok) throw new Error(`The comment service answered ${res.status}.`);
+    const { approvals } = await res.json();
+    log(formatApprovals(approvals ?? {}) || "Nothing approved yet.");
+    return;
+  }
+  if (cmd === "posted" || cmd === "unapprove" || cmd === "approve") {
+    const [id, who] = pos;
+    if (!id || (cmd === "approve" && !who)) {
+      throw new Error(`Usage: ${cmd} <id>${cmd === "approve" ? " <Therese|Bill>" : ""} (ids are in review/registry.json).`);
+    }
+    const token = readToken(env, tokenFile);
+    if (!token) throw new Error(`No token. Put the Worker's RESOLVE_TOKEN in ${tokenFile}, or set REVIEW_RESOLVE_TOKEN.`);
+    const status = cmd === "posted" ? "posted" : cmd === "approve" ? "approved" : "needs-review";
+    const res = await fetchImpl(`${API}/approvals/set`, {
+      method: "POST",
+      headers: { Origin: ORIGIN, "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ site: SITE, id, status, ...(who ? { by: who } : {}) }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(`The comment service answered ${res.status}: ${body.error ?? ""}`);
+    log(status === "posted" ? `Posted: ${id}` : status === "approved" ? `Approved by ${who}: ${id}` : `Back to "needs review": ${id}`);
+    return;
+  }
+  throw new Error('Usage: list [--all] | resolve <thread> <id> [--note "..."] | reopen <thread> <id> | approvals | posted <id> | approve <id> <Therese|Bill> | unapprove <id>');
+}
+
+/** One line per approval: id, status, who, when. Newest first. */
+export function formatApprovals(approvals) {
+  return Object.entries(approvals)
+    .sort((a, b) => String(b[1].postedAt ?? b[1].at ?? "").localeCompare(String(a[1].postedAt ?? a[1].at ?? "")))
+    .map(([id, r]) => `${id}  ${r.status}${r.by ? ` by ${r.by}` : ""}${r.at ? ` ${String(r.at).slice(0, 10)}` : ""}${r.postedAt ? `, posted ${String(r.postedAt).slice(0, 10)}` : ""}`)
+    .join("\n");
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -118,11 +118,93 @@
    */
   var KINDS = [
     ["questions", "Questions to answer"],
+    ["plan", "Plans"],
     ["wording", "Proposed wording"],
     ["images", "Proposed images and logos"],
     ["draft", "Draft pages"],
-    ["plan", "Plans"],
+    ["blog", "Blog posts"],
+    ["linkedin", "LinkedIn posts"],
   ];
+
+  /** Kinds that carry an approval status: things that will be published. */
+  var CONTENT_KINDS = ["draft", "blog", "linkedin"];
+
+  /**
+   * Where something stands: the reviewers' approval saved with the Worker if
+   * there is one, otherwise the status written in review/registry.json.
+   * Returns { status: "needs-review" | "approved" | "posted", by, at, postedAt }.
+   */
+  function statusOf(item, approvals) {
+    var live = item && approvals && item.id ? approvals[item.id] : null;
+    if (live && (live.status === "approved" || live.status === "posted")) {
+      return { status: live.status, by: live.by || null, at: live.at || null, postedAt: live.postedAt || null };
+    }
+    var s = item && (item.status === "approved" || item.status === "posted") ? item.status : "needs-review";
+    return { status: s, by: (item && item.approvedBy) || null, at: (item && item.approvedAt) || null, postedAt: (item && item.postedAt) || null };
+  }
+
+  /**
+   * The words on a draft's banner and in the Review tab:
+   *   "Not published — needs review"
+   *   "Approved — OK to post (by Therese, Dec 3, 2026)"
+   *   "Posted (Dec 8, 2026)"
+   */
+  function statusLabel(st) {
+    if (st && st.status === "posted") {
+      var day = formatDay(st.postedAt);
+      return "Posted" + (day ? " (" + day + ")" : "");
+    }
+    if (st && st.status === "approved") {
+      var parts = [];
+      if (st.by) parts.push("by " + st.by);
+      var on = formatDay(st.at);
+      if (on) parts.push(on);
+      return "Approved — OK to post" + (parts.length ? " (" + parts.join(", ") + ")" : "");
+    }
+    return "Not published — needs review";
+  }
+
+  /** "Tue, Dec 8, 2026" in Pacific time, for planned publishing dates written as "2026-12-08". */
+  function formatPlanned(ymd) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(ymd || ""))) return "";
+    var d = new Date(ymd + "T12:00:00-08:00");
+    return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "America/Los_Angeles" });
+  }
+
+  /** The registry item for the page at this address, if it is a draft or blog post under review. */
+  function itemForPath(items, pathname) {
+    var p = String(pathname || "/").replace(/index\.html?$/i, "");
+    if (p.charAt(p.length - 1) !== "/") p += "/";
+    for (var i = 0; i < (items || []).length; i++) {
+      var it = items[i];
+      if (it && (it.kind === "draft" || it.kind === "blog") && it.href === p) return it;
+    }
+    return null;
+  }
+
+  /**
+   * Splits text with "to confirm" markers, [[Q3: the words]], into pieces the
+   * page can draw safely with textContent: { text } or { text, q }.
+   */
+  function gapPieces(text) {
+    var out = [];
+    var re = /\[\[Q(\d+):\s*([^\]]+?)\]\]/g;
+    var last = 0;
+    var m;
+    var s = String(text || "");
+    while ((m = re.exec(s))) {
+      if (m.index > last) out.push({ text: s.slice(last, m.index) });
+      out.push({ text: m[2], q: Number(m[1]) });
+      last = re.lastIndex;
+    }
+    if (last < s.length) out.push({ text: s.slice(last) });
+    return out;
+  }
+
+  /** The text as it would be posted: markers replaced by their words. */
+  function plainText(text) {
+    return gapPieces(text).map(function (p) { return p.text; }).join("");
+  }
   function reviewGroups(items) {
     var known = {};
     KINDS.forEach(function (k) { known[k[0]] = true; });
@@ -144,7 +226,14 @@
     summary: summary,
     answeredCount: answeredCount,
     reviewGroups: reviewGroups,
+    statusOf: statusOf,
+    statusLabel: statusLabel,
+    formatPlanned: formatPlanned,
+    itemForPath: itemForPath,
+    gapPieces: gapPieces,
+    plainText: plainText,
     KINDS: KINDS,
+    CONTENT_KINDS: CONTENT_KINDS,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.TWReviewModel = api;

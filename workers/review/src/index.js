@@ -10,6 +10,12 @@
 //   POST /comments/resolve {thread, id, note?, reopen?} with
 //        "Authorization: Bearer <RESOLVE_TOKEN>" → { comment } marks one
 //        comment addressed (or open again). Used by scripts/review-comments.mjs.
+//   GET  /approvals?site=white             → { approvals: { "<id>": {status, by, at, postedAt?} } }
+//   POST /approvals {site, id, approver}   → { record } a reviewer ("Therese" or
+//        "Bill") marks a page, blog post or LinkedIn post "Approved — OK to post"
+//   POST /approvals/set {site, id, status, by?} with the RESOLVE_TOKEN →
+//        { record } sets "needs-review", "approved" or "posted" (after someone
+//        actually posts it). Used by scripts/review-comments.mjs.
 //
 // KV key = thread id, value = JSON array of comments. Nothing is ever
 // deleted: an addressed comment gets resolvedAt and stays. The thread regex is
@@ -19,7 +25,22 @@
 import {
   validThread, validSite, parseComment, parseResolve, applyResolve, tokenMatches,
   newestFirst, MAX_BODY, MAX_PER_THREAD,
+  approvalsKey, parseApproval, applyApproval, parseApprovalSet, applyApprovalSet,
 } from "./lib.js";
+
+async function readApprovals(env, site) {
+  const raw = await env.COMMENTS.get(approvalsKey(site));
+  if (!raw) return {};
+  try {
+    const map = JSON.parse(raw);
+    return map && typeof map === "object" && !Array.isArray(map) ? map : {};
+  } catch { return {}; }
+}
+
+function bearer(request) {
+  const auth = request.headers.get("Authorization") || "";
+  return auth.startsWith("Bearer ") ? auth.slice(7) : "";
+}
 
 function cors(origin, env) {
   const allowed = (env.ALLOWED_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
@@ -74,9 +95,43 @@ export default {
     // (This stops other sites, not curl: reading and posting are open by design.
     // Marking a comment addressed needs the RESOLVE_TOKEN secret.)
     if (!corsHeaders) return json({ error: "Origin not allowed" }, 403);
-    const routes = ["/comments", "/comments/all", "/comments/resolve"];
+    const routes = ["/comments", "/comments/all", "/comments/resolve", "/approvals", "/approvals/set"];
     if (!routes.includes(url.pathname)) return json({ error: "Not found" }, 404, corsHeaders);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
+
+    if (url.pathname === "/approvals") {
+      if (request.method === "GET") {
+        const site = url.searchParams.get("site");
+        if (!validSite(site)) return json({ error: "Invalid site" }, 400, corsHeaders);
+        return json({ approvals: await readApprovals(env, site) }, 200, corsHeaders);
+      }
+      if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, { ...corsHeaders, Allow: "GET, POST, OPTIONS" });
+      const { body, tooLarge, invalid } = await readBody(request);
+      if (tooLarge) return json({ error: "Request too large" }, 413, corsHeaders);
+      if (invalid) return json({ error: "Body must be JSON" }, 400, corsHeaders);
+      const parsed = parseApproval(body);
+      if (parsed.error) return json({ error: parsed.error }, 400, corsHeaders);
+      const map = await readApprovals(env, parsed.site);
+      const { record, error } = applyApproval(map, parsed, new Date().toISOString());
+      if (error) return json({ error }, 409, corsHeaders);
+      await env.COMMENTS.put(approvalsKey(parsed.site), JSON.stringify(map));
+      return json({ record }, 200, corsHeaders);
+    }
+
+    if (url.pathname === "/approvals/set") {
+      if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, { ...corsHeaders, Allow: "POST, OPTIONS" });
+      if (!tokenMatches(bearer(request), env.RESOLVE_TOKEN)) return json({ error: "Unauthorized" }, 401, corsHeaders);
+      const { body, tooLarge, invalid } = await readBody(request);
+      if (tooLarge) return json({ error: "Request too large" }, 413, corsHeaders);
+      if (invalid) return json({ error: "Body must be JSON" }, 400, corsHeaders);
+      const parsed = parseApprovalSet(body);
+      if (parsed.error) return json({ error: parsed.error }, 400, corsHeaders);
+      const map = await readApprovals(env, parsed.site);
+      const { record, error } = applyApprovalSet(map, parsed, new Date().toISOString());
+      if (error) return json({ error }, 409, corsHeaders);
+      await env.COMMENTS.put(approvalsKey(parsed.site), JSON.stringify(map));
+      return json({ record }, 200, corsHeaders);
+    }
 
     if (url.pathname === "/comments/all") {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, { ...corsHeaders, Allow: "GET, OPTIONS" });

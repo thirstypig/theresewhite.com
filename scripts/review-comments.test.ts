@@ -79,6 +79,39 @@ describe("review-comments", () => {
     expect(JSON.parse(String(f.calls[0].init?.body)).reopen).toBe(true);
   });
 
+  it("posted marks an approved item posted, with the token", async () => {
+    const f = fakeFetch(200, { record: { status: "posted" } });
+    const lines: string[] = [];
+    await main(["posted", "li-01-executive-silence"], {
+      fetchImpl: f.impl as never, log: (s: string) => lines.push(s), env: { REVIEW_RESOLVE_TOKEN: "tok" }, tokenFile: "/nonexistent",
+    });
+    expect(f.calls[0].url).toBe(`${API}/approvals/set`);
+    expect(JSON.parse(String(f.calls[0].init?.body))).toEqual({ site: "white", id: "li-01-executive-silence", status: "posted" });
+    expect((f.calls[0].init?.headers as Record<string, string>).Authorization).toBe("Bearer tok");
+    expect(lines).toEqual(["Posted: li-01-executive-silence"]);
+  });
+
+  it("approve needs a reviewer's name; unapprove sends it back to needs review", async () => {
+    const f = fakeFetch(200, { record: null });
+    await expect(main(["approve", "services"], { fetchImpl: f.impl as never, env: { REVIEW_RESOLVE_TOKEN: "tok" } })).rejects.toThrow(/Usage: approve/);
+    await main(["unapprove", "services"], { fetchImpl: f.impl as never, log: () => {}, env: { REVIEW_RESOLVE_TOKEN: "tok" } });
+    expect(JSON.parse(String(f.calls[0].init?.body))).toEqual({ site: "white", id: "services", status: "needs-review" });
+  });
+
+  it("approvals lists what's approved or posted, newest first", async () => {
+    const f = fakeFetch(200, { approvals: {
+      a: { status: "approved", by: "Bill", at: "2026-12-02T10:00:00Z" },
+      b: { status: "posted", by: "Therese", at: "2026-12-01T10:00:00Z", postedAt: "2026-12-08T17:00:00Z" },
+    } });
+    const lines: string[] = [];
+    await main(["approvals"], { fetchImpl: f.impl as never, log: (s: string) => lines.push(s), env: {} });
+    expect(f.calls[0].url).toBe(`${API}/approvals?site=white`);
+    expect(lines[0].split("\n")).toEqual([
+      "b  posted by Therese 2026-12-01, posted 2026-12-08",
+      "a  approved by Bill 2026-12-02",
+    ]);
+  });
+
   it("refuses to resolve without a token, and sends nothing", async () => {
     const f = fakeFetch(200, {});
     await expect(main(["resolve", "white:en:about", "a1"], { fetchImpl: f.impl as never, env: {}, tokenFile: "/nonexistent" })).rejects.toThrow(/No token/);

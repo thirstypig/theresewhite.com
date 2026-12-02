@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseFrontMatter } from "@/lib/markdown";
+import { REVIEW } from "@/lib/site-mode";
 
 /**
  * The blog posts, read from `content/posts/<address>.md` when the site is
@@ -23,6 +24,16 @@ import { parseFrontMatter } from "@/lib/markdown";
  */
 
 export const POSTS_DIR = join(process.cwd(), "content", "posts");
+
+/**
+ * Draft posts waiting for Bill or Therese to approve them. Only the review
+ * copy (white.pasadenaworks.com) reads this folder, so a draft can never
+ * appear on the production blog, in its "Recent Posts" row, or in the
+ * sitemap. Each draft's address is listed in review/registry.json
+ * reviewOnlyRoutes, and scripts/draft-guard.mjs fails the production deploy
+ * if one shows up anyway. Going live means moving the file to content/posts.
+ */
+export const DRAFTS_DIR = join(process.cwd(), "content", "posts-drafts");
 
 export type Post = {
   /** The web address after /post/, taken from the file name. */
@@ -80,8 +91,8 @@ function readCover(data: Record<string, string | number>, file: string): Post["c
   return { src, width, height, alt };
 }
 
-function readPost(file: string): Post {
-  const { data, body } = parseFrontMatter(readFileSync(join(POSTS_DIR, file), "utf8"));
+function readPost(file: string, dir = POSTS_DIR): Post {
+  const { data, body } = parseFrontMatter(readFileSync(join(dir, file), "utf8"));
   const readTime = data.readTimeMinutes;
   if (typeof readTime !== "number") throw new Error(`${file}: front matter is missing "readTimeMinutes".`);
   return {
@@ -99,11 +110,16 @@ function readPost(file: string): Post {
 }
 
 /** Every post, newest first, which is the order Wix lists them in. */
-export function getAllPosts(): Post[] {
-  return readdirSync(POSTS_DIR)
+export function getAllPosts(review = REVIEW): Post[] {
+  const published = readdirSync(POSTS_DIR)
     .filter((f) => f.endsWith(".md"))
-    .map(readPost)
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .map((f) => readPost(f));
+  const drafts = review
+    ? readdirSync(DRAFTS_DIR)
+        .filter((f) => f.endsWith(".md"))
+        .map((f) => readPost(f, DRAFTS_DIR))
+    : [];
+  return [...published, ...drafts].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 export function getPost(slug: string): Post | undefined {

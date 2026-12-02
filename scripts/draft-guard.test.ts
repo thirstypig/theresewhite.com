@@ -66,6 +66,58 @@ describe("draft-guard", () => {
     expect(leaks).toEqual(expect.arrayContaining(["a.html: Review tab", 'b.html: "to confirm" highlight', "c.txt: open-question marker"]));
   });
 
+  // Samples copied from the review build of 2026-12-01 (the content program).
+  it("catches a draft page in place of a production page, in its HTML and its data file", () => {
+    const leaks = findLeaks(site({
+      "services/index.html": CLEAN_PAGE.replace("<body>", '<body><article class="rvd" data-review-draft="services">'),
+      "services/index.txt": '{"className":"rvd","data-review-draft":"services","children":[["$",',
+    }), none);
+    expect(leaks).toEqual(expect.arrayContaining([
+      "services/index.html: draft page marker (data-review-draft)",
+      "services/index.txt: draft page marker (data-review-draft)",
+    ]));
+  });
+
+  it('catches a draft post\'s "to confirm" highlight and a raw marker that was never drawn', () => {
+    const leaks = findLeaks(site({
+      "post/x/index.html": '<p>Writing a <a class="rvd-gap" data-review-gap="Q3" href="/questions/#q3" title="To confirm: question 3">$250,000</a> severance check</p>',
+      "post/y/index.html": "<p>Writing a [[Q3: $250,000]] severance check</p>",
+    }), none);
+    expect(leaks).toEqual(expect.arrayContaining([
+      'post/x/index.html: "to confirm" highlight style',
+      'post/y/index.html: raw "to confirm" marker',
+    ]));
+  });
+
+  it("catches the status banner, the proposed menus and links, the calendar and the approvals record", () => {
+    const leaks = findLeaks(site({
+      "a.html": '<div data-review-banner="" class="rva-needs"><strong>Not published — needs review</strong></div>',
+      "b.html": '<ul data-proposed-menu="" aria-label="Proposed menu"></ul><a data-proposed-link="" href="/services/workplace-mediation/">mediation</a>',
+      "c.js": 'window.TW_CALENDAR={"linkedin":[]};',
+      "d.js": 'fetch(api+"/approvals?site="+s)',
+    }), none);
+    expect(leaks).toEqual(expect.arrayContaining([
+      "a.html: status banner",
+      "b.html: proposed menu",
+      "c.js: content calendar",
+      "d.js: approvals record",
+    ]));
+  });
+
+  it("catches the new service pages and blog drafts by address, from the repository's registry", () => {
+    const reg = loadRegistry();
+    const leaks = findLeaks(site({
+      "services/workplace-mediation/index.html": CLEAN_PAGE,
+      "post/the-most-expensive-way-to-end-a-conflict/index.html": CLEAN_PAGE,
+      "blog/index.html": '<a href="/post/why-hr-cant-be-the-mediator/">x</a>',
+    }), reg);
+    expect(leaks).toEqual(expect.arrayContaining([
+      "services/workplace-mediation/index.html: review-only page",
+      "post/the-most-expensive-way-to-end-a-conflict/index.html: review-only page",
+      "blog/index.html: link to a review-only page",
+    ]));
+  });
+
   it("catches a review-only page, links to it and its sitemap entry, but not a lookalike", () => {
     const reg = { reviewOnlyRoutes: ["/questions/"], proposalStrings: [] };
     const leaks = findLeaks(site({

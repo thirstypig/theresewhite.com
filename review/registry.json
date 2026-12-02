@@ -1,15 +1,71 @@
 {
   "_about": [
     "Everything Bill and Therese are asked to review on white.pasadenaworks.com, in one place.",
-    "items: what the green Review tab lists. Each has a kind (questions, wording, images, draft or plan), a title, the page it links to (href), and an optional note. A questions item also gives total, the number of questions, so the tab can show 'N of M answered'.",
+    "items: what the green Review tab lists. Each has a kind (questions, plan, wording, images, draft, blog or linkedin), a title, the page it links to (href), and an optional note. A questions item also gives total, the number of questions, so the tab can show 'N of M answered'.",
+    "Things that will be published (kind draft, blog or linkedin) also have: id (lowercase words joined by hyphens, used to save approvals), status (needs-review, approved or posted), approvedBy, approvedAt, postedAt, and for posts plannedDate (YYYY-MM-DD). The status here is only the starting point: an approval saved with the comment service, by the Approve buttons or scripts/review-comments.mjs, takes precedence.",
     "notes: short lines for the reviewers, shown at the top of the Review tab. Notes go here or in the feedback log, never in the page copy.",
-    "reviewOnlyRoutes: pages that exist only in the review copy, such as a questions page or a draft at its future address. scripts/draft-guard.mjs fails the production deploy if any of them, or a link to one, is in the production build.",
-    "proposalStrings: proposed wording shown only in the review copy. The same guard fails the production deploy if any of these sentences appears in it. Keep each one at least 16 characters, so it is specific enough to search for."
+    "reviewOnlyRoutes: pages that exist only in the review copy, such as a questions page or a draft at its future address. scripts/draft-guard.mjs fails the production deploy if any of them, or a link to one, is in the production build. Every draft and blog item's page must be listed here, except /services/, which exists in production as an older unlinked page and is guarded by its draft marker instead.",
+    "proposalStrings: wording shown only in the review copy. The same guard fails the production deploy if any of these sentences appears in it. Keep each one at least 16 characters, so it is specific enough to search for."
   ],
   "notes": [
-    "The contact form on this copy is live: anything you send through it really reaches Therese."
+    "The contact form on this copy is live: anything you send through it really reaches Therese.",
+    "Every new page and post shows its status at the top: Not published — needs review, Approved — OK to post, or Posted. Therese or Bill can approve with the button on each one.",
+    "Yellow highlights are things to confirm. Each links to a numbered question for Therese."
   ],
-  "items": [],
-  "reviewOnlyRoutes": [],
-  "proposalStrings": []
+  "items": [
+    { "kind": "questions", "title": "Questions for Therese", "href": "/questions/", "total": 18 },
+    { "kind": "plan", "title": "Content calendar: LinkedIn and blog posts, with approvals", "href": "/_review/calendar.html", "note": "LinkedIn on Tuesdays and Thursdays, the blog twice a month." },
+    { "kind": "plan", "title": "Proposed menus at the top and bottom of every page", "href": "/", "note": "Marked \"Proposed menu.\" Where a page first mentions a service, it now links to that service's page (dotted underline)." },
+
+    { "kind": "draft", "id": "services", "title": "Services", "href": "/services/", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "draft", "id": "service-workplace-mediation", "title": "Services: Workplace mediation", "href": "/services/workplace-mediation/", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "draft", "id": "service-conflict-coaching", "title": "Services: One-on-one conflict coaching", "href": "/services/conflict-coaching/", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "draft", "id": "service-team-facilitation", "title": "Services: Facilitated team discussions", "href": "/services/team-facilitation/", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "draft", "id": "service-fact-finding", "title": "Services: Fact-finding interviews", "href": "/services/fact-finding-interviews/", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "draft", "id": "service-workshops", "title": "Services: Prevention and resolution workshops", "href": "/services/conflict-prevention-workshops/", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "draft", "id": "how-it-works", "title": "How it works", "href": "/how-it-works/", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "draft", "id": "who-i-help", "title": "Who I help", "href": "/who-i-help/", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "draft", "id": "location-los-angeles", "title": "Workplace mediator in Los Angeles", "href": "/workplace-mediator-los-angeles/", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "draft", "id": "resources", "title": "Resources", "href": "/resources/", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "draft", "id": "mediation-vs-investigation", "title": "Resources: Mediation vs. investigation", "href": "/resources/mediation-vs-investigation/", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "draft", "id": "mediation-vs-coaching", "title": "Resources: Mediation vs. coaching", "href": "/resources/mediation-vs-coaching/", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+
+    { "kind": "blog", "id": "blog-most-expensive-way-to-end-a-conflict", "title": "The most expensive way to end a workplace conflict", "href": "/post/the-most-expensive-way-to-end-a-conflict/", "plannedDate": "2026-12-15", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "blog", "id": "blog-why-hr-cant-be-the-mediator", "title": "Why HR can't be the mediator, and shouldn't have to be", "href": "/post/why-hr-cant-be-the-mediator/", "plannedDate": "2026-12-29", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+
+    { "kind": "linkedin", "id": "li-01-executive-silence", "title": "Polite avoidance is the most expensive habit in business", "href": "/_review/calendar.html#li-01-executive-silence", "plannedDate": "2026-12-08", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "linkedin", "id": "li-02-grudge-tax", "title": "The grudge tax nobody budgets for", "href": "/_review/calendar.html#li-02-grudge-tax", "plannedDate": "2026-12-10", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "linkedin", "id": "li-03-severance-check", "title": "A severance check isn't a resolution", "href": "/_review/calendar.html#li-03-severance-check", "plannedDate": "2026-12-15", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "linkedin", "id": "li-04-hr-cant-be-neutral", "title": "Expecting HR to mediate is unfair to HR", "href": "/_review/calendar.html#li-04-hr-cant-be-neutral", "plannedDate": "2026-12-17", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "linkedin", "id": "li-05-general-counsel", "title": "Why general counsel call a mediator", "href": "/_review/calendar.html#li-05-general-counsel", "plannedDate": "2026-12-22", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "linkedin", "id": "li-06-mediation-or-coaching", "title": "Mediation or coaching first?", "href": "/_review/calendar.html#li-06-mediation-or-coaching", "plannedDate": "2026-12-24", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "linkedin", "id": "li-07-exit-interview", "title": "What the exit interview didn't say", "href": "/_review/calendar.html#li-07-exit-interview", "plannedDate": "2026-12-29", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "linkedin", "id": "li-08-starting-gun", "title": "The mediation is the starting gun", "href": "/_review/calendar.html#li-08-starting-gun", "plannedDate": "2026-12-31", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null }
+  ],
+  "reviewOnlyRoutes": [
+    "/questions/",
+    "/how-it-works/",
+    "/who-i-help/",
+    "/workplace-mediator-los-angeles/",
+    "/resources/",
+    "/resources/mediation-vs-investigation/",
+    "/resources/mediation-vs-coaching/",
+    "/services/workplace-mediation/",
+    "/services/conflict-coaching/",
+    "/services/team-facilitation/",
+    "/services/fact-finding-interviews/",
+    "/services/conflict-prevention-workshops/",
+    "/post/the-most-expensive-way-to-end-a-conflict/",
+    "/post/why-hr-cant-be-the-mediator/"
+  ],
+  "proposalStrings": [
+    "Workplace conflict resolution services",
+    "Free tools for the leader holding a conflict that won't go away.",
+    "The most expensive way to end a workplace conflict",
+    "Why HR can't be the mediator, and shouldn't have to be",
+    "Polite avoidance is the most expensive habit in business",
+    "The grudge tax nobody budgets for",
+    "Is this the full list of services? To confirm.",
+    "Questions for Therese"
+  ]
 }

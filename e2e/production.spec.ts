@@ -22,8 +22,32 @@ for (const path of PAGES) {
   });
 }
 
+test("the content program's drafts don't exist in production", async ({ page }) => {
+  for (const path of [
+    "/how-it-works/", "/who-i-help/", "/workplace-mediator-los-angeles/", "/resources/", "/questions/",
+    "/resources/mediation-vs-investigation/", "/resources/mediation-vs-coaching/",
+    "/services/workplace-mediation/", "/services/conflict-coaching/",
+    "/post/the-most-expensive-way-to-end-a-conflict/", "/post/why-hr-cant-be-the-mediator/",
+  ]) {
+    const res = await page.request.get(path);
+    expect(res.status(), path).toBe(404);
+  }
+});
+
+test("/services/ is still the older page, with no draft, banner, highlight or proposed menu", async ({ page }) => {
+  await page.goto("/services/");
+  expect(await page.locator("[data-review-draft], [data-review-banner], [data-review-gap], .rvd-gap, [data-proposed-menu], [data-proposed-footer], [data-proposed-link]").count()).toBe(0);
+  await expect(page.locator("h1")).toHaveText("The fix fits the conflict");
+});
+
+test("the blog lists only published posts", async ({ page }) => {
+  await page.goto("/blog/");
+  await expect(page.locator('a[href*="the-most-expensive-way-to-end-a-conflict"], a[href*="why-hr-cant-be-the-mediator"]')).toHaveCount(0);
+  await expect(page.locator("[data-proposed-menu]")).toHaveCount(0);
+});
+
 test("the review files and feedback log are not published", async ({ page }) => {
-  for (const path of ["/_review/gate.js", "/_review/comments.html", "/_review/config.js"]) {
+  for (const path of ["/_review/gate.js", "/_review/comments.html", "/_review/config.js", "/_review/approvals.js", "/_review/proposals.js", "/_review/calendar.html", "/_review/calendar-data.js"]) {
     const res = await page.request.get(path);
     expect(res.status(), path).toBe(404);
   }
