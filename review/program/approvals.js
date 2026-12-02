@@ -259,7 +259,9 @@
     var note = el("span", { textContent: "" });
     note.setAttribute("role", "status");
     var bar = el("div", { className: "rvq-send" }, [send, note]);
-    root.querySelector(".rvd-wrap").append(bar);
+    // After the questions, not in the gray title band at the top.
+    var last = root.querySelectorAll(".rvd-wrap");
+    last[last.length - 1].append(bar);
 
     function drafts() { return boxes.filter(function (b) { return b.area.value.trim(); }); }
     function refresh() {

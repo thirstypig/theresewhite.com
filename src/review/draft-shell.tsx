@@ -13,6 +13,9 @@ import { DRAFT_CSS } from "./draft-styles";
  *   comment service. The page itself holds no status, so it can never show
  *   a stale one.
  * - Structured data (schema.org) is optional, per page.
+ * - Layout follows the live pages (2026-12-02): a gray title band, then the
+ *   page's content in full-width <Band>s that alternate white, light gray
+ *   and blue, with <Pull> quotes. Put every piece of content in a Band.
  *
  * No Tailwind classes: see src/review/draft-styles.ts.
  */
@@ -35,12 +38,14 @@ export function DraftShell({
   return (
     <article className="rvd" data-review-draft={id}>
       <style>{DRAFT_CSS}</style>
-      <div className="rvd-wrap">
-        {eyebrow ? <p className="rvd-eyebrow">{eyebrow}</p> : null}
-        <h1>{title}</h1>
-        {lede ? <p className="rvd-lede">{lede}</p> : null}
-        {children}
-      </div>
+      <header className="rvd-hero">
+        <div className="rvd-wrap">
+          {eyebrow ? <p className="rvd-eyebrow">{eyebrow}</p> : null}
+          <h1>{title}</h1>
+          {lede ? <p className="rvd-lede">{lede}</p> : null}
+        </div>
+      </header>
+      {children}
       {data.map((d, i) => (
         <script
           key={i}
@@ -50,6 +55,28 @@ export function DraftShell({
       ))}
     </article>
   );
+}
+
+/** A full-width band, like the live pages' gray and blue bands. */
+export function Band({
+  tone = "white",
+  center = false,
+  children,
+}: {
+  tone?: "white" | "mist" | "blue";
+  center?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className={`rvd-band rvd-${tone}${center ? " rvd-center" : ""}`}>
+      <div className="rvd-wrap">{children}</div>
+    </section>
+  );
+}
+
+/** A big italic pull quote, like "It's never about what they say it's about." on the homepage. */
+export function Pull({ children }: { children: React.ReactNode }) {
+  return <p className="rvd-pull">{children}</p>;
 }
 
 /**
@@ -74,9 +101,11 @@ export function Gap({ q, children }: { q: number; children: React.ReactNode }) {
 export function DraftCta({ text = "Not sure which of these fits your situation? That's what the first conversation is for." }: { text?: string }) {
   return (
     <div className="rvd-cta">
-      <p>
-        {text} <a href={calendlyUrl}>Book a confidential conflict assessment</a>.
-      </p>
+      <div className="rvd-wrap">
+        <p>
+          {text} <a href={calendlyUrl}>Book a confidential conflict assessment</a>.
+        </p>
+      </div>
     </div>
   );
 }
