@@ -37,3 +37,13 @@ test("the robots tag is the production one, not the review copy's", async ({ pag
   expect(robots).toBe("noindex, nofollow");
   expect(await page.locator('meta[name="robots"]').count()).toBe(1);
 });
+
+test("the homepage's opening paragraph fits in three lines, clear of the stat buttons, as on Wix", async ({ page }) => {
+  await page.goto("/");
+  const lead = page.locator("p", { hasText: "truly honest conversation" });
+  const box = (await lead.boundingBox())!;
+  // Three lines at 36.4px each is about 109px; a fourth line (the 2026-12-01 bug) makes it about 146px.
+  expect(box.height).toBeLessThan(115);
+  const pill = (await page.locator("p", { hasText: "30+ Years" }).first().boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(pill.y);
+});
