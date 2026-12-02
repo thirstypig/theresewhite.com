@@ -711,15 +711,88 @@ Comments go to the same Cloudflare service as the book and calculator pages
 | Step | Where | Who |
 |---|---|---|
 | DNS record: type **CNAME**, host **`white`**, value **`thirstypig.github.io`**. Leave the email records (MX, SPF) alone. | Squarespace → Domains → pasadenaworks.com → DNS | James, done 2026-12-01 |
-| Create the public repository `thirstypig/theresewhite-review` | GitHub | Waiting for James's OK |
-| Add a deploy key that can write to that repository only, and store its private half as the `REVIEW_DEPLOY_KEY` secret here | GitHub | Waiting for James's OK |
-| After the first run creates the `gh-pages` branch: Settings → Pages → Deploy from a branch → `gh-pages`, `/ (root)`; custom domain `white.pasadenaworks.com`; Enforce HTTPS | That repository | After the first run |
-| Deploy the updated comment service, which adds the review copy's address, the feedback log's listing and "mark addressed": `npx wrangler deploy` from `workers/review/` | Cloudflare | Waiting for James's OK (production action) |
-| Create the `RESOLVE_TOKEN` secret (`npx wrangler secret put RESOLVE_TOKEN` from `workers/review/`) and save the same value in `~/.config/theresewhite/resolve-token` | Cloudflare, and James's Mac | Waiting for James's OK |
+| Create the public repository `thirstypig/theresewhite-review` | GitHub | Done 2026-12-01 |
+| Add a deploy key that can write to that repository only, and store its private half as the `REVIEW_DEPLOY_KEY` secret here | GitHub | Done 2026-12-01 |
+| After the first run creates the `gh-pages` branch: Settings → Pages → Deploy from a branch → `gh-pages`, `/ (root)`; custom domain `white.pasadenaworks.com`; Enforce HTTPS | That repository | Done 2026-12-01 |
+| Deploy the updated comment service, which adds the review copy's address, the feedback log's listing and "mark addressed": `npx wrangler deploy` from `workers/review/` | Cloudflare | Done 2026-12-01 |
+| Create the `RESOLVE_TOKEN` secret (`npx wrangler secret put RESOLVE_TOKEN` from `workers/review/`) and save the same value in `~/.config/theresewhite/resolve-token` | Cloudflare, and James's Mac | Done 2026-12-01 |
+| Deploy the comment service again for approvals (`/approvals`, `/approvals/set`): `npx wrangler deploy` from `workers/review/` | Cloudflare | Waiting for James's OK (production action) |
 
-Until the comment service is redeployed, the review copy's tabs and
-password screen work, but comments can't be saved: the service doesn't yet
-accept requests from white.pasadenaworks.com.
+Until that last deploy, the Approve buttons show but can't save an
+approval: the service doesn't know the approvals routes yet. Everything
+else works.
+
+### New content: drafts, approval, and posting
+
+New pages, blog posts and LinkedIn posts are written on the review copy
+first, and nothing is posted until Therese or Bill approves it (James,
+2026-12-01). Content first; design comes later.
+
+**Where things live**
+
+- **Draft pages** are real pages at their future addresses, built only in
+  the review build. A file named `page.review.tsx` (for example
+  `src/app/(site)/how-it-works/page.review.tsx`) is a page only when
+  `SITE_MODE=review` (see `next.config.ts`); in production it doesn't exist.
+  Their words are in `src/review/` (`services.tsx`, `pages.tsx`). The one
+  exception is `/services/`, which already exists in production as an
+  older unlinked page: `src/app/(site)/services/page.tsx` shows the draft
+  only in the review build.
+- **Draft blog posts** are in `content/posts-drafts/`. Only the review
+  build reads that folder. Going live means moving the file into
+  `content/posts/`.
+- **LinkedIn drafts** are in `review/program/linkedin/`, one file each,
+  with a planned date. They appear only on the content calendar
+  (`/_review/calendar.html`), in full, with a character count and a "Copy
+  text" button that copies the post exactly as it would be posted.
+- **Everything is listed** in `review/registry.json` with an id, a status
+  and, for posts, a planned date. That list feeds the green Review tab, the
+  status banners and the calendar. A draft page or blog post must also be
+  listed under `reviewOnlyRoutes`, or the review build refuses to finish.
+- **"To confirm" highlights.** Anything Therese hasn't said herself (a
+  figure, a fact, a service) is highlighted yellow and links to a numbered
+  question on `/questions/` (from `src/review/questions.ts`). In a post it
+  is written `[[Q3: the words]]`; in a page, `<Gap q={3}>the words</Gap>`.
+  Question numbers never change once used.
+- **Styling.** Draft pages don't use Tailwind classes. Tailwind builds the
+  production stylesheet from every word in the project, so draft prose
+  would quietly change the live site. `src/app/globals.css` tells it to
+  skip `src/review/`, every `page.review.tsx`, `content/posts-drafts/` and
+  `review/program/`; drafts use `src/review/draft-styles.ts` instead.
+
+**Status, approval, and posting**
+
+1. Every draft shows **"Not published — needs review"** at the top (on the
+   calendar, under each post), with **Approve as Therese** and **Approve as
+   Bill** buttons. Clicking one asks once more before saving.
+2. Once approved it shows **"Approved — OK to post (by Therese, Dec 3,
+   2026)"**, on the page, in the Review tab and on the calendar.
+3. **A person posts it.** For LinkedIn: copy the text from the calendar and
+   schedule it in LinkedIn for its planned date. For a blog post or page:
+   it goes live on the site (on Wix until cutover) by James, in a normal
+   pull request.
+4. **Then mark it posted:** `node scripts/review-comments.mjs posted <id>`.
+   It then shows **"Posted (date)"**. Other commands:
+   `approvals` (what's approved or posted), `approve <id> <Therese|Bill>`
+   (record an approval given by email or phone), `unapprove <id>` (back to
+   needs review). All but `approvals` need the resolve token.
+
+The approval buttons are on the review copy, behind its password, so
+anyone with the password could press them. That's acceptable for two
+reviewers; it is not a signature.
+
+**Proposals shown on the review copy only**
+
+- **Menus.** The top menu shows the proposed structure (Services with each
+  service under it, How It Works, About, Case Studies, Insights, Resources,
+  FAQ, Book an Assessment) and the footer gains four columns. Both carry a
+  purple "Proposed menu" badge. The live menus in
+  `src/content/wix/chrome.ts` are untouched.
+- **Service links.** The first mention of each service on a page links to
+  its service page, with a dotted purple underline. First mention only, the
+  usual SEO practice.
+- Both are drawn by `review/program/proposals.js` after the page loads, so
+  the production pages are byte-for-byte unchanged.
 
 ---
 

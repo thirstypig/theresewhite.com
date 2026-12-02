@@ -66,6 +66,16 @@ function safeHref(href: string): string | null {
 export function renderInline(markdown: string): string {
   let html = escapeHtml(markdown);
 
+  // "To confirm" markers in draft posts on the review copy: [[Q3: the words]]
+  // becomes a yellow highlight linking to question 3 on /questions/. Only
+  // drafts (content/posts-drafts, read by the review build alone) use them,
+  // and scripts/draft-guard.mjs fails the production deploy if one appears.
+  html = html.replace(
+    /\[\[Q(\d+):\s*([^\]]+?)\]\]/g,
+    (_whole, n: string, words: string) =>
+      `<a class="rvd-gap" data-review-gap="Q${n}" href="/questions/#q${n}" title="To confirm: question ${n}">${words}</a>`,
+  );
+
   // Links: [text](address). Square brackets with no (address) after them,
   // such as "[Link: .XXX/TripleTakeTuesdays/Date]", stay as typed.
   html = html.replace(/\[([^[\]]+)\]\(([^)\s]+)\)/g, (whole, text: string, href: string) => {
@@ -99,6 +109,11 @@ export function renderMarkdown(markdown: string): string {
   return blocks
     .map((block) => {
       const lines = block.split("\n");
+      // A section heading, "## Heading", on a line of its own. No published
+      // post uses one yet; the new longer drafts do.
+      if (lines.length === 1 && /^## /.test(block)) {
+        return `<h2>${renderInline(block.slice(3))}</h2>`;
+      }
       if (lines.every((l) => /^- /.test(l))) {
         return `<ul>${lines.map((l) => `<li>${renderInline(l.slice(2))}</li>`).join("")}</ul>`;
       }

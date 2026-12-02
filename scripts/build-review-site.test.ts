@@ -1,8 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { assembleReviewSite, REVIEW_FILES, registryProblems, unguardedPages } from "./build-review-site.mjs";
+import {
+  assembleReviewSite, REVIEW_FILES, registryProblems, unguardedPages,
+  readLinkedInPosts, linkedInProblems, plainPostText, LINKEDIN_MAX,
+} from "./build-review-site.mjs";
 
 /**
  * Finishing the review copy. Each test is a way it could publish a copy that
@@ -83,10 +87,12 @@ describe("registryProblems", () => {
         { kind: "questions", title: "Questions for Therese", href: "/questions/", total: 12 },
         { kind: "wording", title: "New homepage headline", href: "/" },
         { kind: "images", title: "Logo options", href: "/logo-options/" },
-        { kind: "draft", title: "Contact page", href: "/contact/" },
+        { kind: "draft", id: "contact-draft", title: "Contact page", href: "/contact-new/", status: "needs-review" },
         { kind: "plan", title: "SEO plan", href: "/_review/seo-plan.html" },
+        { kind: "blog", id: "blog-one", title: "A post", href: "/post/a-post/", plannedDate: "2026-12-15", status: "approved" },
+        { kind: "linkedin", id: "li-one", title: "A LinkedIn post", href: "/_review/calendar.html#li-one", plannedDate: "2026-12-08", status: "posted" },
       ],
-      reviewOnlyRoutes: ["/questions/", "/logo-options/"],
+      reviewOnlyRoutes: ["/questions/", "/logo-options/", "/contact-new/", "/post/a-post/"],
       proposalStrings: ["A headline long enough to search for"],
     })).toEqual([]);
   });
@@ -95,17 +101,91 @@ describe("registryProblems", () => {
     const problems = registryProblems({
       notes: [""],
       items: [
-        { kind: "blog", title: "x", href: "/x/" },
+        { kind: "bogus", title: "x", href: "/x/" },
         { kind: "draft", title: "", href: "https://evil.example/" },
         { kind: "questions", title: "Q", href: "/q/" },
       ],
       reviewOnlyRoutes: ["questions", "/Questions/"],
       proposalStrings: ["too short"],
     });
-    // Bad kind; empty title; outside address; questions without a total; two
-    // badly written routes; a too-short proposal; an empty note.
-    expect(problems).toHaveLength(8);
+    // Bad kind; the draft's empty title, outside address, missing id, missing
+    // status, and page not listed as review-only; questions without a total;
+    // two badly written routes; a too-short proposal; an empty note.
+    expect(problems).toHaveLength(11);
   });
+
+  it("refuses a post with no planned date, a repeated id, or a draft the leak guard wouldn't check", () => {
+    const problems = registryProblems({
+      ...emptyRegistry,
+      items: [
+        { kind: "linkedin", id: "same", title: "a", href: "/_review/calendar.html#a", status: "needs-review" },
+        { kind: "blog", id: "same", title: "b", href: "/post/b/", plannedDate: "2026-12-15", status: "needs-review" },
+      ],
+    });
+    expect(problems.some((p) => /needs plannedDate/.test(p))).toBe(true);
+    expect(problems.some((p) => /\/post\/b\/ must be listed in reviewOnlyRoutes/.test(p))).toBe(true);
+    expect(problems.some((p) => /"same" is used twice/.test(p))).toBe(true);
+  });
+});
+
+describe("LinkedIn drafts", () => {
+  const reg = JSON.parse(readFileSync(new URL("../review/registry.json", import.meta.url), "utf8"));
+  const posts = readLinkedInPosts(fileURLToPath(new URL("../review/program/linkedin", import.meta.url)));
+
+  it("every LinkedIn item has its post, on the same planned date, within LinkedIn's limit", () => {
+    expect(posts.length).toBeGreaterThan(0);
+    expect(linkedInProblems(reg.items, posts)).toEqual([]);
+  });
+
+  it("are planned on Tuesdays and Thursdays", () => {
+    for (const p of posts) {
+      const day = new Date(`${p.plannedDate}T12:00:00Z`).getUTCDay();
+      expect([2, 4], `${p.file} on ${p.plannedDate}`).toContain(day);
+    }
+  });
+
+  it("counts characters as posted, with markers replaced by their words", () => {
+    expect(plainPostText("Costs [[Q1: $40,000 a month]].")).toBe("Costs $40,000 a month.");
+    const long = { file: "x.md", id: "x", plannedDate: "2026-12-08", text: "a".repeat(LINKEDIN_MAX + 1), title: "x", angle: 1 };
+    expect(linkedInProblems([{ kind: "linkedin", id: "x", plannedDate: "2026-12-08" }], [long])[0]).toMatch(/over LinkedIn's 3000/);
+  });
+
+  it("flags a post file nobody listed, and a listed post with no file", () => {
+    const problems = linkedInProblems([{ kind: "linkedin", id: "missing", plannedDate: "2026-12-08" }], [
+      { file: "extra.md", id: "extra", plannedDate: "2026-12-10", text: "hi", title: "x", angle: 1 },
+    ]);
+    expect(problems).toHaveLength(2);
+  });
+});
+
+describe("questions", () => {
+  it("the Review tab's question count matches the questions page", async () => {
+    const reg = JSON.parse(readFileSync(new URL("../review/registry.json", import.meta.url), "utf8"));
+    const { QUESTIONS_TOTAL, questions } = await import("../src/review/questions");
+    expect(reg.items.find((i: { kind: string }) => i.kind === "questions").total).toBe(QUESTIONS_TOTAL);
+    expect(questions.map((q) => q.n)).toEqual(questions.map((_, i) => i + 1));
+  });
+
+  it("every highlight in the drafts points at a question that exists", async () => {
+    const { QUESTIONS_TOTAL } = await import("../src/review/questions");
+    const texts = [
+      ...readdirSync(fileURLToPath(new URL("../review/program/linkedin", import.meta.url))).map((f) =>
+        readFileSync(fileURLToPath(new URL(`../review/program/linkedin/${f}`, import.meta.url)), "utf8")),
+      ...readdirSync(fileURLToPath(new URL("../content/posts-drafts", import.meta.url))).map((f) =>
+        readFileSync(fileURLToPath(new URL(`../content/posts-drafts/${f}`, import.meta.url)), "utf8")),
+      readFileSync(fileURLToPath(new URL("../src/review/services.tsx", import.meta.url)), "utf8"),
+      readFileSync(fileURLToPath(new URL("../src/review/pages.tsx", import.meta.url)), "utf8"),
+    ].join("\n");
+    const used = [...texts.matchAll(/\[\[Q(\d+):|<Gap q=\{(\d+)\}/g)].map((m) => Number(m[1] ?? m[2]));
+    expect(used.length).toBeGreaterThan(0);
+    for (const n of used) {
+      expect(n).toBeGreaterThanOrEqual(1);
+      expect(n).toBeLessThanOrEqual(QUESTIONS_TOTAL);
+    }
+  });
+});
+
+describe("registry problems, continued", () => {
 
   it("rejects a registry missing a list", () => {
     expect(registryProblems({ items: [] })[0]).toMatch(/"notes" must be a list/);

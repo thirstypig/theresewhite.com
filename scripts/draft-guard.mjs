@@ -14,8 +14,10 @@
  *    TWReviewModel), to the Review tab (data-review-tab), to the feedback
  *    log's listing (/comments/all), to the comment service itself, or to the
  *    review copy's address;
- *  - a "to confirm" highlight (data-review-gap) or a raw open-question
- *    marker ([CONFIRM: ...]);
+ *  - a "to confirm" highlight (data-review-gap, rvd-gap) or a raw
+ *    open-question marker ([CONFIRM: ...] or [[Q3: ...]]);
+ *  - a draft page's marker (data-review-draft), a status banner, the proposed
+ *    menus or service links, the content calendar, or the approvals record;
  *  - any page listed in review/registry.json reviewOnlyRoutes (draft pages,
  *    the questions page), a link to one, or a sitemap entry for one;
  *  - any sentence listed in review/registry.json proposalStrings, in any of
@@ -43,6 +45,16 @@ export const REVIEW_MARKERS = [
   ["comment service address", /theresewhite-review\.jimmyc316\.workers\.dev/],
   ["review copy address", /white\.pasadenaworks\.com/],
   ["questions page answers", /questions-answers/],
+  // The content program (2026-12-01): draft pages, status banners and Approve
+  // buttons, the proposed menus and service links, the content calendar, and
+  // "to confirm" markers in draft posts.
+  ["draft page marker (data-review-draft)", /data-review-draft/],
+  ["status banner", /data-review-banner/],
+  ["proposed menu", /data-proposed-(?:menu|footer|link|badge)/],
+  ['"to confirm" highlight style', /\brvd-gap\b/],
+  ['raw "to confirm" marker', /\[\[Q\d+:/],
+  ["content calendar", /calendar-data\.js|TW_CALENDAR/],
+  ["approvals record", /\/approvals\?site=|TWApprovals/],
 ];
 
 const TEXT_FILE = /\.(html?|xml|txt|json|js|mjs|css|md|webmanifest|svg|rsc)$/;

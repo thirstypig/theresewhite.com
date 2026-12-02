@@ -39,6 +39,7 @@
     "#rv-panel ul.rv-items li{padding:10px;border:1px solid #d1d5db;border-radius:8px;background:#f9fafb}",
     "#rv-panel ul.rv-items a{color:#1f3864;font-weight:600}",
     "#rv-panel .rv-meta{display:block;color:#4b5563;font-size:13px}",
+    "#rv-panel .rv-status{font-weight:600;color:#7c2d12}",
     "#rv-panel .rv-log{margin:0;padding-top:8px;border-top:1px solid #d1d5db}",
     "#rv-panel .rv-log a{color:#1f3864;font-weight:600}",
     "@media (max-width:640px){#rv-panel{width:100vw;border-left:0}",
@@ -77,6 +78,7 @@
     close.setAttribute("aria-label", "Close the review list");
 
     var counters = [];
+    var statuses = [];
     var body = [];
     if (!items.length) {
       body.push(el("p", { className: "rv-empty", textContent: "Nothing to review yet. When there is a page, wording or picture for you to check, it will be listed here." }));
@@ -89,6 +91,13 @@
           var count = el("span", { className: "rv-meta", textContent: "Checking answers…" });
           counters.push({ node: count, total: Number(item.total) });
           li.append(count);
+        }
+        if (item.plannedDate) li.append(el("span", { className: "rv-meta", textContent: "Planned: " + (model.formatPlanned(item.plannedDate) || item.plannedDate) }));
+        if (model.CONTENT_KINDS && model.CONTENT_KINDS.indexOf(item.kind) !== -1) {
+          var st = el("span", { className: "rv-meta rv-status", textContent: model.statusLabel(model.statusOf(item, {})) });
+          st.setAttribute("data-status-for", String(item.id || ""));
+          statuses.push({ node: st, item: item });
+          li.append(st);
         }
         if (item.note) li.append(el("span", { className: "rv-meta", textContent: String(item.note) }));
         ul.append(li);
@@ -121,6 +130,17 @@
     document.addEventListener("vr-panel-open", function (e) { if (e.detail !== "review" && !panel.hidden) setOpen(false, false); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) setOpen(false); });
     setOpen(store.get(OPEN_KEY) === "1", false);
+
+    // Live approval status for each page and post (saved with the comment service).
+    if (statuses.length && cfg.api) {
+      fetch(cfg.api.replace(/\/$/, "") + "/approvals?site=" + encodeURIComponent(cfg.site))
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function (data) {
+          var approvals = data && data.approvals ? data.approvals : {};
+          statuses.forEach(function (s) { s.node.textContent = model.statusLabel(model.statusOf(s.item, approvals)); });
+        })
+        .catch(function () { /* keeps the registry's status */ });
+    }
 
     if (counters.length && cfg.api) {
       fetch(cfg.api.replace(/\/$/, "") + "/comments?thread=" + encodeURIComponent(model.answersThread(cfg.site)))

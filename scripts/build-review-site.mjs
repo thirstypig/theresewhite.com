@@ -46,9 +46,23 @@ export const REVIEW_FILES = [
   "site/review-tab.js",
   "site/comments.html",
   "site/comments-log.js",
+  // The content program (2026-12-01): status banners and Approve buttons,
+  // the proposed menus and service links, and the content calendar.
+  "program/approvals.js",
+  "program/proposals.js",
+  "program/calendar.html",
+  "program/calendar.js",
 ];
 
-const KINDS = ["questions", "wording", "images", "draft", "plan"];
+const KINDS = ["questions", "plan", "wording", "images", "draft", "blog", "linkedin"];
+/** Kinds that will be published, so they carry an id and an approval status. */
+export const CONTENT_KINDS = ["draft", "blog", "linkedin"];
+const STATUSES = ["needs-review", "approved", "posted"];
+const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** LinkedIn's limit for a post. */
+export const LINKEDIN_MAX = 3000;
+/** The one draft page that replaces an existing production page instead of adding a new one. */
+const REPLACES_PRODUCTION_PAGE = ["/services/"];
 
 /**
  * Problems with review/registry.json, or an empty list. A bad entry would
@@ -74,7 +88,26 @@ export function registryProblems(registry) {
     if (item?.kind === "questions" && !(Number.isInteger(item.total) && item.total > 0)) {
       problems.push(`${where}: a questions item needs total, the number of questions.`);
     }
+    if (CONTENT_KINDS.includes(item?.kind)) {
+      if (typeof item.id !== "string" || item.id.length > 60 || !ID_RE.test(item.id)) {
+        problems.push(`${where}: needs an id of lowercase words joined by hyphens (up to 60 characters).`);
+      }
+      if (!STATUSES.includes(item.status)) problems.push(`${where}: status must be one of ${STATUSES.join(", ")}.`);
+      if (item.kind !== "draft" && !/^\d{4}-\d{2}-\d{2}$/.test(item.plannedDate ?? "")) {
+        problems.push(`${where}: a ${item.kind} post needs plannedDate, written YYYY-MM-DD.`);
+      }
+      // A draft page or blog post that isn't listed as review-only could
+      // reach production without the leak guard noticing.
+      if ((item.kind === "draft" || item.kind === "blog") && !REPLACES_PRODUCTION_PAGE.includes(item.href)
+          && !(registry.reviewOnlyRoutes ?? []).includes(item.href)) {
+        problems.push(`${where}: ${item.href} must be listed in reviewOnlyRoutes, so the production leak guard checks for it.`);
+      }
+    }
   });
+  const ids = registry.items.filter(i => CONTENT_KINDS.includes(i?.kind)).map(i => i.id);
+  for (const id of new Set(ids.filter((id, i) => ids.indexOf(id) !== i))) {
+    problems.push(`review/registry.json: the id "${id}" is used twice, so approving one would approve both.`);
+  }
   registry.reviewOnlyRoutes.forEach((route, i) => {
     if (typeof route !== "string" || !/^\/[a-z0-9-]+(\/[a-z0-9-]+)*\/$/.test(route)) {
       problems.push(`review/registry.json reviewOnlyRoutes[${i}]: write it like "/questions/" (lowercase, slashes at both ends).`);
@@ -88,6 +121,84 @@ export function registryProblems(registry) {
   registry.notes.forEach((n, i) => {
     if (typeof n !== "string" || !n.trim()) problems.push(`review/registry.json notes[${i}]: must be a sentence.`);
   });
+  return problems;
+}
+
+/** Front matter "key: value" lines (values may be quoted) and the body after it. */
+function parseFrontMatter(text) {
+  const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(text.replace(/\r\n/g, "\n"));
+  if (!m) return { data: {}, body: text };
+  const data = {};
+  for (const line of m[1].split("\n")) {
+    const kv = /^([A-Za-z]+):\s*(.*)$/.exec(line);
+    if (!kv) continue;
+    let v = kv[2].trim();
+    if (v.startsWith('"') && v.endsWith('"')) v = JSON.parse(v);
+    else if (/^\d+$/.test(v)) v = Number(v);
+    data[kv[1]] = v;
+  }
+  return { data, body: m[2].trim() };
+}
+
+/** The text as it would be posted: "to confirm" markers [[Q3: words]] become their words. */
+export function plainPostText(text) {
+  return String(text).replace(/\[\[Q\d+:\s*([^\]]+?)\]\]/g, "$1");
+}
+
+/**
+ * The LinkedIn drafts in review/program/linkedin/*.md, oldest planned first.
+ * Each file has front matter (id, angle, title, plannedDate) and the post
+ * text, which may hold "to confirm" markers.
+ *
+ * @param {string} dir
+ */
+export function readLinkedInPosts(dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter(f => f.endsWith(".md"))
+    .map(f => {
+      const { data, body } = parseFrontMatter(readFileSync(join(dir, f), "utf8"));
+      return { file: f, id: data.id, angle: data.angle, title: data.title, plannedDate: data.plannedDate, text: body };
+    })
+    .sort((a, b) => String(a.plannedDate).localeCompare(String(b.plannedDate)));
+}
+
+/** The blog drafts' front matter in content/posts-drafts, for the calendar. */
+function readBlogDrafts(dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter(f => f.endsWith(".md"))
+    .map(f => {
+      const { data } = parseFrontMatter(readFileSync(join(dir, f), "utf8"));
+      return { slug: f.replace(/\.md$/, ""), id: data.reviewId, title: data.title, excerpt: data.excerpt };
+    });
+}
+
+/**
+ * Problems with the LinkedIn drafts against the registry: every linkedin item
+ * needs a matching file (same id, same planned date) and every file a
+ * registry item, and no post may run past LinkedIn's limit once its markers
+ * are replaced by their words.
+ *
+ * @param {any[]} items
+ * @param {ReturnType<typeof readLinkedInPosts>} posts
+ * @returns {string[]}
+ */
+export function linkedInProblems(items, posts) {
+  const problems = [];
+  const listed = items.filter(i => i?.kind === "linkedin");
+  for (const item of listed) {
+    const post = posts.find(p => p.id === item.id);
+    if (!post) problems.push(`review/registry.json: LinkedIn item "${item.id}" has no file in review/program/linkedin/.`);
+    else if (post.plannedDate !== item.plannedDate) {
+      problems.push(`review/program/linkedin/${post.file}: plannedDate ${post.plannedDate} differs from the registry's ${item.plannedDate}.`);
+    }
+  }
+  for (const post of posts) {
+    if (!listed.some(i => i.id === post.id)) problems.push(`review/program/linkedin/${post.file}: not listed in review/registry.json items.`);
+    const n = plainPostText(post.text).length;
+    if (n > LINKEDIN_MAX) problems.push(`review/program/linkedin/${post.file}: ${n} characters, over LinkedIn's ${LINKEDIN_MAX}.`);
+  }
   return problems;
 }
 
@@ -127,13 +238,15 @@ export function unguardedPages(outDir) {
  * @param {{ reviewDir?: string, api?: string }} [options]
  * @returns {string[]}
  */
-export function assembleReviewSite(outDir, { reviewDir = join(ROOT, "review"), api = REVIEW_API } = {}) {
+export function assembleReviewSite(outDir, { reviewDir = join(ROOT, "review"), api = REVIEW_API, draftsDir = join(ROOT, "content", "posts-drafts") } = {}) {
   if (!existsSync(join(outDir, "index.html"))) return [`${outDir}/index.html is missing. Run the review build first.`];
 
   const { hash } = JSON.parse(readFileSync(join(reviewDir, "site", "passphrase.json"), "utf8"));
   if (!/^[0-9a-f]{64}$/.test(hash ?? "")) return ["review/site/passphrase.json: hash is not a SHA-256 hash."];
   const registry = JSON.parse(readFileSync(join(reviewDir, "registry.json"), "utf8"));
+  const linkedIn = readLinkedInPosts(join(reviewDir, "program", "linkedin"));
   const problems = [...registryProblems(registry), ...unguardedPages(outDir)];
+  if (!problems.length) problems.push(...linkedInProblems(registry.items, linkedIn));
   if (problems.length) return problems;
 
   const dest = join(outDir, "_review");
@@ -145,10 +258,19 @@ export function assembleReviewSite(outDir, { reviewDir = join(ROOT, "review"), a
     api,
     site: REVIEW_SITE,
     logUrl: LOG_URL,
+    calendarUrl: "/_review/calendar.html",
     registry: { notes: registry.notes, items: registry.items },
   };
   // "<" escaped so nothing in the registry can close a script tag.
   writeFileSync(join(dest, "config.js"), `window.TW_REVIEW=${JSON.stringify(config).replace(/</g, "\\u003c")};\n`);
+
+  // The content calendar's posts: LinkedIn drafts in full, blog drafts by title.
+  const calendar = {
+    linkedin: linkedIn.map(({ id, angle, title, plannedDate, text }) => ({ id, angle, title, plannedDate, text })),
+    blog: readBlogDrafts(draftsDir),
+    linkedinMax: LINKEDIN_MAX,
+  };
+  writeFileSync(join(dest, "calendar-data.js"), `window.TW_CALENDAR=${JSON.stringify(calendar).replace(/</g, "\\u003c")};\n`);
   writeFileSync(join(outDir, "CNAME"), `${REVIEW_HOST}\n`);
   writeFileSync(join(outDir, ".nojekyll"), "");
   return [];

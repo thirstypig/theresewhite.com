@@ -87,3 +87,76 @@ export function parseComment(body, { id, createdAt }) {
 }
 
 export const newestFirst = list => [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+// ---------- approvals (review copy content: pages, blog posts, LinkedIn posts) ----------
+//
+// Stored under one KV key per site, "approvals/<site>", holding
+// { "<content id>": { status, by, at, postedAt? } }. The "/" keeps the key
+// outside THREAD_RE, so the comment routes can never read or overwrite it.
+
+export const APPROVERS = ["Therese", "Bill"];
+export const APPROVAL_STATUSES = ["needs-review", "approved", "posted"];
+export const MAX_APPROVALS = 500;
+const CONTENT_ID_RE = new RegExp(`^${SLUG}$`);
+
+export function approvalsKey(site) {
+  return `approvals/${site}`;
+}
+
+/** A content id from review/registry.json: lowercase words joined by hyphens, up to 60 characters. */
+export function validContentId(id) {
+  return typeof id === "string" && id.length <= 60 && CONTENT_ID_RE.test(id);
+}
+
+/**
+ * Checks a reviewer's approval: { site, id, approver } with approver "Therese"
+ * or "Bill". Returns { site, id, approver } or { error }.
+ */
+export function parseApproval(body) {
+  if (!body || typeof body !== "object") return { error: "Body must be a JSON object" };
+  if (!validSite(body.site)) return { error: "Invalid site" };
+  if (!validContentId(body.id)) return { error: "Invalid content id" };
+  if (!APPROVERS.includes(body.approver)) return { error: `Approver must be ${APPROVERS.join(" or ")}` };
+  return { site: body.site, id: body.id, approver: body.approver };
+}
+
+/**
+ * Records an approval. Something already marked posted stays posted:
+ * approving it again can't undo that. Returns { record } or { error }.
+ */
+export function applyApproval(map, { id, approver }, now) {
+  if (!map[id] && Object.keys(map).length >= MAX_APPROVALS) return { error: "Too many approvals stored" };
+  if (map[id]?.status === "posted") return { record: map[id] };
+  map[id] = { status: "approved", by: approver, at: now };
+  return { record: map[id] };
+}
+
+/**
+ * Checks an admin change, which needs RESOLVE_TOKEN: { site, id, status, by? }.
+ * "needs-review" clears the record; "approved" needs by; "posted" keeps who
+ * approved it and adds postedAt.
+ */
+export function parseApprovalSet(body) {
+  if (!body || typeof body !== "object") return { error: "Body must be a JSON object" };
+  if (!validSite(body.site)) return { error: "Invalid site" };
+  if (!validContentId(body.id)) return { error: "Invalid content id" };
+  if (!APPROVAL_STATUSES.includes(body.status)) return { error: `Status must be one of ${APPROVAL_STATUSES.join(", ")}` };
+  if (body.by !== undefined && !APPROVERS.includes(body.by)) return { error: `by must be ${APPROVERS.join(" or ")}` };
+  if (body.status === "approved" && !body.by) return { error: "Say who approved it (by)" };
+  return { site: body.site, id: body.id, status: body.status, by: body.by };
+}
+
+export function applyApprovalSet(map, { id, status, by }, now) {
+  if (status === "needs-review") {
+    delete map[id];
+    return { record: null };
+  }
+  if (!map[id] && Object.keys(map).length >= MAX_APPROVALS) return { error: "Too many approvals stored" };
+  if (status === "approved") {
+    map[id] = { status: "approved", by, at: now };
+  } else {
+    const prev = map[id] || {};
+    map[id] = { status: "posted", by: by || prev.by || null, at: prev.at || null, postedAt: now };
+  }
+  return { record: map[id] };
+}

@@ -149,6 +149,9 @@ const reviewScripts = (
     <script src="/_review/gate.js" />
     <script src="/_review/overlay.js" defer />
     <script src="/_review/review-tab.js" defer />
+    {/* Status banners and Approve buttons; proposed menus and service links. */}
+    <script src="/_review/approvals.js" defer />
+    <script src="/_review/proposals.js" defer />
   </>
 );
 

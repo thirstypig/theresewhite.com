@@ -1,6 +1,18 @@
 @import "tailwindcss";
 
 /*
+ * Review-only drafts (white.pasadenaworks.com) are kept out of Tailwind's
+ * scan. Tailwind turns any word in any file that looks like a style name
+ * ("italic", "collapse", "table") into a style, so draft prose would quietly
+ * change the production stylesheet. The drafts style themselves instead
+ * (src/review/draft-styles.ts).
+ */
+@source not "../review";
+@source not "./**/*.review.tsx";
+@source not "../../content/posts-drafts";
+@source not "../../review/program";
+
+/*
  * Palette carried over from the live Wix site's applied theme
  * (Wix color_36–color_65):
  *
