@@ -74,7 +74,10 @@
     var items = Array.isArray(registry.items) ? registry.items : [];
     var notes = Array.isArray(registry.notes) ? registry.notes : [];
 
-    var tab = el("button", { id: "rv-tab", type: "button", textContent: "Review (" + items.length + ")" });
+    // The tab's number counts only what is waiting for review; past reviews
+    // kept for reference are listed but not counted.
+    var toReview = items.filter(function (i) { return i && i.kind !== "reference"; }).length;
+    var tab = el("button", { id: "rv-tab", type: "button", textContent: "Review (" + toReview + ")" });
     tab.setAttribute("aria-controls", "rv-panel");
     tab.setAttribute("aria-expanded", "false");
     tab.dataset.reviewTab = "";
@@ -90,7 +93,12 @@
     model.reviewGroups(items).forEach(function (g) {
       var ul = el("ul", { className: "rv-items" });
       g.items.forEach(function (item) {
-        var li = el("li", {}, [el("a", { href: String(item.href || "/"), textContent: String(item.title || item.href || "Untitled") })]);
+        var href = String(item.href || "/");
+        var link = el("a", { href: href, textContent: String(item.title || item.href || "Untitled") });
+        // Links to another site (the staging site, book. or calculator.) open
+        // in a new tab, so the reviewer doesn't lose the review copy.
+        if (/^https:\/\//.test(href)) { link.target = "_blank"; link.rel = "noopener"; }
+        var li = el("li", {}, [link]);
         if (item.kind === "questions" && Number(item.total) > 0) {
           var count = el("span", { className: "rv-meta", textContent: "Checking answers…" });
           counters.push({ node: count, total: Number(item.total) });

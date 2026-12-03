@@ -132,6 +132,20 @@ describe("registryProblems", () => {
     expect(problems).toHaveLength(11);
   });
 
+  it("lets a reference item link to the staging site and subdomains, and nowhere else", () => {
+    const base = { notes: [], reviewOnlyRoutes: [], proposalStrings: [] };
+    expect(registryProblems({ ...base, items: [
+      { kind: "reference", title: "Compare", href: "https://theresewhite.bahtzang.com/stylebible/compare/" },
+      { kind: "reference", title: "Guide", href: "https://book.theresewhite.com/" },
+      { kind: "reference", title: "Local", href: "/questions/" },
+    ] })).toEqual([]);
+    expect(registryProblems({ ...base, items: [
+      { kind: "reference", title: "Elsewhere", href: "https://evil.example/" },
+      { kind: "reference", title: "Not https", href: "http://book.theresewhite.com/" },
+      { kind: "plan", title: "Only references may leave", href: "https://book.theresewhite.com/" },
+    ] })).toHaveLength(3);
+  });
+
   it("refuses a post with no planned date, a repeated id, or a draft the leak guard wouldn't check", () => {
     const problems = registryProblems({
       ...emptyRegistry,

@@ -73,7 +73,7 @@ describe("Review tab", () => {
   });
 
   it("supports every kind the registry may use", () => {
-    expect(m.KINDS.map((k: string[]) => k[0])).toEqual(["questions", "plan", "wording", "images", "draft", "blog", "linkedin"]);
+    expect(m.KINDS.map((k: string[]) => k[0])).toEqual(["questions", "plan", "wording", "images", "draft", "blog", "linkedin", "reference"]);
   });
 });
 
