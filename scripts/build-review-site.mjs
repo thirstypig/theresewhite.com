@@ -54,7 +54,22 @@ export const REVIEW_FILES = [
   "program/calendar.js",
 ];
 
-const KINDS = ["questions", "plan", "wording", "images", "draft", "blog", "linkedin"];
+const KINDS = ["questions", "plan", "wording", "images", "draft", "blog", "linkedin", "reference"];
+/**
+ * Sites a "reference" item (something reviewed earlier, kept for later) may
+ * link to besides the review copy itself. Any other outside address is refused,
+ * so a typo or a pasted link can't send reviewers somewhere unexpected.
+ */
+export const REFERENCE_HOSTS = ["theresewhite.bahtzang.com", "book.theresewhite.com", "calculator.theresewhite.com"];
+
+function isReferenceUrl(href) {
+  try {
+    const u = new URL(href);
+    return u.protocol === "https:" && REFERENCE_HOSTS.includes(u.hostname);
+  } catch {
+    return false;
+  }
+}
 /** Kinds that will be published, so they carry an id and an approval status. */
 export const CONTENT_KINDS = ["draft", "blog", "linkedin"];
 const STATUSES = ["needs-review", "approved", "posted"];
@@ -82,7 +97,12 @@ export function registryProblems(registry) {
     const where = `review/registry.json items[${i}]`;
     if (!KINDS.includes(item?.kind)) problems.push(`${where}: kind must be one of ${KINDS.join(", ")}.`);
     if (typeof item?.title !== "string" || !item.title.trim()) problems.push(`${where}: needs a title.`);
-    if (typeof item?.href !== "string" || !item.href.startsWith("/") || item.href.startsWith("//")) {
+    const local = typeof item?.href === "string" && item.href.startsWith("/") && !item.href.startsWith("//");
+    if (item?.kind === "reference") {
+      if (!local && !isReferenceUrl(item?.href)) {
+        problems.push(`${where}: a reference href must start with a single "/" or be an https address on ${REFERENCE_HOSTS.join(", ")}.`);
+      }
+    } else if (!local) {
       problems.push(`${where}: href must be an address on the review copy, starting with a single "/".`);
     }
     if (item?.kind === "questions" && !(Number.isInteger(item.total) && item.total > 0)) {

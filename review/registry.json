@@ -1,7 +1,7 @@
 {
   "_about": [
     "Everything Bill and Therese are asked to review on white.pasadenaworks.com, in one place.",
-    "items: what the green Review tab lists. Each has a kind (questions, plan, wording, images, draft, blog or linkedin), a title, the page it links to (href), and an optional note. A questions item also gives total, the number of questions, so the tab can show 'N of M answered'.",
+    "items: what the green Review tab lists. Each has a kind (questions, plan, wording, images, draft, blog, linkedin or reference), a title, the page it links to (href), and an optional note. A reference item is something reviewed earlier, listed last so it can be found again; it may link to the staging site (theresewhite.bahtzang.com), book.theresewhite.com or calculator.theresewhite.com, and those links open in a new tab. A questions item also gives total, the number of questions, so the tab can show 'N of M answered'.",
     "Things that will be published (kind draft, blog or linkedin) also have: id (lowercase words joined by hyphens, used to save approvals), status (needs-review, approved or posted), approvedBy, approvedAt, postedAt, and for posts plannedDate (YYYY-MM-DD). The status here is only the starting point: an approval saved with the comment service, by the Approve buttons or scripts/review-comments.mjs, takes precedence.",
     "notes: short lines for the reviewers, shown at the top of the Review tab. Notes go here or in the feedback log, never in the page copy.",
     "reviewOnlyRoutes: pages that exist only in the review copy, such as a questions page or a draft at its future address. scripts/draft-guard.mjs fails the production deploy if any of them, or a link to one, is in the production build. Every draft and blog item's page must be listed here, except /services/, which exists in production as an older unlinked page and is guarded by its draft marker instead.",
@@ -40,7 +40,15 @@
     { "kind": "linkedin", "id": "li-05-general-counsel", "title": "Why general counsel call a mediator", "href": "/_review/calendar.html#li-05-general-counsel", "plannedDate": "2026-12-22", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
     { "kind": "linkedin", "id": "li-06-mediation-or-coaching", "title": "Mediation or coaching first?", "href": "/_review/calendar.html#li-06-mediation-or-coaching", "plannedDate": "2026-12-24", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
     { "kind": "linkedin", "id": "li-07-exit-interview", "title": "What the exit interview didn't say", "href": "/_review/calendar.html#li-07-exit-interview", "plannedDate": "2026-12-29", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
-    { "kind": "linkedin", "id": "li-08-starting-gun", "title": "The mediation is the starting gun", "href": "/_review/calendar.html#li-08-starting-gun", "plannedDate": "2026-12-31", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null }
+    { "kind": "linkedin", "id": "li-08-starting-gun", "title": "The mediation is the starting gun", "href": "/_review/calendar.html#li-08-starting-gun", "plannedDate": "2026-12-31", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+
+    { "kind": "reference", "title": "Homepage comparison: the Wix homepage beside two redesigns", "href": "https://theresewhite.bahtzang.com/stylebible/compare/", "note": "On the staging site; asks for the admin password. Refreshed to Therese's November Wix changes (2026-11-20)." },
+    { "kind": "reference", "title": "Homepage version 2: today's words, new design", "href": "https://theresewhite.bahtzang.com/stylebible/home/", "note": "Column 2 of the comparison, full size. Admin password." },
+    { "kind": "reference", "title": "Homepage version 3: new words and layout", "href": "https://theresewhite.bahtzang.com/stylebible/home-new/", "note": "Column 3 of the comparison, full size. Admin password." },
+    { "kind": "reference", "title": "Style bible: fonts, colors and rules for the redesign", "href": "https://theresewhite.bahtzang.com/stylebible/", "note": "Admin password." },
+    { "kind": "reference", "title": "Contact page redesign (draft, on hold until the move to Cal.com)", "href": "https://theresewhite.bahtzang.com/contact-draft/", "note": "Drafted 2026-10-29." },
+    { "kind": "reference", "title": "Free guide signup page (live)", "href": "https://book.theresewhite.com/", "note": "Two reviewer rounds applied in October 2026." },
+    { "kind": "reference", "title": "Conflict cost calculator (live)", "href": "https://calculator.theresewhite.com/", "note": "Two reviewer rounds applied in October 2026." }
   ],
   "reviewOnlyRoutes": [
     "/questions/",

@@ -166,6 +166,7 @@
     ["draft", "Draft pages"],
     ["blog", "Blog posts"],
     ["linkedin", "LinkedIn posts"],
+    ["reference", "Past reviews, kept for reference"],
   ];
 
   /** Kinds that carry an approval status: things that will be published. */
