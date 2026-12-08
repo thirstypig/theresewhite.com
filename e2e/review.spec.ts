@@ -257,6 +257,7 @@ const DRAFT_PAGES = [
   "/resources/mediation-vs-coaching/",
   "/post/the-most-expensive-way-to-end-a-conflict/",
   "/post/why-hr-cant-be-the-mediator/",
+  "/design/homepage-v2/",
 ];
 
 for (const path of DRAFT_PAGES) {
@@ -271,6 +272,21 @@ for (const path of DRAFT_PAGES) {
     await expect(page.locator("h1")).toHaveCount(1);
   });
 }
+
+test("the version 2 homepage design is on the review copy without the admin password, and its comments get their own thread", async ({ page }) => {
+  await unlocked(page);
+  const worker = await fakeWorker(page);
+  await page.goto("/design/homepage-v2/");
+  await expect(page.getByText("Enter the admin password")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // The review copy's proposed menus and buttons must not redraw the design being judged.
+  await expect(page.locator("[data-proposed-menu], [data-proposed-header], [data-proposed-footer], [data-proposed-button], [data-proposed-band], [data-proposed-link]")).toHaveCount(0);
+  await page.locator("#vr-tab").click();
+  await page.getByLabel("Comment on this page").fill("Bigger booking button.");
+  await page.getByRole("button", { name: "Add comment" }).click();
+  await expect(page.locator(".vr-status")).toHaveText("Comment added.");
+  expect(worker.posted).toEqual([{ thread: "white:en:design_homepage-v2", text: "Bigger booking button." }]);
+});
 
 test("approving asks once more, saves who approved, and the banner and Review tab then say so", async ({ page }) => {
   await unlocked(page);
