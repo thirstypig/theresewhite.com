@@ -1,6 +1,6 @@
 # STATUS — theresewhite.com
 
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-07
 
 ## One-line description
 Static Next.js rebuild of the Wix marketing site for L. Therese White, employment mediator and workplace conflict coach, plus a calculator subdomain and a free-guide signup subdomain.
@@ -69,7 +69,7 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 4. Launch the calculator with the ad campaign.
 5. Cut over from Wix (handle unbuilt Wix URLs per DEPLOY.md).
 6. Later: redesign; paid referrals and referral-partner page.
-7. Back office for after Wix (planned 2026-11-20, not started): Therese's own Twenty CRM on Railway, a Cloudflare Worker that sends contact-form, Cal.com and Kit leads into it, Calendly replaced by Cal.com. Design: `docs/superpowers/specs/2026-11-20-back-office-design.md`; build plan: `docs/superpowers/plans/2026-11-20-back-office.md`. Adds about $19–23 a month to James's Railway bill.
+7. Back office for after Wix (planned 2026-11-20, not started): Therese's own Twenty CRM on Railway, a Cloudflare Worker that sends contact-form, Cal.com and newsletter-signup leads into it, Calendly replaced by Cal.com. The plan was written before the move from Kit to Loops (2026-12-02), so its Kit steps need rewriting for Loops before any build. Design: `docs/superpowers/specs/2026-11-20-back-office-design.md`; build plan: `docs/superpowers/plans/2026-11-20-back-office.md`. Adds about $19–23 a month to James's Railway bill.
 
 ## Decisions changed recently
 - Hosting rule loosened for the back office only: Railway is allowed for it, at James's expense; the public site stays free on GitHub Pages (2026-11-20).
