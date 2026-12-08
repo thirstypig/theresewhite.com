@@ -69,6 +69,12 @@ The staging build becomes the live site at cutover, and
 - Read and manage comments, answers and approvals with
   `node scripts/review-comments.mjs`. Its `list` leaves out the answers to
   the questions page.
+- To check a review-copy page on your own machine, stand in for the comment
+  service the way `fakeWorker` in `e2e/review.spec.ts` does. The real one only
+  answers the pasadenaworks.com addresses, so a local copy shows the Approve
+  buttons stuck at "Checking which questions are answered…".
+- After merging a review-copy change, redeploy it by hand and look at the
+  live page; the staging deploy doesn't update it.
 
 ## Email (Loops)
 
