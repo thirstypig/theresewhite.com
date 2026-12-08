@@ -53,6 +53,16 @@
     "[data-review-banner] button:focus-visible{outline:3px solid #1f3864;outline-offset:2px}",
     "[data-review-banner] button:disabled{background:#d1d5db;border-color:#9ca3af;color:#374151;cursor:not-allowed}",
     "[data-review-banner] .rva-left a{color:inherit;font-weight:700}",
+    // Phones: the banner sat above the page's own header and filled about a
+    // fifth of the first screen (180px of 844). The sentence under the title
+    // only repeats "Not published", so it goes; the buttons share one row and
+    // grow to 44px, the usual minimum for a thumb.
+    "@media (max-width:640px){[data-review-banner]{margin:0;padding:8px 12px;border-radius:0;border-width:0 0 2px;gap:6px 8px;font-size:14px}" +
+      "[data-review-banner] strong{font-size:15px}" +
+      "[data-review-banner] .rva-draftnote{display:none}" +
+      "[data-review-banner] .rva-actions{flex:1 1 100%;gap:8px}" +
+      "[data-review-banner] .rva-actions>span{flex:1 1 100%}" +
+      "[data-review-banner] .rva-actions button{flex:1 1 0;min-height:44px}}",
     ".rvq-form{margin:12px 0 0;max-width:40rem}",
     ".rvq-form label{display:block;margin:0 0 6px;font:700 15px/1.4 Arial,Helvetica,sans-serif;color:#1f2933}",
     ".rvq-form textarea{box-sizing:border-box;width:100%;min-height:84px;padding:10px 12px;border:1px solid #9ca3af;border-radius:6px;font:16px/1.5 Arial,Helvetica,sans-serif;color:#1f2933;background:#fff}",
@@ -138,7 +148,7 @@
     box.append(el("strong", { textContent: model.statusLabel(st) }));
     if (st.status !== "needs-review") return;
 
-    var note = el("span", { className: "rva-note", textContent: "A draft on the review copy only. It isn't on the live site." });
+    var note = el("span", { className: "rva-note rva-draftnote", textContent: "A draft on the review copy only. It isn't on the live site." });
     var actions = el("span", { className: "rva-actions" });
     var status = el("span", { className: "rva-note", textContent: "" });
     status.setAttribute("role", "status");
