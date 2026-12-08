@@ -57,6 +57,7 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 - Contact redesign: needs wording approval, button names, field list, thank-you promises.
 
 ## Open bugs / known issues
+- Review copy: a double tap on "Approve as Therese" can approve by accident. The confirmation step puts "Yes, OK to post" where the first button was, so a second tap lands on it. Planned fix: "Yes" ignores taps for about a second after it appears. Found by the design review of PR #81, 2026-12-08; not yet fixed. Also on the review copy, an open Review panel covers the Feedback tab on phones and stays open after a reload.
 - The version 2 design sample (`/stylebible/home`) still uses the Wix homepage words of 2026-11-20. One heading has changed on Wix since: the calculator heading is now "What's That / Unresolved Workplace Conflict / Actually Costing You?".
 - The Wix copy can drift again whenever Therese edits Wix. Last full re-check: 2026-12-01 (captures in `docs/wix-capture/2026-12-01/`).
 - Placeholders copied verbatim from Wix ("[NUMBER] business days", "Add subtitle.").
