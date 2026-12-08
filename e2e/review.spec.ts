@@ -307,6 +307,26 @@ test("approving asks once more, saves who approved, and the banner and Review ta
   await expect(page.locator('#rv-panel [data-status-for="how-it-works"]')).toHaveText("Approved — OK to post (by Bill, Dec 3, 2026)");
 });
 
+test("on a phone the status banner stays short, and its Approve buttons are easy to tap", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await unlocked(page);
+  await fakeWorker(page, ALL_ANSWERED);
+  await page.goto("/design/homepage-v2/");
+  const banner = page.locator("[data-review-banner]");
+  await expect(banner).toContainText("Not published — needs review");
+  // Before the fix it was about 180px tall: a fifth of the first screen.
+  const box = await banner.boundingBox();
+  expect(box!.height).toBeLessThanOrEqual(110);
+  for (const who of ["Therese", "Bill"]) {
+    const b = await banner.getByRole("button", { name: `Approve as ${who}` }).boundingBox();
+    expect(b!.height).toBeGreaterThanOrEqual(44);
+  }
+  // The confirmation step still fits: its question and both buttons stay visible.
+  await banner.getByRole("button", { name: "Approve as Bill" }).click();
+  await expect(banner.getByRole("button", { name: "Yes, OK to post (Bill)" })).toBeInViewport();
+  await expect(banner.getByRole("button", { name: "Cancel" })).toBeInViewport();
+});
+
 test("Approve waits until every question on the page is answered", async ({ page }) => {
   await unlocked(page);
   await fakeWorker(page);
