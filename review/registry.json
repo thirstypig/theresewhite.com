@@ -29,6 +29,7 @@
     { "kind": "draft", "id": "resources", "title": "Resources", "href": "/resources/", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
     { "kind": "draft", "id": "mediation-vs-investigation", "title": "Resources: Mediation vs. investigation", "href": "/resources/mediation-vs-investigation/", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
     { "kind": "draft", "id": "mediation-vs-coaching", "title": "Resources: Mediation vs. coaching", "href": "/resources/mediation-vs-coaching/", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
+    { "kind": "draft", "id": "homepage-v2-design", "title": "Homepage design, version 2: today's words, new look", "href": "/design/homepage-v2/", "note": "Pin comments anywhere on the page with the Feedback tab. Approving means the rest of the site can be built in this design.", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
 
     { "kind": "blog", "id": "blog-most-expensive-way-to-end-a-conflict", "title": "The most expensive way to end a workplace conflict", "href": "/post/the-most-expensive-way-to-end-a-conflict/", "plannedDate": "2026-12-15", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
     { "kind": "blog", "id": "blog-why-hr-cant-be-the-mediator", "title": "Why HR can't be the mediator, and shouldn't have to be", "href": "/post/why-hr-cant-be-the-mediator/", "plannedDate": "2026-12-29", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
@@ -43,7 +44,6 @@
     { "kind": "linkedin", "id": "li-08-starting-gun", "title": "The mediation is the starting gun", "href": "/_review/calendar.html#li-08-starting-gun", "plannedDate": "2026-12-31", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
 
     { "kind": "reference", "title": "Homepage comparison: the Wix homepage beside two redesigns", "href": "https://theresewhite.bahtzang.com/stylebible/compare/", "note": "On the staging site; asks for the admin password. Refreshed to Therese's November Wix changes (2026-11-20)." },
-    { "kind": "reference", "title": "Homepage version 2: today's words, new design", "href": "https://theresewhite.bahtzang.com/stylebible/home/", "note": "Column 2 of the comparison, full size. Admin password." },
     { "kind": "reference", "title": "Homepage version 3: new words and layout", "href": "https://theresewhite.bahtzang.com/stylebible/home-new/", "note": "Column 3 of the comparison, full size. Admin password." },
     { "kind": "reference", "title": "Style bible: fonts, colors and rules for the redesign", "href": "https://theresewhite.bahtzang.com/stylebible/", "note": "Admin password." },
     { "kind": "reference", "title": "Contact page redesign (draft, on hold until the move to Cal.com)", "href": "https://theresewhite.bahtzang.com/contact-draft/", "note": "Drafted 2026-10-29." },
@@ -64,7 +64,8 @@
     "/services/fact-finding-interviews/",
     "/services/conflict-prevention-workshops/",
     "/post/the-most-expensive-way-to-end-a-conflict/",
-    "/post/why-hr-cant-be-the-mediator/"
+    "/post/why-hr-cant-be-the-mediator/",
+    "/design/homepage-v2/"
   ],
   "proposalStrings": [
     "Workplace conflict resolution services",
