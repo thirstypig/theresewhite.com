@@ -51,6 +51,25 @@ without a follow-up question. If not, rewrite it.
 
 STATUS.md is read by Jimmy's claude.ai assistant as the source of truth. Whenever a change affects scope, stack, hosting, URLs, shipped features, open bugs, or next phases, update STATUS.md and its Last updated date in the SAME commit.
 
+## Review copy (white.pasadenaworks.com)
+
+Bill and Therese comment on and approve drafts on the review copy, built
+with `SITE_MODE=review` and deployed by hand (`gh workflow run deploy-review.yml`).
+The staging build becomes the live site at cutover, and
+`scripts/draft-guard.mjs` stops its deploy if any review tool is in it.
+
+- Anything they must comment on or approve goes on the review copy, never
+  as pins on the staging site. Doing it on staging would mean writing
+  exceptions into that guard.
+- Design samples go under `src/app/(landing)/design/` as `page.review.tsx`,
+  re-exporting the `/stylebible` page, with a `draft` entry and a
+  `reviewOnlyRoutes` entry in `review/registry.json` (PR #79).
+  `review/program/proposals.js` skips `/design/` pages, because its proposed
+  menus would otherwise redraw the design being judged.
+- Read and manage comments, answers and approvals with
+  `node scripts/review-comments.mjs`. Its `list` leaves out the answers to
+  the questions page.
+
 ## Email (Loops)
 
 Therese's email runs on Loops (team "L. Therese White"), sending from
