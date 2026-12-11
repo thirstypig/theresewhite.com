@@ -51,7 +51,9 @@
   // Design samples under /design/ (the version 2 homepage, 2026-12-07) are
   // reviewed as they are. The proposed menus, header and booking buttons
   // would redraw the very design being judged, so none of them run there.
-  if (/^\/design\//.test(location.pathname)) return;
+  // Planning notes under /plans/ (2026-12-11) are not site pages at all, so
+  // they get no proposed menus either.
+  if (/^\/(design|plans)\//.test(location.pathname)) return;
 
   // Same address as calendlyUrl in src/content/wix/chrome.ts.
   var CALENDLY = "https://calendly.com/therese-white-meeting/assessment";
