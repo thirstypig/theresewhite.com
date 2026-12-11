@@ -1,16 +1,21 @@
 import { wixHomeCurrent } from "./wix-home-current";
 
 /**
- * The live Wix homepage's words as of 2026-12-01, for the test site's own
+ * The live Wix homepage's words as of 2026-12-11, for the test site's own
  * homepage at `/`. Every word is copied exactly as www.theresewhite.com
  * shows it, oddities included (spaced ellipses, the double space after
  * "A mutual commitment.", "Click Here").
  *
  * Built on `wix-home-current.ts` (the 2026-11-20 capture) because the words
- * changed in only one place since then: the calculator heading, which went
- * from "What is that / unresolved workplace conflict / really costing?" to
- * the Title Case version below. The free guide's cover picture also differs
- * from the one that file names (see `guide.cover`). That file is left as it is, because James's
+ * changed in only one place since then, the calculator section:
+ *  - 2026-12-01: the heading went from "What is that / unresolved workplace
+ *    conflict / really costing?" to Title Case.
+ *  - 2026-12-10 (Therese, found 2026-12-11): the heading gained
+ *    "Never-Ending", a line "You'll probably be surprised." appeared under the
+ *    button, and a laptop photo was added on the right (see
+ *    `calculator.photo`).
+ * The free guide's cover picture also differs from the one that file names
+ * (see `guide.cover`). That file is left as it is, because James's
  * design sample at /stylebible/home/ is pinned to it.
  *
  * `wix-home.ts` (the October 18 capture) also stays: the style bible pages
@@ -18,10 +23,26 @@ import { wixHomeCurrent } from "./wix-home-current";
  */
 export const wixHomeLive = {
   ...wixHomeCurrent,
-  capturedOn: "2026-12-01",
+  capturedOn: "2026-12-11",
   calculator: {
     ...wixHomeCurrent.calculator,
-    costTitle: ["What's That", "Unresolved Workplace Conflict", "Actually Costing You?"],
+    costTitle: ["What's That Never-Ending", "Unresolved Workplace Conflict", "Actually Costing You?"],
+    /** Shown under the button, above the fine print. */
+    afterButton: "You'll probably be surprised.",
+    /**
+     * Wix shows a photo from its free library (media id
+     * 20371a167944413589d6dc0e902cd367). It is Carlos Muza's laptop photo on
+     * Unsplash (images.unsplash.com/photo-1460925895917-afdab827c52f), which
+     * the Unsplash license lets any site use, so this copy was downloaded
+     * from Unsplash, not from Wix. Wix gives it no description (alt=""), and
+     * it is decorative, so it stays without one.
+     */
+    photo: {
+      src: "/wix/home/calculator-laptop.webp",
+      width: 798,
+      height: 568,
+      alt: "",
+    },
   },
   guide: {
     ...wixHomeCurrent.guide,

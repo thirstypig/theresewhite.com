@@ -153,37 +153,49 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. The cost calculator: the red question on the left, the offer on the right. */}
-      <section className={`${GRAY} px-4 pt-6 pb-7 lg:h-[301px] lg:p-0`}>
+      {/* 3. The cost calculator: the red question with the offer under it on
+          the left, a laptop photo on the right. Positions measured from the
+          live Wix page at 1,440 pixels wide on 2026-12-11. */}
+      <section className={`${GRAY} px-4 pt-6 pb-7 lg:h-[497px] lg:p-0`}>
         <div className="mx-auto flex max-w-[980px] flex-col items-center text-center font-bold text-[#414141] lg:relative lg:h-full">
-          <h2 className="text-[26px] leading-[1.25] text-[#ed4545] lg:absolute lg:top-[85px] lg:left-[-9px] lg:w-[531px] lg:text-[36px] lg:leading-[41px]">
-            {calculator.costTitle.map((line, i) => (
-              <span key={line} className="lg:block lg:whitespace-nowrap">
-                {i > 0 && " "}
-                {line}
-              </span>
-            ))}
-          </h2>
-
-          <div className="mt-4 flex flex-col items-center lg:absolute lg:top-[35px] lg:left-[489px] lg:mt-0 lg:w-[485px]">
-            <p className="text-[20px] leading-[1.3] lg:text-[24px] lg:leading-[43.2px]">
+          <div className="flex flex-col items-center lg:absolute lg:top-[31px] lg:left-0 lg:w-[540px]">
+            <h2 className="text-[26px] leading-[1.25] text-[#ed4545] lg:text-[36px] lg:leading-[45px]">
+              {calculator.costTitle.map((line, i) => (
+                <span key={line} className="lg:block lg:whitespace-nowrap">
+                  {i > 0 && " "}
+                  {line}
+                </span>
+              ))}
+            </h2>
+            <p className="mt-4 text-[20px] leading-[1.3] lg:mt-[21px] lg:text-[24px] lg:leading-[30px]">
               {calculator.tryLead}
               <em className="text-[#ed4545]">{calculator.tryName}</em>
             </p>
-            <p className="mt-1 text-[17px] leading-[1.4] lg:mt-0 lg:text-[20px] lg:leading-[24px]">
+            <p className="mt-1 text-[17px] leading-[1.4] lg:mt-[11px] lg:text-[20px] lg:leading-[31px]">
               {calculator.body.map((line) => (
                 <span key={line} className="block">
                   {line}
                 </span>
               ))}
             </p>
-            <div className="mt-3 flex w-full justify-center lg:absolute lg:top-[142px] lg:left-[59px] lg:mt-0 lg:w-[341px]">
+            <div className="mt-3 flex w-full justify-center lg:mt-[4px]">
               <WixButton href={calculator.href}>{calculator.button}</WixButton>
             </div>
-            <p className="mt-2 text-[13px] leading-[1.4] font-normal lg:absolute lg:top-[207px] lg:mt-0 lg:text-[14px]">
+            <p className="mt-3 text-[17px] leading-[1.4] lg:mt-[19px] lg:text-[20px] lg:leading-[24px]">
+              {calculator.afterButton}
+            </p>
+            <p className="mt-1 text-[13px] leading-[1.4] font-normal lg:mt-0 lg:text-[14px]">
               {calculator.fineprint}
             </p>
           </div>
+          <Image
+            src={calculator.photo.src}
+            width={calculator.photo.width}
+            height={calculator.photo.height}
+            alt={calculator.photo.alt}
+            sizes="(min-width: 1024px) 399px, 100vw"
+            className="mt-5 h-auto w-full max-w-[399px] lg:absolute lg:top-[96px] lg:left-[557px] lg:mt-0 lg:h-[283px] lg:w-[399px] lg:object-cover"
+          />
         </div>
       </section>
 
