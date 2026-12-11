@@ -80,11 +80,12 @@ export default function BookAndCalculatorAddresses() {
       </header>
 
       <Band tone="blue">
-        <h2>Decision so far (James, December 11)</h2>
+        <h2>Decision (James, December 11): option A</h2>
         <p>
-          <strong>Change nothing for now.</strong> The free book stays at book.theresewhite.com and the calculator stays
-          at calculator.theresewhite.com. This page lays out the options so you can weigh in. Leave a comment with the
-          purple Feedback tab if you see it differently.
+          <strong>theresewhite.com/book and theresewhite.com/calculator now forward to the two pages</strong>, which
+          stay where they are, at book.theresewhite.com and calculator.theresewhite.com. A link with tracking tags keeps
+          them on the way through. When the site moves off Wix, both addresses become real pages of the site. Leave a
+          comment with the purple Feedback tab if you see it differently.
         </p>
       </Band>
 
@@ -167,12 +168,13 @@ export default function BookAndCalculatorAddresses() {
             outside page inside a frame. They don&apos;t make it part of the Wix page.
           </li>
           <li>
-            <strong>Likely:</strong> Wix&apos;s redirect settings can forward an address to a different website. Its
-            settings accept a full outside address, but we haven&apos;t tried one yet.
+            <strong>Confirmed December 11:</strong> Wix&apos;s redirects can forward to another website, and they keep
+            tracking tags. theresewhite.com/book?utm_source=linkedin arrives at
+            book.theresewhite.com/?utm_source=linkedin.
           </li>
           <li>
-            <strong>To check before option A:</strong> Wix already has a /book-online page for appointments. A new
-            /book address probably won&apos;t clash with it, but it should be confirmed in Wix first.
+            <strong>Checked December 11:</strong> nothing on Wix used /book or /calculator, so the forwards replaced no
+            page. Wix&apos;s /book-online appointments page is a different address and is unaffected.
           </li>
         </ul>
       </Band>

@@ -307,6 +307,26 @@ test("approving asks once more, saves who approved, and the banner and Review ta
   await expect(page.locator('#rv-panel [data-status-for="how-it-works"]')).toHaveText("Approved — OK to post (by Bill, Dec 3, 2026)");
 });
 
+test("a double tap on Approve does not approve by accident", async ({ page }) => {
+  await unlocked(page);
+  const worker = await fakeWorker(page, ALL_ANSWERED);
+  await page.goto("/how-it-works/");
+  const banner = page.locator("[data-review-banner]");
+  const approve = banner.getByRole("button", { name: "Approve as Bill" });
+  await expect(approve).toBeEnabled();
+  // Two quick taps on the same spot: the second lands where "Yes" now is.
+  const box = (await approve.boundingBox())!;
+  await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+  const yes = banner.getByRole("button", { name: "Yes, OK to post (Bill)" });
+  await expect(yes).toBeDisabled();
+  expect(worker.approvalPosts).toHaveLength(0);
+  await expect(banner).toContainText("Mark this OK to post, approved by Bill?");
+  // About a second later "Yes" works, and gets the keyboard focus.
+  await expect(yes).toBeEnabled();
+  await expect(yes).toBeFocused();
+  expect(worker.approvalPosts).toHaveLength(0);
+});
+
 test("on a phone the status banner stays short, and its Approve buttons are easy to tap", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await unlocked(page);

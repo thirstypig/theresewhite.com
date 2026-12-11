@@ -57,7 +57,7 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 - Contact redesign: needs wording approval, button names, field list, thank-you promises.
 
 ## Open bugs / known issues
-- Review copy: a double tap on "Approve as Therese" can approve by accident. The confirmation step puts "Yes, OK to post" where the first button was, so a second tap lands on it. Planned fix: "Yes" ignores taps for about a second after it appears. Found by the design review of PR #81, 2026-12-08; not yet fixed. Also on the review copy, an open Review panel covers the Feedback tab on phones and stays open after a reload.
+- Review copy: an open Review panel covers the Feedback tab on phones and stays open after a reload. (The double-tap accidental approval found on 2026-12-08 was fixed on 2026-12-11: "Yes, OK to post" ignores taps for its first second.)
 - The version 2 design sample (`/stylebible/home`) still uses the Wix homepage words of 2026-11-20. The calculator section has changed on Wix since: its heading is now "What's That Never-Ending / Unresolved Workplace Conflict / Actually Costing You?", a line "You'll probably be surprised." sits under the button, and a laptop photo was added on the right. The test site's own homepage at `/` matches all of this as of 2026-12-11; the sample does not.
 - The Wix copy can drift again whenever Therese edits Wix. Last full re-check: 2026-12-11 (only the homepage's calculator section had changed; captures in `docs/wix-capture/2026-12-11/`).
 - Placeholders copied verbatim from Wix ("[NUMBER] business days", "Add subtitle.").
@@ -74,7 +74,7 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 6. Later: redesign; paid referrals and referral-partner page.
 
 ## Decisions changed recently
-- The free book and the calculator stay on book.theresewhite.com and calculator.theresewhite.com until the move off Wix (James, 2026-12-11). Wix can't run our pages at theresewhite.com/book or /calculator; the options (a Wix redirect, a frame on a Wix page, a rebuild in Wix, or waiting) are written up for Bill on the review copy at /plans/book-and-calculator-addresses/.
+- theresewhite.com/book and theresewhite.com/calculator now forward to book.theresewhite.com and calculator.theresewhite.com, keeping tracking tags (two Wix redirects, James chose option A, 2026-12-11). Wix can't run our pages at those addresses; the options are written up for Bill on the review copy at /plans/book-and-calculator-addresses/. At the move off Wix they become real pages, and the subdomains keep working.
 - First build switched from simplified rebuild to exact Wix copy (2026-10-18).
 - Calculator v2 replaced v1; email gate removed (2026-10-16).
 - Monthly newsletter is "Therese's Field Notes" on the first Tuesday; Triple Take Tuesdays name dropped; every issue needs James's OK (2026-11-19).

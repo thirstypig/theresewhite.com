@@ -10,7 +10,7 @@
  * commits introduced, and refresh `updated`.
  */
 
-export const TODOS_UPDATED = "2026-11-21";
+export const TODOS_UPDATED = "2026-12-11";
 
 export type TodoStatus = "open" | "in-progress" | "done";
 export type TodoOwner = "Therese" | "James" | "Dev";
@@ -186,8 +186,8 @@ export const todos: Todo[] = [
     id: "admin-password",
     title: "Change the admin password",
     detail:
-      "Still the password the site was built with, which is written in this project's public history, so anyone who goes looking can find it. Since 2026-11-21 the same password also opens the style bible pages (/stylebible), so it matters more than it did. To change it: in your own terminal, from the project folder, run scripts/set-admin-password.sh, then push to main or re-run the deploy. It asks for the password twice without showing it and saves only a scrambled copy, as the NEXT_PUBLIC_ADMIN_PASSWORD_HASH repository variable. Before 2026-11-21 the instructions here could not have worked, because the deploy never read that variable; it does now. Never write the password in a file, a to-do or a chat. Remember the gate is obfuscation, not security — never put anything confidential behind it.",
-    status: "open",
+      "Decided 2026-12-01 (James): keep the password the site was built with, on purpose, so Bill and Therese can type it easily. It only keeps casual visitors out; nothing confidential belongs behind it. Change it any time with scripts/set-admin-password.sh, then gh workflow run deploy.yml. Background follows. Still the password the site was built with, which is written in this project's public history, so anyone who goes looking can find it. Since 2026-11-21 the same password also opens the style bible pages (/stylebible), so it matters more than it did. To change it: in your own terminal, from the project folder, run scripts/set-admin-password.sh, then push to main or re-run the deploy. It asks for the password twice without showing it and saves only a scrambled copy, as the NEXT_PUBLIC_ADMIN_PASSWORD_HASH repository variable. Before 2026-11-21 the instructions here could not have worked, because the deploy never read that variable; it does now. Never write the password in a file, a to-do or a chat. Remember the gate is obfuscation, not security — never put anything confidential behind it.",
+    status: "done",
     owner: "James",
     priority: "high",
     area: "Admin",
@@ -318,8 +318,8 @@ export const todos: Todo[] = [
     id: "home-match-wix-november",
     title: "Update the test site's homepage to match Therese's November changes on Wix",
     detail:
-      "The test site's homepage at / is meant to be a word-for-word copy of the live Wix homepage, but Therese changed Wix after it was built on 2026-10-18, so if the site switched over today it would show her old headline. Her changes, recorded at the top of src/content/wix-home-current.ts: a new opening line, headline and sentence in place of the question and three bullets; the \"Where I Work . . .\" box and the $5,000 price removed; a new free-guide section linking to book.theresewhite.com; the video moved above the calculator; and \"3 Reasons\" moved above the panel logos. The words are already captured (2026-11-20). What remains is rebuilding src/app/(site)/page.tsx in the Wix layout to use them, then retiring the October words in src/content/wix-home.ts. Must be done before the switch from Wix, unless the redesigned version 2 replaces this page first.",
-    status: "open",
+      "Done 2026-12-01 (re-copied from Wix), and again 2026-12-11 in PR #82, when Therese's December 10 changes to the calculator section (\"Never-Ending\" in the heading, a new line under the button, a laptop photo) were copied too. Background follows. The test site's homepage at / is meant to be a word-for-word copy of the live Wix homepage, but Therese changed Wix after it was built on 2026-10-18, so if the site switched over today it would show her old headline. Her changes, recorded at the top of src/content/wix-home-current.ts: a new opening line, headline and sentence in place of the question and three bullets; the \"Where I Work . . .\" box and the $5,000 price removed; a new free-guide section linking to book.theresewhite.com; the video moved above the calculator; and \"3 Reasons\" moved above the panel logos. The words are already captured (2026-11-20). What remains is rebuilding src/app/(site)/page.tsx in the Wix layout to use them, then retiring the October words in src/content/wix-home.ts. Must be done before the switch from Wix, unless the redesigned version 2 replaces this page first.",
+    status: "done",
     owner: "Dev",
     priority: "high",
     area: "Content",
@@ -329,8 +329,8 @@ export const todos: Todo[] = [
     id: "v2-review-with-bill",
     title: "Turn on comment pins so Bill and Therese can review the version 2 homepage",
     detail:
-      "Version 2 of the homepage (/stylebible/home/, compared with Wix at /stylebible/compare/) was redesigned on 2026-11-20 in the style bible's second-edition rules, with Wix's words unchanged. James wants it approved by Therese and, mainly, Bill, before building out the rest of the site in that design. The comment tool from 1234 and vipok already exists in this project (review/gate.js and review/overlay.js, with comments stored by the theresewhite-review Cloudflare Worker), but it is only wired into the book and calculator sites and has been off since 2026-10-26. Adding it to the /stylebible pages on the test site is the next step. Since 2026-11-21 those pages are locked behind the admin password, so Bill and Therese cannot open a link to them until they are given a password. Open questions: whether they get the admin password (which also opens /admin and this list) or a reviewer password of their own for these pages, and whether the pins go on the sample page alone or on the comparison page too.",
-    status: "open",
+      "Done 2026-12-08 (PR #79): the version 2 homepage is on the review copy, under /design/, with comment pins and an Approve button, instead of pins on the staging site. Background follows. Version 2 of the homepage (/stylebible/home/, compared with Wix at /stylebible/compare/) was redesigned on 2026-11-20 in the style bible's second-edition rules, with Wix's words unchanged. James wants it approved by Therese and, mainly, Bill, before building out the rest of the site in that design. The comment tool from 1234 and vipok already exists in this project (review/gate.js and review/overlay.js, with comments stored by the theresewhite-review Cloudflare Worker), but it is only wired into the book and calculator sites and has been off since 2026-10-26. Adding it to the /stylebible pages on the test site is the next step. Since 2026-11-21 those pages are locked behind the admin password, so Bill and Therese cannot open a link to them until they are given a password. Open questions: whether they get the admin password (which also opens /admin and this list) or a reviewer password of their own for these pages, and whether the pins go on the sample page alone or on the comparison page too.",
+    status: "done",
     owner: "James",
     priority: "normal",
     area: "Design",
@@ -395,11 +395,55 @@ export const todos: Todo[] = [
     id: "book-kit-email-edits",
     title: "Decide on four suggested edits to the book's Kit email",
     detail:
-      "Set aside on 2026-11-21: James said to leave the to-dos about Therese's own words for now. Suggested on 2026-10-29 after reviewing the email new signups get from book.theresewhite.com (edited in Kit: the form From Meltdown to Resolution, top-bar Settings, Confirmation email in the pop-up's left-hand list, Edit Email Contents). None is made yet; each needs James's OK, and new wording needs Therese's. (1) Offer the free 30-minute call: the page's thank-you screen offers it, but the email, which people keep, does not. (2) The download is offered three times before any message (Click here link, copy-and-paste address, Download book button); drop the Click here link and keep the address, since the button cannot be deleted. (3) The guide has three names (guide, book, scripts); rename the button \"Download the guide\" to match the page. (4) Mention the one-page cheat sheet, which the signup form promises. After any edit, sign up once more and read the email on a phone: the final copy saved on 2026-10-28 has probably never been delivered to an inbox.",
-    status: "open",
+      "Replaced 2026-12-11: Kit was retired on 2026-12-02 and the book email now comes from Loops, as the first of 8 emails in the \"Book download + Underneath Every Complaint\" series. Bill is reviewing all 8 (see bill-email-series-review); fold these four suggestions into that review. Original note follows. Set aside on 2026-11-21: James said to leave the to-dos about Therese's own words for now. Suggested on 2026-10-29 after reviewing the email new signups get from book.theresewhite.com (edited in Kit: the form From Meltdown to Resolution, top-bar Settings, Confirmation email in the pop-up's left-hand list, Edit Email Contents). None is made yet; each needs James's OK, and new wording needs Therese's. (1) Offer the free 30-minute call: the page's thank-you screen offers it, but the email, which people keep, does not. (2) The download is offered three times before any message (Click here link, copy-and-paste address, Download book button); drop the Click here link and keep the address, since the button cannot be deleted. (3) The guide has three names (guide, book, scripts); rename the button \"Download the guide\" to match the page. (4) Mention the one-page cheat sheet, which the signup form promises. After any edit, sign up once more and read the email on a phone: the final copy saved on 2026-10-28 has probably never been delivered to an inbox.",
+    status: "done",
     owner: "James",
     priority: "normal",
     area: "Book page",
     added: "2026-10-29",
+  },
+  {
+    id: "bill-email-series-review",
+    title: "Bill reviews the 8 emails new book signups receive",
+    detail:
+      "On 2026-12-11 test copies of all 8 emails in the Loops series \"Book download + Underneath Every Complaint\" (the book email, then a 7-part series on days 0, 2, 5, 8, 12, 16 and 21) went to James and, after his OK, to Bill. Bill reviews them and reports back to James. The series is live for new signups meanwhile, and Loops won't let anyone edit an email while it is running: to change one, James pauses the series in Loops, Claude edits, sends a fresh test, and James restarts it. Every booking button still goes to Calendly, which waits on the Cal.com move. The four older suggestions in book-kit-email-edits belong in this review.",
+    status: "in-progress",
+    owner: "James",
+    priority: "high",
+    area: "Email",
+    added: "2026-12-11",
+  },
+  {
+    id: "short-book-calculator-addresses",
+    title: "Short addresses theresewhite.com/book and /calculator",
+    detail:
+      "Done 2026-12-11 (James chose option A from the options write-up for Bill, listed under Plans in the review copy's Review tab). Two Wix redirects forward theresewhite.com/book to https://book.theresewhite.com/ and theresewhite.com/calculator to https://calculator.theresewhite.com/, keeping any tracking tags on the link. Wix can't run our pages at those addresses, so this is a forward, not a page. To undo: delete the two redirects in Wix (SEO, URL Redirect Manager). At the move off Wix they become real pages, and the subdomains must keep working because the book email links to the PDF on book.theresewhite.com.",
+    status: "done",
+    owner: "Dev",
+    priority: "normal",
+    area: "Wix site",
+    added: "2026-12-11",
+  },
+  {
+    id: "field-notes-january-post",
+    title: "A new blog post before the January 5 Field Notes",
+    detail:
+      "The drafting job writes Issue 2 on Thursday, December 31, from the posts on Therese's Wix blog. Wix still has only the three October posts, all used in Issue 1, so without a new post Issue 2 is a short note (a dry run on 2026-12-11 drafted 113 words, \"when quiet isn't calm\"). If Therese publishes a post before December 31, the job picks it up automatically.",
+    status: "open",
+    owner: "Therese",
+    priority: "normal",
+    area: "Email",
+    added: "2026-12-11",
+  },
+  {
+    id: "cal-com-move",
+    title: "Move booking from Calendly to Cal.com",
+    detail:
+      "James plans this and has put everything Calendly-related on hold until it is worked on (2026-11-21). Waiting on it: the Contact page redesign (contact-page-redesign), the booking link in the guide's cheat sheet (book-pdf-calendly), and the booking buttons in the 8 Loops emails and on every page.",
+    status: "open",
+    owner: "James",
+    priority: "normal",
+    area: "Booking",
+    added: "2026-12-11",
   },
 ];

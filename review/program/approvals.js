@@ -35,6 +35,8 @@
   var items = (cfg.registry && cfg.registry.items) || [];
   var api = String(cfg.api || "").replace(/\/$/, "");
   var APPROVERS = ["Therese", "Bill"];
+  /** How long "Yes, OK to post" ignores taps after it appears (see confirmStep). */
+  var CONFIRM_DELAY_MS = 1000;
 
   var STYLES = [
     ".rvd-gap{background:#fff3a3;color:inherit!important;text-decoration:none!important;border-bottom:2px dotted #b38f00;padding:0 2px;border-radius:2px}",
@@ -188,8 +190,18 @@
     }
     function confirmStep(who) {
       actions.replaceChildren();
-      var yes = el("button", { type: "button", textContent: "Yes, OK to post (" + who + ")" });
+      // "Yes" appears where "Approve as …" just was, so a quick double tap
+      // used to land on it and approve by accident (found 2026-12-08). It
+      // starts disabled and only accepts a tap after CONFIRM_DELAY_MS, long
+      // enough to swallow the second tap of a double tap, short enough that
+      // a deliberate "Yes" never notices.
+      var yes = el("button", { type: "button", disabled: true, textContent: "Yes, OK to post (" + who + ")" });
       var no = el("button", { type: "button", className: "rva-secondary", textContent: "Cancel" });
+      setTimeout(function () {
+        if (!yes.isConnected) return;
+        yes.disabled = false;
+        yes.focus();
+      }, CONFIRM_DELAY_MS);
       yes.addEventListener("click", function () {
         yes.disabled = true; no.disabled = true;
         status.textContent = "Saving…";
@@ -206,7 +218,6 @@
       });
       no.addEventListener("click", showChoices);
       actions.append(el("span", { textContent: "Mark this OK to post, approved by " + who + "?" }), yes, no);
-      yes.focus();
     }
     showChoices();
   }
