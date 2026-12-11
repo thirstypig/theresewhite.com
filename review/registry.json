@@ -15,7 +15,7 @@
   "items": [
     { "kind": "questions", "title": "Questions for Therese", "href": "/questions/", "total": 18 },
     { "kind": "plan", "title": "Content calendar: LinkedIn and blog posts, with approvals", "href": "/_review/calendar.html", "note": "LinkedIn on Tuesdays and Thursdays, the blog twice a month." },
-    { "kind": "plan", "title": "Where the book and calculator pages live: options while the site is on Wix", "href": "/plans/book-and-calculator-addresses/", "note": "Could they move to theresewhite.com/book and /calculator? James decided to change nothing for now; your comments are welcome." },
+    { "kind": "plan", "title": "Where the book and calculator pages live: options while the site is on Wix", "href": "/plans/book-and-calculator-addresses/", "note": "James chose option A on Dec 11: theresewhite.com/book and /calculator now forward to the two pages. Your comments are welcome." },
     { "kind": "plan", "title": "Proposed header, menu, footer and booking buttons on every page", "href": "/", "note": "Marked with a yellow PROPOSAL tag and a dashed outline. Where a page first mentions a service, it links to that service's page, with a small yellow square after the link." },
 
     { "kind": "draft", "id": "services", "title": "Services", "href": "/services/", "status": "needs-review", "approvedBy": null, "approvedAt": null, "postedAt": null },
