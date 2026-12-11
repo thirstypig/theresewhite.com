@@ -74,6 +74,7 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 6. Later: redesign; paid referrals and referral-partner page.
 
 ## Decisions changed recently
+- The free book and the calculator stay on book.theresewhite.com and calculator.theresewhite.com until the move off Wix (James, 2026-12-11). Wix can't run our pages at theresewhite.com/book or /calculator; the options (a Wix redirect, a frame on a Wix page, a rebuild in Wix, or waiting) are written up for Bill on the review copy at /plans/book-and-calculator-addresses/.
 - First build switched from simplified rebuild to exact Wix copy (2026-10-18).
 - Calculator v2 replaced v1; email gate removed (2026-10-16).
 - Monthly newsletter is "Therese's Field Notes" on the first Tuesday; Triple Take Tuesdays name dropped; every issue needs James's OK (2026-11-19).
