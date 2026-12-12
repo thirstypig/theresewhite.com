@@ -41,7 +41,7 @@
   box-shadow:0 2px 4px rgba(0,0,0,.25),0 8px 20px rgba(0,0,0,.3)}
 #vr-tab:hover{background:#6d28d9}
 html.vr-two-tabs #vr-tab{top:calc(50% - 6px);transform:translateY(-100%)}
-/* While the Review panel is open, sit just left of it so it can still be clicked (desktop; on phones the panels are full width). */
+/* While the Review panel is open, sit just left of it so it can still be clicked (phones: see the end of these styles). */
 @media (min-width:641px){html.vr-rv-open #vr-tab{right:360px}}
 #vr-panel{position:fixed;top:0;right:0;bottom:0;z-index:2147483001;width:min(360px,100vw);display:flex;flex-direction:column;
   gap:10px;padding:14px;overflow:auto;background:var(--vr-bg);border-left:1px solid var(--vr-line);
@@ -88,7 +88,11 @@ html.vr-placing #vr-panel,html.vr-placing #vr-panel *,html.vr-placing #vr-hint,h
    fields so iOS Safari doesn't zoom the page when one is focused. */
 @media (max-width:640px){#vr-panel{width:100vw;border-left:0}
   #vr-tab{padding:16px 9px;font-size:15px;border-radius:10px 0 0 10px}
-  #vr-panel textarea,.vr-pop textarea{font-size:16px}}
+  #vr-panel textarea,.vr-pop textarea{font-size:16px}
+  /* With two tabs, the panel leaves a 48px strip on the left, and the other
+     tab moves into it. Until 2026-12-11 the panel covered the other tab. */
+  html.vr-two-tabs #vr-panel{width:calc(100% - 48px)}
+  html.vr-rv-open #vr-tab{right:calc(100% - 48px)}}
 [hidden]{display:none!important}`;
 
   const el = (tag, props = {}, kids = []) => {
@@ -391,7 +395,9 @@ html.vr-placing #vr-panel,html.vr-placing #vr-panel *,html.vr-placing #vr-hint,h
       addBtn.disabled = false;
     });
 
-    setOpen(store.get(OPEN_KEY) === "1", false);
+    // Reopens the panel if it was open on the last page, except on phones,
+    // where it would hide the page the reviewer just opened.
+    setOpen(store.get(OPEN_KEY) === "1" && !matchMedia("(max-width:640px)").matches, false);
     load();
   }
 

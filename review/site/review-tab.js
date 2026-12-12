@@ -47,9 +47,13 @@
     "#rv-panel .rv-log{margin:0;padding-top:8px;border-top:1px solid #d1d5db}",
     "#rv-panel .rv-log a{color:#1f3864;font-weight:600}",
     "@media (max-width:640px){#rv-panel{width:100vw;border-left:0}",
-    "  #rv-tab{padding:16px 9px;font-size:15px;border-radius:10px 0 0 10px}}",
+    "  #rv-tab{padding:16px 9px;font-size:15px;border-radius:10px 0 0 10px}",
+    // On phones the panel leaves a 48px strip on the left, and the Feedback tab
+    // moves into it (overlay.js does the same for this tab).
+    "  html.vr-two-tabs #rv-panel{width:calc(100% - 48px)}",
+    "  html.vr-fb-open #rv-tab{right:calc(100% - 48px)}}",
     "#rv-panel[hidden],#rv-tab[hidden]{display:none!important}",
-    // While the Feedback panel is open, sit just left of it so it can still be clicked (desktop only).
+    // While the Feedback panel is open, sit just left of it so it can still be clicked.
     "@media (min-width:641px){html.vr-fb-open #rv-tab{right:360px}}",
     // The review copy runs no analytics, so the cookie question is only noise for reviewers.
     "[role=dialog][aria-label=\"Cookie preferences\"]{display:none!important}",
@@ -145,7 +149,9 @@
     close.addEventListener("click", function () { setOpen(false); });
     document.addEventListener("vr-panel-open", function (e) { if (e.detail !== "review" && !panel.hidden) setOpen(false, false); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) setOpen(false); });
-    setOpen(store.get(OPEN_KEY) === "1", false);
+    // Reopens the panel if it was open on the last page, except on phones,
+    // where it would hide the page the reviewer just opened from this list.
+    setOpen(store.get(OPEN_KEY) === "1" && !matchMedia("(max-width:640px)").matches, false);
 
     // Live approval status for each page and post (saved with the comment service).
     function showSummary(approvals) {
