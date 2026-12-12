@@ -57,7 +57,7 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 - Contact redesign: needs wording approval, button names, field list, thank-you promises.
 
 ## Open bugs / known issues
-- Review copy: an open Review panel covers the Feedback tab on phones and stays open after a reload. (The double-tap accidental approval found on 2026-12-08 was fixed on 2026-12-11: "Yes, OK to post" ignores taps for its first second.)
+- Review copy, both found on 2026-12-08 and fixed on 2026-12-11: a double tap no longer approves by accident ("Yes, OK to post" ignores taps for its first second), and on phones an open Review or Feedback panel no longer covers the other tab or stays open over the next page.
 - The version 2 design sample (`/stylebible/home`) still uses the Wix homepage words of 2026-11-20. The calculator section has changed on Wix since: its heading is now "What's That Never-Ending / Unresolved Workplace Conflict / Actually Costing You?", a line "You'll probably be surprised." sits under the button, and a laptop photo was added on the right. The test site's own homepage at `/` matches all of this as of 2026-12-11; the sample does not.
 - The Wix copy can drift again whenever Therese edits Wix. Last full re-check: 2026-12-11 (only the homepage's calculator section had changed; captures in `docs/wix-capture/2026-12-11/`).
 - Placeholders copied verbatim from Wix ("[NUMBER] business days", "Add subtitle.").

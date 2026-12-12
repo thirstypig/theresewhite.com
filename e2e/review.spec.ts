@@ -164,6 +164,53 @@ test("with one panel open, the other tab can still be clicked to switch straight
   await expect(page.locator("#rv-panel")).toBeHidden();
 });
 
+for (const width of [390, 320]) {
+  test(`on a ${width}px phone, an open panel leaves the other tab in reach`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await unlocked(page);
+    await fakeWorker(page);
+    await page.goto("/");
+    // Until 2026-12-11 an open panel filled the phone's screen and covered the other tab.
+    for (const [open, other] of [["rv", "vr"], ["vr", "rv"]]) {
+      await page.locator(`#${open}-tab`).click();
+      await expect(page.locator(`#${open}-panel`)).toBeVisible();
+      const tab = (await page.locator(`#${other}-tab`).boundingBox())!;
+      const panel = (await page.locator(`#${open}-panel`).boundingBox())!;
+      expect(tab.x).toBeGreaterThanOrEqual(0);
+      expect(tab.x + tab.width).toBeLessThanOrEqual(panel.x + 1);
+      await page.locator(`#${other}-tab`).click({ timeout: 3000 });
+      await expect(page.locator(`#${other}-panel`)).toBeVisible();
+      await expect(page.locator(`#${open}-panel`)).toBeHidden();
+      await page.locator(`#${other}-panel`).getByRole("button", { name: /^Close/ }).click();
+    }
+  });
+}
+
+test("on a phone, a page opened from the Review list is not hidden behind the panel", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await unlocked(page);
+  await fakeWorker(page);
+  await page.goto("/");
+  await page.locator("#rv-tab").click();
+  await page.locator("#rv-panel").getByRole("link", { name: "Questions for Therese" }).first().click();
+  await page.waitForURL("**/questions/");
+  await expect(page.locator("#rv-tab")).toBeVisible();
+  await expect(page.locator("#rv-panel")).toBeHidden();
+  await page.locator("#vr-tab").click();
+  await page.reload();
+  await expect(page.locator("#vr-tab")).toBeVisible();
+  await expect(page.locator("#vr-panel")).toBeHidden();
+});
+
+test("on a computer, an open Review panel stays open on the next page", async ({ page }) => {
+  await unlocked(page);
+  await fakeWorker(page);
+  await page.goto("/");
+  await page.locator("#rv-tab").click();
+  await page.reload();
+  await expect(page.locator("#rv-panel")).toBeVisible();
+});
+
 test("the review copy hides the cookie question and warns that the contact form is live", async ({ page }) => {
   await unlocked(page);
   await fakeWorker(page);
