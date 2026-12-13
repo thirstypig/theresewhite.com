@@ -10,7 +10,7 @@
  * commits introduced, and refresh `updated`.
  */
 
-export const TODOS_UPDATED = "2026-12-11";
+export const TODOS_UPDATED = "2026-12-13";
 
 export type TodoStatus = "open" | "in-progress" | "done";
 export type TodoOwner = "Therese" | "James" | "Dev";
@@ -41,9 +41,9 @@ export const todos: Todo[] = [
   },
   {
     id: "wix-remove-triple-take",
-    title: "Remove Triple Take Tuesdays from the Wix site",
+    title: "Finish the Wix cleanup: delete the old pages, publish, then add the forwards",
     detail:
-      "James decided on 2026-10-28 to drop the name \"Triple Take Tuesdays\"; Therese's newsletter is now Therese's Field Notes. Already done through the Wix connection: the Triple Take Tuesdays pages, the newsletter pages, the empty /cost-of-concflict-calculator page, the old /frommeltdowntoresolution form and /challenges are hidden from Google, and every page that stays has its own Google title and description. James is doing the rest by hand from Wix-Page-Cleanup-Guide.pdf (in his Downloads; it replaces the earlier Remove-Triple-Take-Tuesdays-Guide.pdf): delete 12 pages; remove the Wix Pricing Plans app first, because /pricing-plans/plans-pricing sells Wix sample plans (\"Weekly Consulting\" at $70 a month, \"New Client Trial\" at $50) that a real visitor could buy; remove the Wix Online Programs app (sample programs such as \"Green Smoothies Diet\" at $80); and ask Therese whether the $0 \"From Meltdown to Resolution\" Wix Stores product is still used. No Wix API deletes Editor pages or removes apps, so this has to be done in the Editor or dashboard. Then tell Claude \"pages deleted\" so it adds redirects (old issues and newsletter pages to /blog, the calculator page to calculator.theresewhite.com, the free-guide pages to book.theresewhite.com, /challenges and the pricing page to the home page). The old issues stay as unpublished Wix blog drafts, which is effectively an archive. The same guide lists the Editor-only search fixes: home-page image descriptions, a social-share picture, and the home page's http:// calculator link.",
+      "State on 2026-12-13: the Wix sample plans (\"Weekly Consulting\", \"New Client Trial\" and \"Monthly Unlimited\") are hidden and archived, and Wix shows no orders were ever placed for them. James removed the Pricing Plans, Online Programs, Wix Stores and Wix Bookings apps in Wix. None of that is published yet, so the live site still lists /pricing-plans/plans-pricing, the $80 sample programs and /book-online. Left for James: (1) ask Therese whether anyone ever booked through the Wix site instead of Calendly, and whether any edits in the Wix editor are unfinished, because publishing puts those live too; (2) delete the 12 old pages listed in section 1 of Wix-Page-Cleanup-Guide.pdf (in his Downloads), plus Book Online if it is still listed; (3) publish, and tell Claude \"pages deleted\". Claude then adds the forwards in Wix: old newsletter pages and issues to /blog; /cost-of-concflict-calculator to calculator.theresewhite.com; /frommeltdowntoresolution, /general-8 and the store product to book.theresewhite.com; /challenges and the pricing page to the home page; /book-online and its two service pages to /contact. Nobody should open the old addresses between publishing and the forwards, because Wix keeps serving a \"not found\" it has already shown. The guide's advice to keep Book Online and to remove apps from the dashboard is out of date: apps with pages on the site are removed in the editor (Add Apps, Manage Apps). Nothing here needs a paid Wix upgrade. Background: James dropped the name Triple Take Tuesdays on 2026-10-28; the old issues stay in Wix as unpublished blog drafts. The same guide lists the search fixes that only the editor can make: home-page image descriptions, a social-share picture, and the home page's http:// calculator link.",
     status: "open",
     owner: "James",
     priority: "normal",
@@ -406,7 +406,7 @@ export const todos: Todo[] = [
     id: "bill-email-series-review",
     title: "Bill reviews the 8 emails new book signups receive",
     detail:
-      "On 2026-12-11 test copies of all 8 emails in the Loops series \"Book download + Underneath Every Complaint\" (the book email, then a 7-part series on days 0, 2, 5, 8, 12, 16 and 21) went to James and, after his OK, to Bill. Bill reviews them and reports back to James. The series is live for new signups meanwhile, and Loops won't let anyone edit an email while it is running: to change one, James pauses the series in Loops, Claude edits, sends a fresh test, and James restarts it. Every booking button still goes to Calendly, which waits on the Cal.com move. The four older suggestions in book-kit-email-edits belong in this review.",
+      "On 2026-12-11 test copies of all 8 emails in the Loops series \"Book download + Underneath Every Complaint\" (the book email, then a 7-part series on days 0, 2, 5, 8, 12, 16 and 21) went to James and, after his OK, to Bill. Bill reviews them and reports back to James. The series is live for new signups meanwhile, and Loops won't let anyone edit an email while it is running: to change one, James pauses the series in Loops, Claude edits, sends a fresh test, and James restarts it. Every booking button still goes to Calendly, which waits on the Cal.com move. The four older suggestions in book-kit-email-edits belong in this review. Changed since Bill's copies went out: on 2026-12-11 James replaced the Confidential Conflict Assessment paragraph in email 1/7, so Bill's copy of that email shows the old paragraph.",
     status: "in-progress",
     owner: "James",
     priority: "high",
@@ -417,7 +417,7 @@ export const todos: Todo[] = [
     id: "short-book-calculator-addresses",
     title: "Short addresses theresewhite.com/book and /calculator",
     detail:
-      "Done 2026-12-11 (James chose option A from the options write-up for Bill, listed under Plans in the review copy's Review tab). Two Wix redirects forward theresewhite.com/book to https://book.theresewhite.com/ and theresewhite.com/calculator to https://calculator.theresewhite.com/, keeping any tracking tags on the link. Wix can't run our pages at those addresses, so this is a forward, not a page. To undo: delete the two redirects in Wix (SEO, URL Redirect Manager). At the move off Wix they become real pages, and the subdomains must keep working because the book email links to the PDF on book.theresewhite.com.",
+      "Done 2026-12-11 (James chose option A from the options write-up for Bill, listed under Plans in the review copy's Review tab). Two Wix redirects forward theresewhite.com/book to https://book.theresewhite.com/ and theresewhite.com/calculator to https://calculator.theresewhite.com/, keeping any tracking tags on the link. Wix can't run our pages at those addresses, so this is a forward, not a page. To undo: delete the two redirects in Wix (SEO, URL Redirect Manager). At the move off Wix they become real pages, and the subdomains must keep working because the book email links to the PDF on book.theresewhite.com. Both plain addresses were confirmed forwarding on 2026-12-11, after Wix stopped serving a saved \"not found\".",
     status: "done",
     owner: "Dev",
     priority: "normal",
