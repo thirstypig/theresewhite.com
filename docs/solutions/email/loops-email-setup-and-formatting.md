@@ -95,6 +95,13 @@ in screenshots.
 - "Contact added" workflows start only for contacts created after the
   workflow starts, so importing existing contacts doesn't send them the
   welcome series.
+- **Changing an email in a running workflow.** Loops refuses the edit (409,
+  "Workflow must not be sending") until James pauses the workflow in Loops;
+  the API cannot pause it. Check that `GET /v1/workflows/{id}` says
+  `PausedAndQueueing` before editing, because a click on Pause may not save.
+  New signups wait in line during the pause and are not lost. After the edit,
+  send a test (`POST /v1/email-messages/{id}/preview`, body field `emails`),
+  then James resumes and the status goes back to `Sending`.
 - A campaign's delivery stats answer "Campaign has not been sent yet" until it
   really is; a click on Send that wasn't confirmed leaves it a draft.
 - Purchased or non-consented lists break Loops' terms. Past contacts are

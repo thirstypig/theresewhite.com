@@ -1,6 +1,6 @@
 # STATUS — theresewhite.com
 
-**Last updated:** 2026-12-11
+**Last updated:** 2026-12-13
 
 ## One-line description
 Static Next.js rebuild of the Wix marketing site for L. Therese White, employment mediator and workplace conflict coach, plus a calculator subdomain and a free-guide signup subdomain.
@@ -53,7 +53,9 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 - Posting calendar on hold (James, 2026-12-07): as of 2026-12-07 none of the 18 questions were answered and none of the drafts approved, so the LinkedIn posts planned from Dec 8 won't go out on those dates. The dates move once approvals start; no reminder was sent.
 - **Loops is live for book signups (2026-12-02).** book.theresewhite.com sends signups to Loops (team "L. Therese White", sending from therese@theresewhite.com; DNS verified, Therese's Google mail untouched). The repository variables NEXT_PUBLIC_LOOPS_FORM_ID and NEXT_PUBLIC_LOOPS_LIST_ID connect it. Emails send from therese@theresewhite.com (the sending domain moved from mail.theresewhite.com to the root on 2026-12-02, James's choice). Each signup joins the Field Notes list with its source tags and starts the running "Book download + Underneath Every Complaint" workflow: the book email at once, then the 7-email series on days 0, 2, 5, 8, 12, 16 and 21. A live test signup received the book email (confirmed by James). The 6 Kit contacts are on the Field Notes list. Field Notes #1 was sent from Loops on 2026-12-02 to the 6-contact list: 6 delivered, 0 bounces, 0 spam reports. The Kit account is being closed (James, 2026-12-02) and the Kit code is removed, so the book page always uses Loops and now says "A copy is on its way to your inbox too." There is no Kit fallback any more. All emails have a text header (name, title, series or issue label).
 - Field Notes monthly draft job on James's Mac (`scripts/field-notes/draft.sh`, every Thursday; acts only before a first Tuesday) rewritten for Loops on 2026-12-02. Claude writes the issue with only the blog feed as a tool; `scripts/field-notes/loops.mjs` checks it, saves it as an unsent Loops draft for the Field Notes list, and sends James a test. Nothing in it can send or schedule. Both Keychain items are saved (the Claude token, item `field-notes-claude-token`, and a Loops API key, item `loops-api-key`), and full dry runs for January 5 succeeded on 2026-12-02 and again on 2026-12-11 without saving anything. Wix still has only the three October posts, all used in Issue 1, so unless Therese publishes a post before then, Issue 2 will be a short note with no new posts. To replace the Claude token later: `claude setup-token`, copy the token, then `scripts/field-notes/save-token.sh`. Tokens from `claude setup-token` last a year and have no documented way to revoke them. First real run: Thursday, December 31, for the January 5 issue.
-- Confirming the `/collaborate` form submission reached Therese.
+- Confirming the `/collaborate` form submission reached Therese (James is asking).
+- Wix cleanup (2026-12-13): the three Wix sample pricing plans are hidden and archived (no orders were ever placed), and James removed the Pricing Plans, Online Programs, Stores and Bookings apps. Not published yet, so the live Wix site still shows those pages. Next: James deletes the 12 old pages and publishes; then Claude adds the forwards listed in the `wix-remove-triple-take` to-do.
+- Bill is reviewing the 8 book-signup emails. Email 1/7 got a new assessment paragraph on 2026-12-11, after Bill's copies went out; the series is running with it.
 - Contact redesign: needs wording approval, button names, field list, thank-you promises.
 
 ## Open bugs / known issues

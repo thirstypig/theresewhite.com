@@ -87,6 +87,20 @@ DEPLOY.md, "Loops, step by step". Traps and working email settings:
   without James's explicit OK; send him a test (`/preview`) first.
 - Only people who signed up go on a list. Past contacts are invited
   personally, never imported.
+- To change an email in the running book-signup series, James pauses it in
+  Loops, Claude edits and sends him a test, and James resumes it.
 - The monthly Field Notes job (`scripts/field-notes/`) can only save drafts
   and send James a test. To replace its Claude token, James copies a fresh
   `claude setup-token` token and Claude runs `scripts/field-notes/save-token.sh`.
+
+## Live Wix site (until cutover)
+
+www.theresewhite.com is still on Wix, under Therese's name, and Claude can
+change it through the Wix connection.
+
+- Get James's OK before each change there, and never publish the site:
+  publishing also puts Therese's unfinished edits live.
+- Pages, and apps that have pages, can only be deleted by a person in the Wix
+  editor.
+- Create a forward before opening its old address. Wix keeps serving a "not
+  found" it has already shown (more than nine minutes on 2026-12-11).
