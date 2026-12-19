@@ -15,9 +15,10 @@
 // "N questions left", until every question that a "to confirm" highlight on
 // that page (or LinkedIn post) points at has an answer.
 //
-// Also draws the answer form on the questions page: a box under each
-// question, kept as a draft in this browser until "Send answers" saves each
-// one as a comment "[Q3] ..." in the answers thread. No Worker change.
+// Also draws the answer form on the questions page: choices to tick (drawn by
+// the page) and a box for her own words under each question, kept as a draft
+// in this browser until "Send answers" saves each one as a comment "[Q3] ..."
+// in the answers thread. No Worker change.
 //
 // Also sets the review copy's shared look for "to confirm" highlights
 // (yellow, linking to /questions/) wherever they appear, including blog posts.
@@ -65,6 +66,14 @@
       "[data-review-banner] .rva-actions{flex:1 1 100%;gap:8px}" +
       "[data-review-banner] .rva-actions>span{flex:1 1 100%}" +
       "[data-review-banner] .rva-actions button{flex:1 1 0;min-height:44px}}",
+    ".rvq-choices{margin:14px 0 0;padding:0;border:0;max-width:40rem}",
+    ".rvq-choices legend{padding:0;margin:0 0 6px;font:700 15px/1.4 Arial,Helvetica,sans-serif;color:#1f2933}",
+    // 44px rows: the usual minimum for a thumb.
+    ".rvq-choice{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:44px;margin:0 0 6px;padding:8px 12px;box-sizing:border-box;border:1px solid #d1d5db;border-radius:6px;background:#fff;font:16px/1.4 Arial,Helvetica,sans-serif;color:#1f2933;cursor:pointer}",
+    ".rvq-choice:has(input:checked){border-color:#0d63d1;background:#eef5ff}",
+    ".rvq-choice input{width:20px;height:20px;margin:0;flex:none;accent-color:#0d63d1}",
+    ".rvq-choice span:first-of-type{flex:1 1 14rem}",
+    ".rvq-suggested{flex:none;font:700 12px/1 Arial,Helvetica,sans-serif;letter-spacing:.03em;text-transform:uppercase;color:#14532d;background:#dcfce7;border:1px solid #86efac;border-radius:999px;padding:4px 8px}",
     ".rvq-form{margin:12px 0 0;max-width:40rem}",
     ".rvq-form label{display:block;margin:0 0 6px;font:700 15px/1.4 Arial,Helvetica,sans-serif;color:#1f2933}",
     ".rvq-form textarea{box-sizing:border-box;width:100%;min-height:84px;padding:10px 12px;border:1px solid #9ca3af;border-radius:6px;font:16px/1.5 Arial,Helvetica,sans-serif;color:#1f2933;background:#fff}",
@@ -240,41 +249,95 @@
   }
 
   /**
-   * The answer form on the questions page: a box under each question, saved
-   * as a draft in this browser as you type, and one "Send answers" button
-   * that saves every filled-in box as a comment "[Q3] ..." in the answers
-   * thread. A question already answered shows its latest answer; typing a
-   * new one replaces it (the newest answer counts).
+   * The answer form on the questions page (multiple choice since 2026-12-19).
+   * Each question has choices drawn by src/review/pages.tsx (pick one, or tick
+   * all that apply), the last one "Something else", plus a box for her own
+   * words added here. Ticking a choice is enough; the box is optional unless
+   * she picks "Something else". Picks and words are kept as a draft in this
+   * browser until "Send answers" saves each answered question as one comment
+   * in the answers thread: "[Q3] Say "a six-figure check" instead", with
+   * "\nNote: ..." added when she typed something. A question already answered
+   * shows its latest answer; sending again replaces it (the newest counts).
    */
   function mountAnswerForm(root) {
     var sections = [].slice.call(root.querySelectorAll("section.rvd-q[id^='q']"));
     if (!sections.length) return;
     var KEY = "tw-review-answer-draft:";
     var store = {
-      get: function (k) { try { return localStorage.getItem(KEY + k) || ""; } catch { return ""; } },
-      set: function (k, v) { try { if (v) localStorage.setItem(KEY + k, v); else localStorage.removeItem(KEY + k); } catch { /* private mode */ } },
+      // Drafts are { picks: [labels], text }. Before 2026-12-19 a draft was the
+      // box's plain text, so a value that isn't that shape becomes the text.
+      get: function (k) {
+        var raw = "";
+        try { raw = localStorage.getItem(KEY + k) || ""; } catch { return { picks: [], text: "" }; }
+        try {
+          var d = JSON.parse(raw);
+          if (d && Array.isArray(d.picks)) return { picks: d.picks.map(String), text: String(d.text || "") };
+        } catch { /* older plain-text draft */ }
+        return { picks: [], text: raw };
+      },
+      set: function (k, d) {
+        try {
+          if (d.picks.length || d.text.trim()) localStorage.setItem(KEY + k, JSON.stringify(d));
+          else localStorage.removeItem(KEY + k);
+        } catch { /* private mode */ }
+      },
     };
     var boxes = [];
     sections.forEach(function (sec) {
       var n = Number(sec.id.slice(1));
       if (!n) return;
+      var inputs = [].slice.call(sec.querySelectorAll(".rvq-choices input"));
       var id = "rvq-answer-" + n;
-      var area = el("textarea", { id: id, value: store.get(n) });
+      var saved = store.get(n);
+      var area = el("textarea", { id: id, value: saved.text, placeholder: sec.getAttribute("data-hint") || "" });
+      inputs.forEach(function (i) { i.checked = saved.picks.indexOf(i.value) !== -1; });
       var state = el("p", { className: "rvq-state", textContent: "" });
       var shown = el("div", {});
-      area.addEventListener("input", function () {
-        store.set(n, area.value.trim() ? area.value : "");
-        state.textContent = area.value.trim() ? "Draft kept in this browser. Not sent yet." : "";
+      var b = { n: n, inputs: inputs, area: area, state: state, shown: shown };
+      function changed() {
+        store.set(n, { picks: picked(b).map(function (i) { return i.value; }), text: area.value });
+        describe(b);
         refresh();
+      }
+      inputs.forEach(function (i) {
+        i.addEventListener("change", function () {
+          // "Don't name any" clears the other ticks, and any other tick clears it.
+          if (i.checked && i.type === "checkbox") {
+            inputs.forEach(function (o) {
+              if (o !== i && (i.hasAttribute("data-alone") || o.hasAttribute("data-alone"))) o.checked = false;
+            });
+          }
+          changed();
+        });
       });
-      if (area.value.trim()) state.textContent = "Draft kept in this browser. Not sent yet.";
+      area.addEventListener("input", changed);
       var form = el("div", { className: "rvq-form" }, [
-        el("label", { htmlFor: id, textContent: "Your answer to Q" + n }),
+        el("label", { htmlFor: id, textContent: "Your own words for Q" + n + " (optional)" }),
         area, state, shown,
       ]);
       sec.append(form);
-      boxes.push({ n: n, area: area, state: state, shown: shown });
+      boxes.push(b);
+      describe(b);
     });
+
+    function picked(b) { return b.inputs.filter(function (i) { return i.checked; }); }
+    function needsWords(b) {
+      return picked(b).some(function (i) { return i.hasAttribute("data-else"); }) && !b.area.value.trim();
+    }
+    /** The answer as it will be saved, or "" if there's nothing to send yet. */
+    function answerText(b) {
+      if (needsWords(b)) return "";
+      var picks = picked(b).filter(function (i) { return !i.hasAttribute("data-else"); }).map(function (i) { return i.value; });
+      var words = b.area.value.trim();
+      if (!picks.length) return words;
+      return picks.join("; ") + (words ? "\nNote: " + words : "");
+    }
+    function describe(b) {
+      var started = picked(b).length || b.area.value.trim();
+      b.state.textContent = needsWords(b)
+        ? "You picked \u201cSomething else\u201d: type your answer in the box to send this one."
+        : started ? "Draft kept in this browser. Not sent yet." : "";
+    }
 
     var send = el("button", { type: "button", textContent: "Send answers" });
     var note = el("span", { textContent: "" });
@@ -284,7 +347,7 @@
     var last = root.querySelectorAll(".rvd-wrap");
     last[last.length - 1].append(bar);
 
-    function drafts() { return boxes.filter(function (b) { return b.area.value.trim(); }); }
+    function drafts() { return boxes.filter(function (b) { return answerText(b); }); }
     function refresh() {
       var d = drafts().length;
       send.disabled = d === 0;
@@ -310,16 +373,17 @@
           return fetch(api + "/comments", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ thread: model.answersThread(cfg.site), text: "[Q" + b.n + "] " + b.area.value.trim() }),
+            body: JSON.stringify({ thread: model.answersThread(cfg.site), text: "[Q" + b.n + "] " + answerText(b) }),
           }).then(function (r) {
             if (!r.ok) throw r.status;
             b.area.value = "";
-            store.set(b.n, "");
+            b.inputs.forEach(function (i) { i.checked = false; });
+            store.set(b.n, { picks: [], text: "" });
             b.state.textContent = "Sent.";
           }).catch(function () { failed++; b.state.textContent = "Couldn't send this one. It's still kept here; try again."; });
         });
       }, Promise.resolve()).then(function () {
-        note.textContent = failed ? failed + " didn't send. They're still in their boxes." : "Sent. Thank you.";
+        note.textContent = failed ? failed + " didn't send. They're still filled in." : "Sent. Thank you.";
         document.dispatchEvent(new CustomEvent("tw-answers-changed"));
         return loadAnswers().then(showAnswers).catch(function () {});
       }).then(refresh);
@@ -327,7 +391,7 @@
 
     refresh();
     loadAnswers().then(showAnswers).catch(function () {
-      note.textContent = "Couldn't load earlier answers. You can still type and send.";
+      note.textContent = "Couldn't load earlier answers. You can still pick, type and send.";
     });
   }
 

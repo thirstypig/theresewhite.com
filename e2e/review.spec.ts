@@ -404,26 +404,63 @@ test("Approve waits until every question on the page is answered", async ({ page
   await expect(banner.locator("a[href^='/questions/#q']").first()).toBeVisible();
 });
 
-test("the questions page has an answer box under each question, and Send answers saves them", async ({ page }) => {
+test("the questions page has choices and a box under each question, and Send answers saves them", async ({ page }) => {
   await unlocked(page);
   const worker = await fakeWorker(page);
   await page.goto("/questions/");
+  await expect(page.locator("section.rvd-q fieldset.rvq-choices")).toHaveCount(QUESTIONS_TOTAL);
   await expect(page.locator("section.rvd-q textarea")).toHaveCount(QUESTIONS_TOTAL);
+  // Suggestions are labeled, never ticked for her.
+  await expect(page.locator("#q7 .rvq-suggested")).toHaveCount(1);
+  await expect(page.locator(".rvq-choices input:checked")).toHaveCount(0);
   const send = page.locator(".rvq-send button");
   await expect(send).toBeDisabled();
-  await page.getByLabel("Your answer to Q7").fill("Yes, those five are all.");
+  // A tick is enough on its own.
+  await page.locator("#q7").getByLabel("Yes, those five are the full list").check();
   await expect(page.locator("#q7 .rvq-state")).toHaveText("Draft kept in this browser. Not sent yet.");
+  await page.getByLabel("Your own words for Q7 (optional)").fill("Executive coaching is part of coaching.");
   // The draft survives a reload until it's sent.
   await page.reload();
-  await expect(page.getByLabel("Your answer to Q7")).toHaveValue("Yes, those five are all.");
+  await expect(page.locator("#q7").getByLabel("Yes, those five are the full list")).toBeChecked();
+  await expect(page.getByLabel("Your own words for Q7 (optional)")).toHaveValue("Executive coaching is part of coaching.");
   await expect(send).toHaveText("Send 1 answer");
   await send.click();
   await expect(page.locator(".rvq-send [role=status]")).toHaveText("Sent. Thank you.");
-  expect(worker.posted).toEqual([{ thread: "white:en:questions-answers", text: "[Q7] Yes, those five are all." }]);
-  await expect(page.locator("#q7 .rvq-answered")).toContainText("Yes, those five are all.");
-  await expect(page.getByLabel("Your answer to Q7")).toHaveValue("");
+  expect(worker.posted).toEqual([{
+    thread: "white:en:questions-answers",
+    text: "[Q7] Yes, those five are the full list\nNote: Executive coaching is part of coaching.",
+  }]);
+  await expect(page.locator("#q7 .rvq-answered")).toContainText("Yes, those five are the full list");
+  await expect(page.locator("#q7 input:checked")).toHaveCount(0);
+  await expect(page.getByLabel("Your own words for Q7 (optional)")).toHaveValue("");
   await page.locator("#rv-tab").click();
   await expect(page.locator("#rv-panel")).toContainText(`1 of ${QUESTIONS_TOTAL} answered`);
+});
+
+test("\"Something else\" needs words in the box, and tick-all lists send every tick", async ({ page }) => {
+  await unlocked(page);
+  const worker = await fakeWorker(page);
+  await page.goto("/questions/");
+  const send = page.locator(".rvq-send button");
+  await page.locator("#q3").getByLabel("Something else (type it in the box)").check();
+  await expect(page.locator("#q3 .rvq-state")).toContainText("type your answer in the box");
+  await expect(send).toBeDisabled();
+  await page.getByLabel("Your own words for Q3 (optional)").fill("Say \"a large severance.\"");
+  await expect(send).toHaveText("Send 1 answer");
+  // Q13: "Don't name any industries" clears the others, and the reverse.
+  const q13 = page.locator("#q13");
+  await q13.getByLabel("Health care").check();
+  await q13.getByLabel("Don't name any industries").check();
+  await expect(q13.getByLabel("Health care")).not.toBeChecked();
+  await q13.getByLabel("Government").check();
+  await q13.getByLabel("Technology").check();
+  await expect(q13.getByLabel("Don't name any industries")).not.toBeChecked();
+  await send.click();
+  await expect(page.locator(".rvq-send [role=status]")).toHaveText("Sent. Thank you.");
+  expect(worker.posted.map((p) => p.text)).toEqual([
+    "[Q3] Say \"a large severance.\"",
+    "[Q13] Government; Technology",
+  ]);
 });
 
 test("older answers left with the Feedback tab on the questions page still count", async ({ page }) => {
