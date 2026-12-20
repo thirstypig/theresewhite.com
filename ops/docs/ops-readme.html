@@ -1,6 +1,6 @@
 <div class="wrap wrap--prose">
   <div class="stamp">
-    <b>Snapshot</b> of <code>ops/README.md</code> at commit <code>acff6db</code> (docs/ops-panel-live), taken Dec 20, 2026, 2:34 PM Pacific.
+    <b>Snapshot</b> of <code>ops/README.md</code> at commit <code>6cafa34</code> (docs/crm-live), taken Dec 20, 2026, 3:58 PM Pacific.
     The live file is in the repo; if this looks out of date, it is. Re-run <code>npm run docs:sync</code> in <code>ops/</code>, then commit.
   </div>
   <div class="prose"><h1>Ops panel for Therese White&#39;s business</h1>
@@ -30,8 +30,8 @@ variables on the ops service. The panel shows them after you sign in.</p>
 <tr>
 <td>Twenty CRM</td>
 <td>One list of every lead and client</td>
-<td>Railway (template)</td>
-<td>Phase 3, not started</td>
+<td>Railway, services <code>server</code>, <code>worker</code>, <code>postgres</code>, <code>redis</code> and a bucket, from the <code>twenty-crm-production</code> template pinned to commit <code>190a466</code> (v2.74.0)</td>
+<td>Live at crm.theresewhite.com since 2026-12-20. Email, custom fields and the API key still to do</td>
 </tr>
 <tr>
 <td>n8n</td>
@@ -133,6 +133,26 @@ password&quot; and &quot;not found&quot; pages, says <code>Cache-Control: no-sto
 opened.</li>
 <li><strong>Docs are served only from a list built at startup</strong>, so a web address can
 never reach the server&#39;s disk.</li>
+</ul>
+<h2>Twenty CRM settings worth knowing</h2>
+<ul>
+<li><strong>Template:</strong> <code>twenty-crm-production</code>, not the official &quot;Twenty - the #1
+Open-Source CRM&quot; template, whose image leaves the database half-built (see
+Pasadena Works&#39; <code>docs/solutions/database-issues/twenty-crm-railway-migration-never-completes.md</code>).</li>
+<li><strong>Pinned:</strong> all four services build from commit <code>190a466</code> of the template&#39;s
+repo (<code>two-workspaces/twenty</code>). To upgrade, read the template&#39;s notes, back
+up the <code>postgres</code> volume (upgrades rewrite the database and can&#39;t be undone),
+then repin to the new commit, database and queue first.</li>
+<li><strong><code>SERVER_URL=https://crm.theresewhite.com</code></strong> on <code>server</code> and <code>worker</code>, and
+<strong><code>TRUST_PROXY=1</code></strong> on <code>server</code>. Without the second, Twenty gives out
+<code>http://</code> links behind Railway&#39;s proxy, which breaks its sign-in links for
+tools such as Claude.</li>
+<li><strong>Single workspace:</strong> after the first workspace exists, nobody can sign up;
+people join only by invitation.</li>
+<li><strong>Email:</strong> entered in the CRM itself (Settings → Admin Panel → Configuration
+Variables → Email), so the app password never touches Railway or this repo.
+Gmail settings: host <code>smtp.gmail.com</code>, port <code>465</code>, driver <code>smtp</code>, and a
+Google app password created while signed in as the sending account.</li>
 </ul>
 <h2>Run it on your own computer</h2>
 <pre><code>cd ops
