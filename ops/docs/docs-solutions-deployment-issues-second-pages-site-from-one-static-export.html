@@ -1,0 +1,186 @@
+<div class="wrap wrap--prose">
+  <div class="stamp">
+    <b>Snapshot</b> of <code>docs/solutions/deployment-issues/second-pages-site-from-one-static-export.md</code> at commit <code>c8d5e63</code> (feat/ops-panel), taken Dec 20, 2026, 10:41 AM Pacific.
+    The live file is in the repo; if this looks out of date, it is. Re-run <code>npm run docs:sync</code> in <code>ops/</code>, then commit.
+  </div>
+  <div class="prose"><hr>
+<p>title: &#39;Publishing one page of a Next.js static export as its own subdomain on GitHub Pages: four ways it looks done and is not&#39;
+date: 2026-10-16
+category: deployment-issues
+problem_type: deployment_misconfiguration
+component: github-pages / next-static-export / custom-subdomain / dns
+severity: medium
+symptoms:</p>
+<ul>
+<li>&#39;page loads as unstyled text at the new subdomain, with every /_next/ file returning 404&#39;</li>
+<li>&#39;logo or tab icon shows in every local preview and is missing only on the published subdomain&#39;</li>
+<li>&#39;https:// shows &quot;Your connection is not private&quot; (ERR_CERT_COMMON_NAME_INVALID) long after DNS is correct&#39;</li>
+<li>&#39;gh api .../pages/health reports is_https_eligible: true and caa_error: null, but https_certificate stays null&#39;</li>
+<li>&#39;&quot;Could not resolve host&quot; on one machine while public DNS servers already answer correctly&#39;
+stack:</li>
+<li>Next.js 16 (App Router), output: &quot;export&quot;</li>
+<li>GitHub Pages, publishing from a branch (build_type legacy)</li>
+<li>GitHub Actions pushing to a second repository with a deploy key</li>
+<li>DNS hosted by Wix
+time_to_diagnose: &#39;about an hour in total; the certificate stall was most of it&#39;
+recurrence_risk: &#39;medium — each failure is silent, and three of the four only show on the real domain&#39;
+tags:</li>
+<li>github-pages</li>
+<li>custom-subdomain</li>
+<li>nojekyll</li>
+<li>https-certificate</li>
+<li>negative-dns-caching</li>
+<li>cross-repo-deploy</li>
+<li>repository-variables
+updated: 2026-10-22
+related:</li>
+<li>&#39;./nextjs-static-export-github-pages-source-and-subpath.md&#39;</li>
+<li>&#39;../../../DEPLOY.md&#39;</li>
+</ul>
+<hr>
+<h1>Publishing one page as its own subdomain</h1>
+<h2>What we did</h2>
+<p>theresewhite.com is still on Wix, so the conflict calculator needed its own
+address, <strong>calculator.theresewhite.com</strong>, without moving the main site. Each
+deploy of this repository now builds the site a second time with
+<code>NEXT_PUBLIC_SITE_URL=https://calculator.theresewhite.com</code>, keeps only the
+calculator page (<code>src/app/(landing)/calculator/page.tsx</code>), and force-pushes it
+to the <code>gh-pages</code> branch of a second repository,
+<code>thirstypig/theresewhite-calculator</code>, which GitHub Pages serves. The steps are
+in <code>DEPLOY.md</code>, &quot;The calculator&#39;s own address&quot;. This note is about the four
+ways the setup looked finished while it was not.</p>
+<h2>1. Without <code>.nojekyll</code>, the page loads with no styles and no scripts</h2>
+<p><strong>What happens.</strong> A repository that publishes from a branch runs Jekyll over
+it, and Jekyll silently drops every folder whose name starts with an
+underscore. <code>_next</code> holds all of the page&#39;s CSS and JavaScript. The HTML still
+returns 200, so nothing reports an error.</p>
+<p><strong>Fix.</strong> <code>scripts/build-calculator-site.mjs</code> always writes an empty
+<code>.nojekyll</code>, and <code>scripts/build-calculator-site.test.ts</code> fails if it stops.</p>
+<p><strong>Related, opposite direction.</strong> The <em>main</em> site publishes through GitHub
+Actions, where Jekyll never runs. There, <code>actions/upload-pages-artifact</code> v4
+and later leave out dot-files, so <code>out/.nojekyll</code> no longer ships, and that
+is harmless. The same file is essential in one setup and irrelevant in the
+other.</p>
+<h2>2. A fixed list of files to copy loses the logo on the live site only</h2>
+<p><strong>What happens.</strong> The first version of the assembly script copied
+<code>index.html</code>, <code>_next</code>, <code>og.png</code> and <code>favicon.ico</code> by name. Adding the logo
+(<code>public/brand/therese-white-logo.webp</code>) put a file on the page that the list
+did not include. Every local preview served all of <code>out/</code>, so the logo
+appeared everywhere except on the published subdomain.</p>
+<p><strong>Fix.</strong> The script reads the page and copies every root-relative file it
+refers to (<code>localReferences()</code>). If the page links to something that is not a
+file in <code>out/</code>, such as <code>/about</code>, the deploy fails, because the subdomain has
+no other pages. Both cases are tested.</p>
+<h2>3. The https certificate stalled, and nothing reported why</h2>
+<p><strong>What happens.</strong> DNS was correct within minutes, and GitHub&#39;s own check
+(<code>gh api repos/&lt;owner&gt;/&lt;repo&gt;/pages/health</code>) reported the domain valid,
+eligible for https, with no CAA error. GitHub still had not requested a
+certificate 40 minutes later. Until it does, GitHub presents its general
+<code>*.github.io</code> certificate, and every browser shows a privacy warning.</p>
+<p><strong>Fix.</strong> Remove the custom domain and add it back:</p>
+<pre><code class="language-bash">gh api -X PUT repos/&lt;owner&gt;/&lt;repo&gt;/pages -F cname=null
+# wait about 30 seconds
+gh api -X PUT repos/&lt;owner&gt;/&lt;repo&gt;/pages -f cname=calculator.theresewhite.com
+</code></pre>
+<p>A certificate was issued within a minute. Re-saving the <em>same</em> domain, which
+I tried several times first, did nothing. On a branch-published repository,
+each of these calls commits to the branch (&quot;Delete CNAME&quot;, &quot;Create CNAME&quot;);
+the next deploy replaces both. Only after the certificate exists will
+<code>-F https_enforced=true</code> succeed.</p>
+<h2>4. Checking DNS too early makes one machine believe the address does not exist</h2>
+<p><strong>What happens.</strong> I queried the new name before the record was added. The
+&quot;no such name&quot; answer was cached on the Mac, and also on the home router
+(<code>192.168.4.1</code>), for up to the zone&#39;s negative-caching time (one hour, from
+Wix&#39;s SOA record). Public resolvers (<code>8.8.8.8</code>, <code>1.1.1.1</code>) already had the
+right answer. Flushing the Mac&#39;s cache while the router&#39;s stale copy was still
+alive simply re-cached the wrong answer.</p>
+<p><strong>Fix.</strong> Check with a public resolver (<code>dig +short &lt;name&gt; @8.8.8.8</code>) rather
+than the machine&#39;s own. If the local answer is stale, wait for the router&#39;s
+copy to expire. <code>dig &lt;name&gt; @&lt;router&gt;</code> shows the seconds remaining in the
+AUTHORITY line. Flush the Mac after that
+(<code>sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder</code>), and stop
+querying until it is done.</p>
+<p><strong>A related false alarm.</strong> After the certificate was issued, James still saw
+&quot;Not secure&quot; in a tab opened before the certificate existed. A fresh tab
+showed the page as secure. Tell a stale tab apart from a real problem by
+checking the certificate directly
+(<code>openssl s_client -connect &lt;host&gt;:443 -servername &lt;host&gt;</code>) on every address
+the name resolves to, before changing anything.</p>
+<h2>Added 2026-10-22: the third site, book.theresewhite.com</h2>
+<p>The same script now publishes the free-guide page, from a third repository
+(<code>thirstypig/theresewhite-book</code>). The script&#39;s <code>SITES</code> table holds what
+differs per site. Three new lessons, and one thing that went better:</p>
+<ul>
+<li><strong>A file the page only links to after a click is invisible to the
+reference scan.</strong> The PDF&#39;s download button appears only after signup, so
+the built HTML never names it, and the scan in failure 2 would have left it
+out: a 404 on the one file the page exists to deliver. Such files are
+listed explicitly per site (<code>extras</code>), and a test fails if the PDF goes
+missing.</li>
+<li><strong>The link-preview image differs per site, but the tag does not.</strong> Every
+page names <code>/og.png</code>. Rather than change that tag (and the checks built on
+it), the script publishes each site&#39;s own image <em>as</em> <code>og.png</code>; for the book
+that is the cover (<code>public/book/og.png</code>).</li>
+<li><strong>A repository variable changed after a deploy was queued is not seen by
+that deploy.</strong> <code>REVIEW_PASSPHRASE_HASH</code> was set about 15 seconds after a
+merge queued a deploy. That deploy ran as if the variable were empty and
+published both pages without their password screen; its log said so
+(<code>REVIEW_PASSPHRASE_HASH is not set</code>). A deploy started afterwards picked
+it up. [Likely: variables are read when a run is queued, not when its jobs
+start. That fits the timestamps, but GitHub&#39;s docs weren&#39;t checked.] After
+changing a variable, start a new deploy (<code>gh workflow run deploy.yml</code>) and
+check its log, rather than trusting one that was already waiting.</li>
+<li><strong>Better this time: Pages and the certificate needed no help.</strong> Pages
+switched itself on when the first push created the <code>gh-pages</code> branch (so
+<code>POST .../pages</code> answers 409 &quot;already enabled&quot;; set the domain with
+<code>PUT</code>), and https worked within a minute of setting the custom domain.
+Failure 3 can still happen, so its fix stays.</li>
+</ul>
+<p>Not solved: <code>npm run build</code> sometimes fails to download a Google font
+(<code>Can&#39;t resolve &#39;@vercel/turbopack-next/internal/font/google/font&#39;</code>); it did
+in 2 of 5 deploys on 2026-10-22. Re-running the failed job
+(<code>gh run rerun &lt;id&gt; --failed</code>) worked both times. The cause and a lasting fix
+(a retry, or fonts stored in the repository) are open in <code>todos.ts</code>.</p>
+<h2>Added 2026-10-26: &quot;the deploy succeeded&quot; does not mean the subdomain is live</h2>
+<p>Two lessons from turning the review password off and launching both pages.</p>
+<ul>
+<li><strong>Each subdomain goes live about a minute after the deploy reports
+success.</strong> The deploy pushes each page to its own repository
+(<code>thirstypig/theresewhite-book</code>, <code>thirstypig/theresewhite-calculator</code>),
+and that repository&#39;s GitHub Pages build then has to finish. Checked
+immediately after a green deploy, both subdomains still served the old
+page (<code>last-modified</code> from the previous deploy). This happened twice in one
+day and looked like a failed publish both times. It wasn&#39;t one. The
+calculator&#39;s build finished 2 seconds after the check that looked wrong.
+Before concluding a page didn&#39;t update, run
+<code>gh api repos/thirstypig/theresewhite-&lt;site&gt;/pages/builds/latest</code> and wait
+for <code>built</code>. Even then, a browser that loaded the page recently may show
+the old copy for up to 10 minutes (<code>cache-control: max-age=600</code>).</li>
+<li><strong>In a shell loop, <code>$t:en:home</code> quietly breaks the comment-reading
+command.</strong> The Mac&#39;s shell (zsh) reads <code>$t:e</code> as &quot;the extension of <code>$t</code>&quot;.
+The thread name was mangled and the comments service answered
+<code>{&quot;error&quot;:&quot;Invalid thread&quot;}</code>, which looks like a broken service. Write
+<code>${t}:en:home</code>. The single command in DEPLOY.md, &quot;Reviewer feedback&quot;, is
+unaffected, because it has no variable.</li>
+</ul>
+<p>Also: three pull requests merged back to back start three deploys. GitHub
+cancels the queued middle one, which is harmless, because the last deploy
+contains every change.</p>
+<h2>Checklist for the next subdomain like this</h2>
+<ol>
+<li>Assemble with the script, never a hand-made list; confirm <code>.nojekyll</code> and
+<code>CNAME</code> are in the published branch.</li>
+<li>Add the DNS record before querying the name from your own machine.</li>
+<li>Turn on Pages for the branch and set the custom domain.</li>
+<li>If <code>https_certificate</code> is still null after about 15 minutes while
+<code>/pages/health</code> says eligible, remove the domain and add it back.</li>
+<li>Set <code>https_enforced</code>, then check the live page in a fresh browser tab.</li>
+<li>List any file the page reaches only through a click or script in the
+site&#39;s <code>extras</code>, and give the site its own <code>og.png</code> if it needs one.</li>
+<li>After changing a repository variable the deploy reads, start a fresh
+deploy and look for the variable&#39;s effect in its log.</li>
+<li>After a deploy, wait for the subdomain repository&#39;s Pages build to say
+<code>built</code> before checking the live page.</li>
+</ol>
+</div>
+</div>

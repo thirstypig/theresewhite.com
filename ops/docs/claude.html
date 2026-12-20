@@ -1,0 +1,106 @@
+<div class="wrap wrap--prose">
+  <div class="stamp">
+    <b>Snapshot</b> of <code>CLAUDE.md</code> at commit <code>c8d5e63</code> (feat/ops-panel), taken Dec 20, 2026, 10:41 AM Pacific.
+    The live file is in the repo; if this looks out of date, it is. Re-run <code>npm run docs:sync</code> in <code>ops/</code>, then commit.
+  </div>
+  <div class="prose"><p>@AGENTS.md</p>
+<h1>Write like a product manager, not an engineer — everywhere</h1>
+<p>James runs this project as a product owner. He is comfortable with software and
+makes the calls on scope, cost and risk, but he is not writing the code, and he
+should never have to decode jargon to answer a question, judge a result, or read
+back what was done months later.</p>
+<p><strong>This applies to everything written here</strong>, not only to the conversation:
+questions, options, recommendations, summaries, explanations of failures — and
+equally commit messages, code comments, specs, plans, post-mortems, <code>DEPLOY.md</code>,
+and the <code>detail</code> text in <code>src/content/todos.ts</code>.</p>
+<h2>The rules</h2>
+<ul>
+<li><strong>College-level English.</strong> Plain, complete sentences. No shorthand, no
+abbreviations he would have to expand, no terms of art dropped in casually.</li>
+<li><strong>Lead with what it means, then what it is.</strong> &quot;The check could report all
+clear on a page that was actually broken&quot; lands. &quot;metaContent has first-match
+semantics&quot; does not. Name the consequence first; add the mechanism only if
+someone needs it to act.</li>
+<li><strong>Explain a technical term the first time it appears</strong>, in a few words, or
+find a plainer one. Some terms are genuinely the clearest option — say what
+they mean and move on.</li>
+<li><strong>When the decision is his, give him the tradeoff, not the implementation.</strong>
+What it costs, what it protects against, what breaks if we skip it.</li>
+<li><strong>Say plainly when something is uncertain, unverified, or turned out wrong.</strong>
+A confident summary that quietly papers over a bad assumption is worse than an
+honest one.</li>
+</ul>
+<h2>Precision is not the thing being simplified</h2>
+<p>Plain language means plain <strong>sentences</strong>, not vague content. Exact file names,
+function names, commands, numbers and values are the substance — keep every one
+of them. A code comment that is easy to read but no longer true about the code
+is a defect, and a worse one than a comment nobody enjoys reading.</p>
+<p>So: keep <code>scripts/verify-built-output.mjs</code>, keep <code>--max-time 10</code>, keep the
+twenty-page count. Drop the sentences that only another engineer could parse,
+and replace them with sentences that say what those things do and why anyone
+should care.</p>
+<h2>The test</h2>
+<p>Before writing anything — a message, a commit, a comment — ask whether someone
+who ships software for a living, but has not read this code, could act on it
+without a follow-up question. If not, rewrite it.</p>
+<h2>Status file</h2>
+<p>STATUS.md is read by Jimmy&#39;s claude.ai assistant as the source of truth. Whenever a change affects scope, stack, hosting, URLs, shipped features, open bugs, or next phases, update STATUS.md and its Last updated date in the SAME commit.</p>
+<h2>Review copy (white.pasadenaworks.com)</h2>
+<p>Bill and Therese comment on and approve drafts on the review copy, built
+with <code>SITE_MODE=review</code> and deployed by hand (<code>gh workflow run deploy-review.yml</code>).
+The staging build becomes the live site at cutover, and
+<code>scripts/draft-guard.mjs</code> stops its deploy if any review tool is in it.</p>
+<ul>
+<li>Anything they must comment on or approve goes on the review copy, never
+as pins on the staging site. Doing it on staging would mean writing
+exceptions into that guard.</li>
+<li>Design samples go under <code>src/app/(landing)/design/</code> as <code>page.review.tsx</code>,
+re-exporting the <code>/stylebible</code> page, with a <code>draft</code> entry and a
+<code>reviewOnlyRoutes</code> entry in <code>review/registry.json</code> (PR #79).
+<code>review/program/proposals.js</code> skips <code>/design/</code> pages, because its proposed
+menus would otherwise redraw the design being judged.</li>
+<li>Questions for Therese (<code>/questions/</code>) are multiple choice (PR #87). Each
+question&#39;s choices live in <code>src/review/questions.ts</code>. A suggestion comes
+only from her live site or is the cautious option, never an invented fact,
+and is tagged &quot;Suggested&quot; but never ticked for her, so a quick Send can&#39;t
+record a guess as her answer. Question numbers never change; retire, don&#39;t
+remove.</li>
+<li>Read and manage comments, answers and approvals with
+<code>node scripts/review-comments.mjs</code>. Its <code>list</code> leaves out the answers to
+the questions page.</li>
+<li>To check a review-copy page on your own machine, stand in for the comment
+service the way <code>fakeWorker</code> in <code>e2e/review.spec.ts</code> does. The real one only
+answers the pasadenaworks.com addresses, so a local copy shows the Approve
+buttons stuck at &quot;Checking which questions are answered…&quot;.</li>
+<li>After merging a review-copy change, redeploy it by hand and look at the
+live page; the staging deploy doesn&#39;t update it.</li>
+</ul>
+<h2>Email (Loops)</h2>
+<p>Therese&#39;s email runs on Loops (team &quot;L. Therese White&quot;), sending from
+<a href="mailto:therese@theresewhite.com">therese@theresewhite.com</a>. Kit is retired. Setup and how to test:
+DEPLOY.md, &quot;Loops, step by step&quot;. Traps and working email settings:
+<code>docs/solutions/email/loops-email-setup-and-formatting.md</code>.</p>
+<ul>
+<li>Writes reach real people. Never send, start a workflow, or email a list
+without James&#39;s explicit OK; send him a test (<code>/preview</code>) first.</li>
+<li>Only people who signed up go on a list. Past contacts are invited
+personally, never imported.</li>
+<li>To change an email in the running book-signup series, James pauses it in
+Loops, Claude edits and sends him a test, and James resumes it.</li>
+<li>The monthly Field Notes job (<code>scripts/field-notes/</code>) can only save drafts
+and send James a test. To replace its Claude token, James copies a fresh
+<code>claude setup-token</code> token and Claude runs <code>scripts/field-notes/save-token.sh</code>.</li>
+</ul>
+<h2>Live Wix site (until cutover)</h2>
+<p><a href="http://www.theresewhite.com">www.theresewhite.com</a> is still on Wix, under Therese&#39;s name, and Claude can
+change it through the Wix connection.</p>
+<ul>
+<li>Get James&#39;s OK before each change there, and never publish the site:
+publishing also puts Therese&#39;s unfinished edits live.</li>
+<li>Pages, and apps that have pages, can only be deleted by a person in the Wix
+editor.</li>
+<li>Create a forward before opening its old address. Wix keeps serving a &quot;not
+found&quot; it has already shown (more than nine minutes on 2026-12-11).</li>
+</ul>
+</div>
+</div>

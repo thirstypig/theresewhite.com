@@ -1,0 +1,60 @@
+{
+  "stamp": "Dec 20, 2026, 10:41 AM Pacific, commit c8d5e63",
+  "docs": [
+    {
+      "slug": "ops-readme",
+      "title": "Ops panel: how it works",
+      "group": "Back office"
+    },
+    {
+      "slug": "status",
+      "title": "Status",
+      "group": "Website"
+    },
+    {
+      "slug": "readme",
+      "title": "README",
+      "group": "Website"
+    },
+    {
+      "slug": "deploy",
+      "title": "Deploying",
+      "group": "Website"
+    },
+    {
+      "slug": "claude",
+      "title": "Rules for Claude",
+      "group": "Website"
+    },
+    {
+      "slug": "docs-solutions-deployment-issues-github-actions-default-shell-errexit-and-pipefail",
+      "title": "Github actions default shell errexit and pipefail",
+      "group": "Debugging notes"
+    },
+    {
+      "slug": "docs-solutions-deployment-issues-link-previews-open-graph-inheritance-and-image-content-type",
+      "title": "Link previews open graph inheritance and image content type",
+      "group": "Debugging notes"
+    },
+    {
+      "slug": "docs-solutions-deployment-issues-nextjs-static-export-github-pages-source-and-subpath",
+      "title": "Nextjs static export github pages source and subpath",
+      "group": "Debugging notes"
+    },
+    {
+      "slug": "docs-solutions-deployment-issues-password-lock-on-a-static-export",
+      "title": "Password lock on a static export",
+      "group": "Debugging notes"
+    },
+    {
+      "slug": "docs-solutions-deployment-issues-second-pages-site-from-one-static-export",
+      "title": "Second pages site from one static export",
+      "group": "Debugging notes"
+    },
+    {
+      "slug": "docs-solutions-email-loops-email-setup-and-formatting",
+      "title": "Loops email setup and formatting",
+      "group": "Debugging notes"
+    }
+  ]
+}

@@ -1,0 +1,289 @@
+<div class="wrap wrap--prose">
+  <div class="stamp">
+    <b>Snapshot</b> of <code>docs/solutions/deployment-issues/link-previews-open-graph-inheritance-and-image-content-type.md</code> at commit <code>c8d5e63</code> (feat/ops-panel), taken Dec 20, 2026, 10:41 AM Pacific.
+    The live file is in the repo; if this looks out of date, it is. Re-run <code>npm run docs:sync</code> in <code>ops/</code>, then commit.
+  </div>
+  <div class="prose"><hr>
+<p>title: &#39;Link previews on a Next.js static export: every page shared the homepage card, and the generated image was served as application/octet-stream&#39;
+date: 2026-08-11
+category: deployment-issues
+problem_type: metadata_inheritance / static_file_content_type
+component: next-metadata / opengraph-image / github-pages
+severity: high
+symptoms:</p>
+<ul>
+<li>&#39;pasting any page URL into SMS, iMessage, Slack or LinkedIn shows the homepage title and the homepage description&#39;</li>
+<li>&#39;the browser tab title is correct on every page, so nothing looks wrong while browsing&#39;</li>
+<li>&#39;og:url is <a href="https://host/">https://host/</a> on every page, not the page that was pasted&#39;</li>
+<li>&#39;the shared card has no image at all&#39;</li>
+<li>&#39;after adding an image, only the homepage gets one and every other page still has none&#39;</li>
+<li>&#39;after every page gets one, the image still does not render in a real card&#39;</li>
+<li>&#39;curl -sI on the image returns 200 with content-type: application/octet-stream&#39;</li>
+<li>&#39;no error anywhere: build green, deploy green, every URL 200&#39;
+stack:</li>
+<li>Next.js 16 (App Router)</li>
+<li>&#39;output: &quot;export&quot;&#39;</li>
+<li>next/og ImageResponse via the opengraph-image.tsx file convention</li>
+<li>GitHub Pages</li>
+<li>GitHub Actions (actions/deploy-pages@v4)
+time_to_diagnose: &#39;the inheritance half took minutes once the built HTML was compared page to page; the Content-Type half was invisible until the deployed file was fetched with curl -I, and would not have been found by any amount of reading the source&#39;
+recurrence_risk: &#39;high — a page added later that sets only title and description silently inherits the whole parent card again, and nothing in the build or the browser complains&#39;
+tags:</li>
+<li>open-graph</li>
+<li>og-image</li>
+<li>link-preview</li>
+<li>nextjs-metadata</li>
+<li>opengraph-image</li>
+<li>static-export</li>
+<li>github-pages</li>
+<li>content-type</li>
+<li>silent-failure
+related:</li>
+<li>&#39;./nextjs-static-export-github-pages-source-and-subpath.md&#39;</li>
+<li>&#39;./github-actions-default-shell-errexit-and-pipefail.md&#39;</li>
+</ul>
+<hr>
+<h1>Link previews on a Next.js static export</h1>
+<blockquote>
+<p><strong>Category note.</strong> Filed under <code>deployment-issues</code> rather than <code>build-errors</code>
+for the same reason as its sibling: nothing errored. <code>next build</code> exited 0,
+CI was green, every URL returned 200, and every page looked right in a
+browser. Half of this defect lived in Next&#39;s metadata merge and half lived in
+how GitHub chose to serve a file. Neither half is visible from the source.</p>
+</blockquote>
+<h2>Symptom</h2>
+<p>Pasting a URL from the site into any chat app showed the wrong card.</p>
+<pre><code>/conflict-calculator  →  &quot;L. Therese White — Employment Mediator &amp; Workplace Conflict Coach&quot;
+/collaborate          →  &quot;L. Therese White — Employment Mediator &amp; Workplace Conflict Coach&quot;
+/contact              →  &quot;L. Therese White — Employment Mediator &amp; Workplace Conflict Coach&quot;
+</code></pre>
+<p>Every page shared the homepage&#39;s title, the homepage&#39;s description, and an
+<code>og:url</code> pointing at <code>/</code>.</p>
+<p>The <code>&lt;title&gt;</code> tag was correct on all of them the whole time. That is why it
+went unreported for so long: browsers read <code>&lt;title&gt;</code>, and link scrapers read
+Open Graph. Nobody browsing the site could see the bug, and nobody pasting a
+link could see anything else.</p>
+<p>There was also no <code>og:image</code> at all, and <code>twitter:card</code> was <code>summary</code>, so even
+a correct card would have rendered as a bare line of text.</p>
+<h2>Investigation</h2>
+<h3>The inheritance</h3>
+<p>Comparing the built HTML page to page separated the two tag families
+immediately:</p>
+<pre><code class="language-bash">grep -o &#39;&lt;title&gt;[^&lt;]*&lt;/title&gt;&#39;            out/collaborate/index.html
+# → &lt;title&gt;Collaborate — L. Therese White&lt;/title&gt;        correct
+
+grep -o &#39;og:title&quot; content=&quot;[^&quot;]*&quot;&#39;       out/collaborate/index.html
+# → og:title&quot; content=&quot;L. Therese White — Employment…&quot;   the homepage&#39;s
+</code></pre>
+<p><code>openGraph</code> was declared exactly once in the whole app:</p>
+<pre><code class="language-bash">git grep -n &quot;openGraph&quot; b8160a8^ -- &#39;src/app/**/*.tsx&#39;
+# → src/app/layout.tsx:41      (one hit, the root layout)
+</code></pre>
+<h3>Three false summits</h3>
+<p>Each fix revealed the next problem, and each intermediate state looked
+plausible enough to ship.</p>
+<p><strong>Per-page <code>openGraph</code> fixed the title and killed the image.</strong> Giving every
+page its own <code>openGraph</code> object corrected <code>og:title</code>, <code>og:description</code> and
+<code>og:url</code> — and left <code>og:image</code> present on the homepage and absent everywhere
+else.</p>
+<p><strong>Naming the image fixed every page except the homepage.</strong> With
+<code>images: [...]</code> set inside the helper, all pages carried one — except <code>/</code>,
+which kept advertising a different path.</p>
+<p><strong>A valid PNG still would not render.</strong> After deploy:</p>
+<pre><code class="language-bash">curl -sI https://theresewhite.bahtzang.com/opengraph-image
+# HTTP/2 200
+# content-type: application/octet-stream
+
+curl -s https://theresewhite.bahtzang.com/opengraph-image | file -
+# /dev/stdin: PNG image data, 1200 x 630, 8-bit/color RGBA, non-interlaced
+</code></pre>
+<p>Correct bytes, wrong header. Scrapers check the header.</p>
+<h3>The route that was still broken after the fix shipped</h3>
+<p>An independent pass over the built output — not the source — found one page
+still pointing at the extensionless path:</p>
+<pre><code class="language-bash">curl -s https://theresewhite.bahtzang.com/definitely-not-a-page/ | grep -o &#39;og:image[^&gt;]*&#39;
+# → og:image&quot; content=&quot;https://theresewhite.bahtzang.com/opengraph-image?21cc8822567a3d57&quot;
+</code></pre>
+<p>The 404. It has no <code>metadata</code> export, so it fell through to the root layout,
+where the file convention wins. The source looked finished; the output did not.</p>
+<h2>Root cause</h2>
+<h3>1. Metadata merges shallowly, per key</h3>
+<p>Next merges the metadata objects down the segment tree <strong>one key at a time</strong>.
+A page that exports only <code>title</code> and <code>description</code> does not merge into the
+parent&#39;s <code>openGraph</code> — it leaves the parent&#39;s entire <code>openGraph</code> object in
+place, untouched, including its <code>url</code>.</p>
+<p>So a single <code>openGraph</code> block in the root layout is not a default. It is the
+value every page below it ships, unless a page replaces the whole object.</p>
+<h3>2. Next does not derive <code>og:title</code> from <code>title</code></h3>
+<p>There is no relationship between them. Setting a page title does nothing to
+the card. <code>og:title</code> has to be set per page, and setting it per page by hand
+is precisely the thing everyone forgets.</p>
+<p>The real defect was therefore not a missing tag. It was a design in which
+forgetting was the default.</p>
+<h3>3. The file convention outranks the layout, but a page outranks the convention</h3>
+<p><code>src/app/opengraph-image.tsx</code> attaches its generated image to the <strong>root
+segment</strong>. That injection beats anything the root layout itself sets in
+<code>openGraph.images</code> — which is why the homepage kept advertising
+<code>/opengraph-image</code> even after the layout named <code>/og.png</code>.</p>
+<p>But a <strong>page</strong> that declares its own <code>openGraph</code> replaces the parent&#39;s object
+wholesale, convention injection included. That is why:</p>
+<ul>
+<li>pages using the helper got <code>/og.png</code> correctly,</li>
+<li>the homepage did not, until it was given its own <code>metadata</code> export,</li>
+<li>and the 404 did not, because it has no page-level metadata at all.</li>
+</ul>
+<p>Same mechanism, three different outcomes, depending only on whether a route
+declares metadata.</p>
+<h3>4. GitHub Pages types files by extension, and the convention emits none</h3>
+<p><code>opengraph-image.tsx</code> writes <code>out/opengraph-image</code>. No extension.</p>
+<pre><code class="language-bash">file out/opengraph-image
+# out/opengraph-image: PNG image data, 1200 x 630
+</code></pre>
+<p>GitHub Pages serves that as <code>application/octet-stream</code>. The bytes are a valid
+PNG and the response is a 200, so nothing in the toolchain objects — but
+LinkedIn, Facebook and Twitter dispatch on the <code>Content-Type</code> header, not on
+the magic bytes, and drop the image.</p>
+<p>This is the same shape as the sibling post-mortem: correct locally, 200 on the
+wire, silently wrong only once GitHub is the one serving it.</p>
+<h2>Solution</h2>
+<p><strong>One helper builds all of it together</strong>, so the tags that must agree cannot
+drift apart — <code>src/lib/page-metadata.ts</code>:</p>
+<pre><code class="language-ts">export function pageMetadata({ title, description, path, noindex, follow }) {
+  const url = path === &quot;/&quot; ? &quot;/&quot; : `${path}/`;   // trailingSlash: true
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      title, description, url,
+      siteName: contact.name,
+      locale: &quot;en_US&quot;,
+      type: &quot;website&quot;,
+      images: [OG_IMAGE],      // must be named; see root cause 3
+    },
+    twitter: {
+      card: &quot;summary_large_image&quot;,
+      title, description,
+      images: [OG_IMAGE],
+    },
+    ...(noindex ? { robots: { index: false, follow } } : {}),
+  };
+}
+</code></pre>
+<p><code>og:title</code> is deliberately the page&#39;s own title <strong>without</strong> the site name
+appended, unlike <code>&lt;title&gt;</code>. A shared link gets about three lines in a chat
+app; the distinguishing words should be in them, and the site name is already
+carried by <code>og:site_name</code> and the domain.</p>
+<p><code>robots</code> is emitted only for noindex pages. Hardcoding <code>index: true</code> here
+would override the root layout&#39;s production check and make staging crawlable.</p>
+<p><strong>Every route goes through it — including the two that look like exceptions.</strong>
+The homepage (<code>src/app/(site)/page.tsx</code>) and the 404 (<code>src/app/not-found.tsx</code>)
+both need their own <code>metadata</code> export purely to displace the file convention.</p>
+<p><strong>The image gets a real extension at build time</strong>, in <code>package.json</code>:</p>
+<pre><code class="language-json">&quot;build&quot;: &quot;next build &amp;&amp; cp out/opengraph-image out/og.png&quot;
+</code></pre>
+<p>In the build script rather than as a manual step: if the generator ever stops
+emitting, <code>cp</code> fails and takes the build down instead of shipping a dead image
+reference.</p>
+<p><strong>The generator needs <code>force-static</code>.</strong> Without it, <code>next build</code> fails under
+<code>output: &quot;export&quot;</code> — <code>export const dynamic … not configured on route /opengraph-image</code> — because Next treats the generator as a route handler it
+cannot prove is static. <code>sitemap.ts</code> already carries the same declaration.</p>
+<h2>Prevention</h2>
+<p><strong>Grep the built output, never the source.</strong> The source looked correct at
+three separate points in this fix while the output was wrong. Every claim in
+this document that turned out to be true was checked against <code>out/</code> or a live
+<code>curl</code>; every claim that turned out to be false came from reading code.</p>
+<pre><code class="language-bash"># every page carries a working image, not merely an image
+for f in $(find out -name &quot;index.html&quot; -o -name &quot;404.html&quot;); do
+  v=$(grep -o &#39;og:image&quot; content=&quot;[^&quot;]*&quot;&#39; &quot;$f&quot; | head -1)
+  case &quot;$v&quot; in *&quot;/og.png\&quot;&quot;) : ;; *) echo &quot;BAD: $f -&gt; $v&quot; ;; esac
+done
+</code></pre>
+<p><strong>Check the header, not the file.</strong> <code>file out/og.png</code> says PNG regardless of
+how it will be served. Only the deployed response answers the question:</p>
+<pre><code class="language-bash">curl -sI https://theresewhite.bahtzang.com/og.png | grep -i content-type
+# want: content-type: image/png
+</code></pre>
+<p><strong>Both halves now have a CI gate.</strong> <em>(Added 2026-08-12; when this document was
+first written there were none, and the section below described what was still
+needed.)</em></p>
+<p>The inheritance half is caught before anything is published.
+<code>npm run verify:build</code> runs <code>scripts/verify-built-output.mjs</code>, which reads the
+built HTML in <code>out/</code> and fails if any page points at the wrong image, advertises
+someone else&#39;s address, carries the homepage&#39;s title instead of its own, or uses
+the small preview card. It also fails if a page names any of those four things
+twice with two different values — because everything above reads the first one,
+and a scraper might read the other. It runs after <code>npm run build</code> and before the
+files are uploaded, so a bad card stops the deploy rather than shipping.</p>
+<p>The Content-Type half is caught after publishing, because that is the only place
+it can be seen:</p>
+<pre><code class="language-yaml">- name: Assert the link-preview image is served as an image
+  run: |
+    url=&quot;${{ steps.deployment.outputs.page_url }}og.png?ci=${{ github.run_id }}&quot;
+    for attempt in 1 2 3 4 5; do
+      ct=$(curl -sI --max-time 10 &quot;$url&quot; | tr -d &#39;\r&#39; \
+           | awk -F&#39;: &#39; &#39;tolower($1)==&quot;content-type&quot;{print tolower($2)}&#39;)
+      case &quot;$ct&quot; in image/png*) echo &quot;og.png served as $ct&quot;; exit 0 ;; esac
+      ...
+    done
+    exit 1
+</code></pre>
+<p>Three details in it are load-bearing. It retries, because the image takes a
+moment to reach every server after a deploy and a check that fails at random
+gets deleted. It adds <code>?ci=&lt;run_id&gt;</code> so the request cannot be answered from a
+cache holding the <em>previous</em> deploy&#39;s response. And it uses the deploy&#39;s own
+published address rather than a hardcoded domain, so it keeps working through
+the move to <code>theresewhite.com</code>.</p>
+<p>This one cannot prevent a bad deploy — the files are already live when it runs.
+That is accepted, because it covers the one thing this codebase does not
+control: how GitHub decides to label a file it is serving.</p>
+<p>Writing that step produced two confident and incorrect claims about how bash
+behaves inside GitHub Actions, both of which would have made the check worse.
+Recorded separately in
+<code>./github-actions-default-shell-errexit-and-pipefail.md</code>.</p>
+<p><strong>Unit-test the shape, since the shape is what regresses.</strong>
+<code>src/lib/page-metadata.test.ts</code> covers the two failure modes that actually
+happened: a page inheriting the site&#39;s <code>og:title</code>, and an <code>og:image</code> path
+without an image extension.</p>
+<pre><code class="language-ts">expect(OG_IMAGE).toMatch(/\.(png|jpg|jpeg)$/);
+</code></pre>
+<p><strong>Remember that the 404 is a page.</strong> It has no metadata unless given some, it
+is the most likely URL to be shared by accident, and it is the one route that
+no page-level convention reaches by default.</p>
+<h2>Also worth knowing</h2>
+<ul>
+<li><p><strong><code>twitter:card</code> defaults to <code>summary</code></strong>, a small square thumbnail. LinkedIn
+and iMessage render <code>summary_large_image</code> much larger. A card with the right
+title and no image is still a weak post.</p>
+</li>
+<li><p><strong><code>og:url</code> must agree with <code>trailingSlash</code>.</strong> With <code>trailingSlash: true</code> a
+canonical or <code>og:url</code> without the slash names a URL that redirects, which
+Search Console reports as an error.</p>
+</li>
+<li><p><strong><code>metadataBase</code> in the root layout</strong> is what turns <code>/og.png</code> into an
+absolute URL in the rendered tag. Scrapers require absolute; without
+<code>metadataBase</code> the relative path ships as-is and resolves nowhere.</p>
+</li>
+<li><p><strong>The extensionless-file behavior is observed, not documented.</strong> It was
+measured on this deployment. GitHub could change how it types unknown files;
+the <code>cp</code> to <code>og.png</code> does not depend on that behavior either way, which is
+part of why it is the right fix.</p>
+</li>
+<li><p><strong>The same &quot;declared versus rendered&quot; trap appeared twice more in one
+session.</strong> The live Wix site&#39;s <code>&lt;h1&gt;</code> declares Caudex while every visible
+span overrides it with Arial Bold, so reading the wrapper gave the wrong
+font. And <code>m-0</code> on a <code>&lt;fieldset&gt;</code> silently cancelled the <code>space-y-10</code> on its
+parent, measured at 0px where 40px was intended. In all three cases the
+markup declared one thing and the rendered result was another, and only
+measurement told them apart.</p>
+</li>
+</ul>
+<h2>Sources</h2>
+<ul>
+<li><a href="https://nextjs.org/docs/app/api-reference/functions/generate-metadata">generate-metadata</a> — the Metadata API and its field-by-field merge behavior. Shipped locally at <code>node_modules/next/dist/docs/01-app/03-api-reference/04-functions/generate-metadata.md</code>.</li>
+<li><a href="https://nextjs.org/docs/app/api-reference/file-conventions/metadata/opengraph-image">opengraph-image</a> — the file convention, its exports, and the generated route it produces.</li>
+<li><a href="https://nextjs.org/docs/app/guides/static-exports">Static Exports</a> — the unsupported-feature list for <code>output: &quot;export&quot;</code>. Shipped locally at <code>node_modules/next/dist/docs/01-app/02-guides/static-exports.md</code>.</li>
+<li><code>./nextjs-static-export-github-pages-source-and-subpath.md</code> — the sibling failure of the same shape: a correct build served wrongly by GitHub Pages, with no error anywhere.</li>
+</ul>
+</div>
+</div>
