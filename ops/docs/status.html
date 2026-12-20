@@ -1,6 +1,6 @@
 <div class="wrap wrap--prose">
   <div class="stamp">
-    <b>Snapshot</b> of <code>STATUS.md</code> at commit <code>c8d5e63</code> (feat/ops-panel), taken Dec 20, 2026, 10:41 AM Pacific.
+    <b>Snapshot</b> of <code>STATUS.md</code> at commit <code>acff6db</code> (docs/ops-panel-live), taken Dec 20, 2026, 2:34 PM Pacific.
     The live file is in the repo; if this looks out of date, it is. Re-run <code>npm run docs:sync</code> in <code>ops/</code>, then commit.
   </div>
   <div class="prose"><h1>STATUS — theresewhite.com</h1>
@@ -65,7 +65,7 @@
 <li>Wix cleanup (2026-12-13): the three Wix sample pricing plans are hidden and archived (no orders were ever placed), and James removed the Pricing Plans, Online Programs, Stores and Bookings apps. Not published yet, so the live Wix site still shows those pages. Next: James deletes the 12 old pages and publishes; then Claude adds the forwards listed in the <code>wix-remove-triple-take</code> to-do.</li>
 <li>Bill is reviewing the 8 book-signup emails. Email 1/7 got a new assessment paragraph on 2026-12-11, after Bill&#39;s copies went out; the series is running with it.</li>
 <li>Contact redesign: needs wording approval, button names, field list, thank-you promises.</li>
-<li>Back office, Phase 1 of 4: the ops panel (2026-12-20, branch <code>feat/ops-panel</code>; built and tested on James&#39;s Mac, not deployed yet). A password-protected page in <code>ops/</code>, meant for Railway at ops.theresewhite.com, with a link card for every service the business uses and copies of this repo&#39;s docs. Logins, account emails and internal addresses are filled from Railway variables, never written into this public repo. If its password isn&#39;t set, the panel refuses everyone. Next, each with James&#39;s OK: create the Railway service, set its password, and add the <code>ops</code> record in Wix. Then Phase 3, Twenty CRM, and Phase 4, n8n automations (website messages, guide signups, Calendly bookings checked every 15 minutes, Apollo prospects). See <code>ops/README.md</code>.</li>
+<li>Back office, Phase 1 of 4: the ops panel is live at <a href="https://ops.theresewhite.com">https://ops.theresewhite.com</a> (2026-12-20, PR #89). A password-protected page, run on Railway (project <code>theresewhite</code>, service <code>ops</code>, built from <code>ops/</code> on <code>main</code>), with a link card for every service the business uses and copies of this repo&#39;s docs. Logins, account emails and internal addresses are filled from Railway variables, never written into this public repo. If its password isn&#39;t set, the panel refuses everyone. The username and password are only in Railway, under ops → Variables (<code>OPS_USERNAME</code>, <code>OPS_PASSWORD</code>). Checked live: refused without the login, panel and docs shown with it, browser told not to save any page. Two records were added in Wix DNS for it (<code>ops</code> and <code>_railway-verify.ops</code>); the main site and email records were not touched. Next: Phase 3, Twenty CRM, and Phase 4, n8n automations (website messages, guide signups, Calendly bookings checked every 15 minutes, Apollo prospects). See <code>ops/README.md</code>.</li>
 </ul>
 <h2>Open bugs / known issues</h2>
 <ul>
