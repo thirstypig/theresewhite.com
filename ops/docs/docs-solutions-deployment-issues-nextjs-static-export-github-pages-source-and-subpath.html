@@ -1,0 +1,240 @@
+<div class="wrap wrap--prose">
+  <div class="stamp">
+    <b>Snapshot</b> of <code>docs/solutions/deployment-issues/nextjs-static-export-github-pages-source-and-subpath.md</code> at commit <code>c8d5e63</code> (feat/ops-panel), taken Dec 20, 2026, 10:41 AM Pacific.
+    The live file is in the repo; if this looks out of date, it is. Re-run <code>npm run docs:sync</code> in <code>ops/</code>, then commit.
+  </div>
+  <div class="prose"><hr>
+<p>title: &#39;Next.js static export on GitHub Pages: unstyled at the github.io URL, and a Pages source change that broke nothing until the next push&#39;
+date: 2026-08-05
+category: deployment-issues
+problem_type: deployment_misconfiguration
+component: github-pages / next-static-export / custom-domain
+severity: high
+symptoms:</p>
+<ul>
+<li>&#39;site returns 200 at <user>.github.io/<repo>/ but renders with no CSS, no JS and no images&#39;</li>
+<li>&#39;every /_next/static/* request 404s while the same file 200s under the repo subpath&#39;</li>
+<li>&#39;HTML is correct and complete; only the assets are missing&#39;</li>
+<li>&#39;switching Pages source to &quot;Deploy from a branch&quot; appears to work — the site keeps serving&#39;</li>
+<li>&#39;gh api repos/{o}/{r}/pages reports build_type: legacy while an Actions deploy workflow exists&#39;</li>
+<li>&#39;no error anywhere: build green, deploy green, site up&#39;
+stack:</li>
+<li>Next.js 16 (App Router)</li>
+<li>output: &quot;export&quot;</li>
+<li>GitHub Pages</li>
+<li>GitHub Actions (actions/deploy-pages@v4)</li>
+<li>Squarespace-managed DNS
+time_to_diagnose: &#39;~15 minutes for the asset 404s; the Pages-source problem was invisible and only found by querying the API&#39;
+recurrence_risk: &#39;high — the UI offers &quot;Deploy from a branch&quot; as the default-looking option, and choosing it produces no error and no immediate breakage&#39;
+tags:</li>
+<li>github-pages</li>
+<li>nextjs-static-export</li>
+<li>output-export</li>
+<li>basepath</li>
+<li>asset-404</li>
+<li>custom-domain</li>
+<li>cname</li>
+<li>build-type-legacy</li>
+<li>silent-misconfiguration</li>
+<li>stale-artifact
+related:</li>
+<li>&#39;./second-pages-site-from-one-static-export.md&#39;</li>
+<li>&#39;../../../shengchangmd/docs/runbooks/domain-migration-to-shengchangmd-com.md&#39;</li>
+<li>&#39;../../../jameschang.co/docs/solutions/integration-issues/cross-repo-admin-via-github-contents-api.md&#39;</li>
+<li>&#39;../../../Vouch/docs/solutions/integration-issues/resend-sending-domain-not-verifying.md&#39;</li>
+</ul>
+<hr>
+<h1>Next.js static export on GitHub Pages</h1>
+<blockquote>
+<p><strong>Category note.</strong> Filed under <code>deployment-issues</code> rather than <code>build-errors</code>
+because nothing errored. <code>next build</code> exited 0, the Actions run was green, and
+the site returned 200 throughout. Both defects lived in the gap between a
+correct build and how GitHub chose to serve it.</p>
+</blockquote>
+<h2>Symptom</h2>
+<p>Two related failures, neither of which announced itself.</p>
+<p><strong>1. Unstyled site at the project-page URL.</strong> After the first successful
+deploy, <code>https://thirstypig.github.io/theresewhite.com/</code> returned 200 and the
+HTML was complete and correct — right <code>&lt;title&gt;</code>, all copy present. But nothing
+was styled, no JavaScript ran, and none of the seven logo images appeared.</p>
+<p><strong>2. A Pages source change that broke nothing — yet.</strong> The custom domain was
+configured through Settings → Pages with the source set to <strong>Deploy from a
+branch</strong>. The site continued to serve correctly. Everything looked fine. The
+API told a different story:</p>
+<pre><code>$ gh api repos/thirstypig/theresewhite.com/pages --jq &#39;{build_type,cname,status}&#39;
+{&quot;build_type&quot;:&quot;legacy&quot;,&quot;cname&quot;:&quot;theresewhite.bahtzang.com&quot;,&quot;status&quot;:&quot;built&quot;}
+</code></pre>
+<p><code>build_type: legacy</code> means GitHub was configured to build the site itself from
+the <code>main</code> branch — a branch containing Next.js <strong>source</strong>, not the built <code>out/</code>
+directory.</p>
+<h2>Investigation</h2>
+<h3>The asset 404s</h3>
+<p>The HTML referenced root-absolute paths:</p>
+<pre><code>$ curl -sSL https://thirstypig.github.io/theresewhite.com/ | grep -oE &#39;(href|src)=&quot;/[^&quot;]*&quot;&#39; | sort -u | head -3
+href=&quot;/_next/static/chunks/0jvhpaew_uadu.js&quot;
+href=&quot;/_next/static/chunks/1s3pc_4f74ko3.css&quot;
+href=&quot;/_next/static/media/03bda585a99c6450-s.p.32sris142tqlb.woff2&quot;
+</code></pre>
+<p>The decisive test — same file, two paths:</p>
+<pre><code>$ CSS=/_next/static/chunks/1s3pc_4f74ko3.css
+$ curl -o /dev/null -w &#39;%{http_code}\n&#39; https://thirstypig.github.io$CSS
+404
+$ curl -o /dev/null -w &#39;%{http_code}\n&#39; https://thirstypig.github.io/theresewhite.com$CSS
+200
+</code></pre>
+<p>The file exists. The browser was asking for it in the wrong place.</p>
+<h3>Why the Pages source change appeared harmless</h3>
+<p>Because a failed or absent deployment does not un-publish anything. <strong>The last
+successful deployment keeps serving until a new one succeeds.</strong> The site
+visitors saw was still the artifact from the earlier Actions run — the new
+<code>legacy</code> setting had simply not been exercised yet.</p>
+<h2>Root cause</h2>
+<h3>1. Root-absolute paths versus subpath serving</h3>
+<p><code>output: &quot;export&quot;</code> inlines root-absolute URLs (<code>/_next/static/...</code>) into every
+emitted HTML file. A <strong>project page</strong> serves from <code>https://&lt;user&gt;.github.io/&lt;repo&gt;/</code>,
+so those URLs resolve to <code>&lt;user&gt;.github.io/_next/...</code> — outside the repo&#39;s
+namespace entirely.</p>
+<p>This is exactly what <code>basePath</code> exists for. The catch is that <code>basePath</code> must be
+<code>/&lt;repo&gt;</code> for the project-page URL and <code>&quot;&quot;</code> once a custom domain serves from
+root — so <strong>hardcoding either value breaks the other</strong>.</p>
+<p>In this project the custom domain was always the destination, so no <code>basePath</code>
+was the correct end state. The github.io URL was never going to work, and that
+is fine — but only if you know it, otherwise you spend an hour debugging a
+staging URL that was never meant to function.</p>
+<h3>2. &quot;Deploy from a branch&quot; versus &quot;GitHub Actions&quot;</h3>
+<table>
+<thead>
+<tr>
+<th>UI label</th>
+<th>API <code>build_type</code></th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Deploy from a branch</td>
+<td><code>legacy</code></td>
+<td>GitHub builds from a branch + folder, running Jekyll unless <code>.nojekyll</code> is present</td>
+</tr>
+<tr>
+<td>GitHub Actions</td>
+<td><code>workflow</code></td>
+<td>Your workflow uploads an artifact and <code>actions/deploy-pages</code> publishes it</td>
+</tr>
+</tbody></table>
+<p>With <code>legacy</code> set and <code>main</code> as the source, the <em>next</em> push would have published
+Jekyll&#39;s interpretation of the repository source — <code>README.md</code> rendered as a
+home page, no <code>out/</code> directory anywhere — replacing the site with something
+that still returns 200.</p>
+<p>The trap is the ordering. The damage is deferred to the next push, so the change
+that caused it is long out of view by the time anything looks wrong.</p>
+<h3>3. The CNAME misconception</h3>
+<p><code>public/CNAME</code> was committed on the assumption that shipping it in the artifact
+would persist the custom domain across deploys. <strong>That is false for
+Actions-based deploys.</strong> From GitHub&#39;s documentation:</p>
+<blockquote>
+<p>If you are publishing from a custom GitHub Actions workflow, no <code>CNAME</code> file
+is created, and any existing <code>CNAME</code> file is ignored and is not required.</p>
+</blockquote>
+<p>The Settings value (<code>PUT /repos/{o}/{r}/pages</code> with <code>cname</code>) is the only thing
+that governs. A request to make <code>actions/deploy-pages</code> honour an artifact CNAME
+was closed as <em>not planned</em>.</p>
+<p>The widespread <code>touch out/CNAME</code> advice is correct for <strong>branch-based</strong> deploys
+(<code>peaceiris</code>, <code>JamesIves</code>, or pushing to <code>gh-pages</code>), where the legacy pipeline
+does read it — and a no-op for <code>actions/deploy-pages</code>. Both patterns appear in
+blog posts without distinguishing between them.</p>
+<h2>Solution</h2>
+<p><strong>Restore the Actions source:</strong></p>
+<pre><code class="language-bash">gh api -X PUT repos/&lt;owner&gt;/&lt;repo&gt;/pages -f &#39;build_type=workflow&#39;
+gh api repos/&lt;owner&gt;/&lt;repo&gt;/pages --jq &#39;{build_type,cname,https_enforced}&#39;
+# → {&quot;build_type&quot;:&quot;workflow&quot;,&quot;cname&quot;:&quot;theresewhite.bahtzang.com&quot;,&quot;https_enforced&quot;:true}
+</code></pre>
+<p><strong>For the asset paths, pick one and be explicit about it:</strong></p>
+<p><em>If a custom domain is the destination</em> (this project) — no <code>basePath</code>, and
+accept that the <code>github.io</code> URL will render unstyled. Verify only against the
+custom domain.</p>
+<p><em>If the project page URL must work</em> — derive the base path at build time rather
+than hardcoding it, which is what the official Vercel template does:</p>
+<pre><code class="language-ts">// next.config.ts
+const nextConfig: NextConfig = {
+  output: &quot;export&quot;,
+  basePath: process.env.PAGES_BASE_PATH,
+};
+</code></pre>
+<pre><code class="language-yaml">- uses: actions/configure-pages@v5
+  id: setup_pages
+- run: npm run build
+  env:
+    PAGES_BASE_PATH: ${{ steps.setup_pages.outputs.base_path }}
+</code></pre>
+<p><code>configure-pages</code> derives <code>base_path</code> from the live Pages <code>html_url</code>: <code>/&lt;repo&gt;</code>
+for a project page, and <code>&quot;&quot;</code> once a custom domain exists. The build becomes
+self-correcting across the cutover.</p>
+<blockquote>
+<p>Do <strong>not</strong> use <code>configure-pages</code>&#39; <code>static_site_generator: next</code> mode to do
+this. Its file rewriter only handles <code>.js</code>, <code>.cjs</code> and <code>.mjs</code>, so it silently
+cannot rewrite the <code>next.config.ts</code> that Next 15/16 defaults to.</p>
+</blockquote>
+<p><strong>Set the custom domain through Settings or the API, not a file.</strong> Keep
+<code>public/CNAME</code> and <code>public/.nojekyll</code> anyway — they cost nothing and are the
+safety net for exactly the scenario above, where someone flips the source to a
+branch and the legacy pipeline <em>does</em> read them.</p>
+<h2>Prevention</h2>
+<p><strong>Assert the Pages source in CI.</strong> Nothing in the toolchain checks this;
+<code>actions/configure-pages</code> deliberately does not. Three lines converts an
+invisible misconfiguration into a build failure that explains itself:</p>
+<pre><code class="language-yaml">- name: Assert Pages is on the Actions source
+  env:
+    GH_TOKEN: ${{ github.token }}
+  run: |
+    build_type=$(gh api &quot;repos/${{ github.repository }}/pages&quot; --jq &#39;.build_type&#39;)
+    if [ &quot;$build_type&quot; != &quot;workflow&quot; ]; then
+      echo &quot;::error::Pages source is &#39;$build_type&#39;, expected &#39;workflow&#39;.&quot;
+      echo &quot;Settings → Pages → Source must be &#39;GitHub Actions&#39;, not &#39;Deploy from a branch&#39;.&quot;
+      exit 1
+    fi
+</code></pre>
+<p><strong>Smoke-test an asset, not just the page.</strong> A 200 on <code>/</code> proves almost nothing
+here — the HTML was always fine. Scrape a stylesheet URL out of the served HTML
+and fetch it:</p>
+<pre><code class="language-bash">BASE=https://theresewhite.bahtzang.com
+CSS=$(curl -sSL $BASE/ | grep -oE &#39;/_next/static/chunks/[^&quot;]*\.css&#39; | head -1)
+curl -fsS -o /dev/null &quot;$BASE$CSS&quot; || { echo &quot;asset 404 — basePath mismatch&quot;; exit 1; }
+</code></pre>
+<p><strong>Grep the build output for path leakage.</strong> If a basePath is expected, fail when
+<code>out/index.html</code> still contains <code>&quot;/_next/</code>; if deploying to a custom domain, fail
+when it contains <code>/&lt;repo&gt;/_next/</code>.</p>
+<p><strong>Know which URL you are testing.</strong> Write down, in the deploy doc, whether the
+<code>github.io</code> URL is expected to work. Half of this incident was time spent
+debugging a URL that was never part of the plan.</p>
+<h2>Also worth knowing</h2>
+<ul>
+<li><strong><code>output: &quot;export&quot;</code> in Next 16 disables:</strong> Server Actions, Route Handlers
+that read <code>Request</code>, cookies, rewrites, redirects, headers, Proxy (renamed
+from Middleware in 16), ISR, Draft Mode, Intercepting Routes, and image
+optimization with the default loader. <code>next build</code> will not warn you that a
+<code>redirects()</code> block is being ignored — it simply does nothing.</li>
+<li><strong><code>middleware.ts</code> is silently ignored in Next 16</strong> — it was renamed to
+<code>proxy.ts</code>. Leftover auth or redirect logic stops running with no error.
+Codemod: <code>npx @next/codemod@canary middleware-to-proxy</code>.</li>
+<li><strong><code>sitemap.ts</code> and <code>robots.ts</code> need <code>export const dynamic = &quot;force-static&quot;</code></strong>
+under <code>output: &quot;export&quot;</code>, or the build fails with
+<code>export const dynamic = &quot;force-static&quot;/export const revalidate not configured on route &quot;/sitemap.xml&quot;</code>.</li>
+<li><strong><code>trailingSlash: true</code> is worth setting</strong>, though not strictly required.
+GitHub Pages does resolve extensionless URLs to <code>.html</code>, so <code>/about</code> works
+either way — but <code>/about/</code> 404s unless <code>trailingSlash</code> emits
+<code>out/about/index.html</code>. Inbound links and search engines both append slashes.</li>
+<li><strong>Once a custom domain is set</strong>, GitHub 301s <code>&lt;user&gt;.github.io/&lt;repo&gt;</code> to it
+automatically and provisions a Let&#39;s Encrypt certificate. Enforce HTTPS.</li>
+</ul>
+<h2>Sources</h2>
+<ul>
+<li><a href="https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site">Configuring a publishing source</a> — &quot;A <code>CNAME</code> file in your repository file does not automatically add or remove a custom domain.&quot;</li>
+<li><a href="https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site">Managing a custom domain</a> — CNAME ignored on custom workflows</li>
+<li><a href="https://nextjs.org/docs/app/guides/static-exports">Next.js static exports</a> — unsupported features list</li>
+<li><a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/basePath">Next.js <code>basePath</code></a> — and why not <code>assetPrefix</code> for subpaths</li>
+<li><a href="https://github.com/nextjs/deploy-github-pages">nextjs/deploy-github-pages</a> — the <code>PAGES_BASE_PATH</code> pattern</li>
+<li><a href="https://github.com/actions/deploy-pages/issues/304">actions/deploy-pages#304</a> — artifact CNAME support closed as not planned</li>
+<li><a href="https://docs.github.com/en/rest/pages/pages">Pages REST API</a> — <code>build_type</code> values</li>
+</ul>
+</div>
+</div>

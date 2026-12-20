@@ -1,0 +1,197 @@
+<div class="wrap wrap--prose">
+  <div class="stamp">
+    <b>Snapshot</b> of <code>docs/solutions/deployment-issues/github-actions-default-shell-errexit-and-pipefail.md</code> at commit <code>c8d5e63</code> (feat/ops-panel), taken Dec 20, 2026, 10:41 AM Pacific.
+    The live file is in the repo; if this looks out of date, it is. Re-run <code>npm run docs:sync</code> in <code>ops/</code>, then commit.
+  </div>
+  <div class="prose"><hr>
+<p>title: &#39;Two confident claims about how bash behaves inside GitHub Actions, both wrong, both settled in under a minute&#39;
+date: 2026-08-12
+category: deployment-issues
+problem_type: incorrect_assumption / ci_shell_semantics
+component: github-actions / workflow-run-steps / bash
+severity: medium
+symptoms:</p>
+<ul>
+<li>&#39;a code review reports that a retry loop in a workflow step is broken, with a detailed and plausible explanation&#39;</li>
+<li>&#39;the claim is about how the shell behaves at runtime, and nothing in the file contradicts it&#39;</li>
+<li>&#39;the proposed fix would quietly weaken the check it was meant to protect&#39;</li>
+<li>&#39;no failing test, no error, no red run — the disagreement is entirely about what would happen&#39;
+stack:</li>
+<li>GitHub Actions</li>
+<li>&#39;bash (the default shell for <code>run:</code> steps)&#39;</li>
+<li>GitHub Pages deploy workflow
+time_to_diagnose: &#39;under a minute each — one documentation lookup and one throwaway command. Neither was settled by thinking harder.&#39;
+recurrence_risk: &#39;high — the wrong version is widely repeated, sounds authoritative, and is correct for the <em>other</em> configuration, so a person who has met it before is more likely to be confidently wrong, not less&#39;
+tags:</li>
+<li>github-actions</li>
+<li>bash</li>
+<li>errexit</li>
+<li>pipefail</li>
+<li>default-shell</li>
+<li>ci-scripting</li>
+<li>code-review</li>
+<li>false-positive</li>
+<li>verify-dont-infer
+related:</li>
+<li>&#39;./link-previews-open-graph-inheritance-and-image-content-type.md&#39;</li>
+<li>&#39;./nextjs-static-export-github-pages-source-and-subpath.md&#39;</li>
+</ul>
+<hr>
+<h1>Two confident claims about bash in GitHub Actions, both wrong</h1>
+<h2>What happened</h2>
+<p>A new deploy check was added to <code>.github/workflows/deploy.yml</code>. It fetches the
+site&#39;s link-preview image after publishing and fails if the server sends it back
+as the wrong file type. Because the image can take a few seconds to appear
+everywhere, it tries up to five times before giving up:</p>
+<pre><code class="language-bash">for attempt in 1 2 3 4 5; do
+  ct=$(curl -sI --max-time 10 &quot;$url&quot; | tr -d &#39;\r&#39; \
+       | awk -F&#39;: &#39; &#39;tolower($1)==&quot;content-type&quot;{print tolower($2)}&#39;)
+  case &quot;$ct&quot; in
+    image/png*) echo &quot;og.png served as $ct&quot;; exit 0 ;;
+  esac
+  ...
+done
+echo &quot;::error::og.png is served as &#39;${ct:-&lt;none&gt;}&#39;, not image/png. ...&quot;
+exit 1
+</code></pre>
+<p>Two separate claims were then made about this loop. Both were confident, both
+were detailed, and both were wrong. Together they would have made the check
+worse than the version they were meant to improve.</p>
+<h2>Claim 1: &quot;the retry loop aborts on the first network hiccup&quot;</h2>
+<p>A reviewer said that GitHub Actions runs every step with two safety settings
+turned on:</p>
+<ul>
+<li><strong>errexit</strong> — stop the script the moment any command fails.</li>
+<li><strong>pipefail</strong> — when commands are chained with <code>|</code>, count the whole chain as
+failed if <em>any</em> link failed, not just the last one.</li>
+</ul>
+<p>If both were on, the reasoning went, then a failed <code>curl</code> would make the whole
+<code>curl | tr | awk</code> chain count as failed, which would make the line assigning
+<code>ct</code> count as failed, which would stop the script dead — on attempt one, before
+any retry happened and before the helpful error message at the bottom ever
+printed.</p>
+<p>The reasoning is sound. The premise is not.</p>
+<h3>What is actually true</h3>
+<p>GitHub Actions uses two different shells depending on whether the workflow says
+which one it wants:</p>
+<table>
+<thead>
+<tr>
+<th>What the step says</th>
+<th>What GitHub actually runs</th>
+<th>errexit</th>
+<th>pipefail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>nothing — no <code>shell:</code> key</td>
+<td><code>bash -e {0}</code></td>
+<td>yes</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td><code>shell: bash</code></td>
+<td><code>bash --noprofile --norc -eo pipefail {0}</code></td>
+<td>yes</td>
+<td><strong>yes</strong></td>
+</tr>
+</tbody></table>
+<p>This workflow names no shell anywhere, and has no <code>defaults:</code> block setting one,
+so it gets the first row. <strong>pipefail is off.</strong></p>
+<p>With pipefail off, the chain&#39;s result is whatever the last command returned.
+The last command is <code>awk</code>, and <code>awk</code> succeeds even when it is handed nothing at
+all. So a failed <code>curl</code> produces an empty <code>ct</code>, the script carries on, and the
+loop retries exactly as designed.</p>
+<p>Confirmed by running the real thing against a host that does not exist:</p>
+<pre><code class="language-bash">$ bash -e -c &#39;ct=$(curl -sI &quot;https://this-host-does-not-exist-xyz.invalid/og.png&quot; \
+    | tr -d &quot;\r&quot; | awk -F&quot;: &quot; &quot;tolower(\$1)==\&quot;content-type\&quot;{print tolower(\$2)}&quot;); \
+    echo &quot;survived errexit; ct=[${ct}]&quot;&#39;
+survived errexit; ct=[]
+exit=0
+</code></pre>
+<h3>Why acting on it would have hurt</h3>
+<p>The suggested fix was to add <code>|| true</code> to the end of the assignment, which tells
+the shell to ignore any failure on that line. That would have papered over
+genuine <code>curl</code> failures as well as imaginary ones — making a check whose entire
+job is to notice problems slightly better at not noticing them.</p>
+<h2>Claim 2: &quot;<code>[ test ] &amp;&amp; command</code> will swallow the error report&quot;</h2>
+<p>The second claim was made while fixing something unrelated. The loop needed to
+stop sleeping after its final attempt, and the obvious short form was:</p>
+<pre><code class="language-bash">[ &quot;$attempt&quot; -lt 5 ] &amp;&amp; sleep 10
+</code></pre>
+<p>The worry: on the fifth pass the test is false, so the whole line reports
+failure, so errexit stops the script — and the error message below it never
+prints. This is a genuinely well-known bash trap, and it is real in other
+places, most famously as the last line of a script.</p>
+<p>It does not apply here. Bash explicitly excuses a command that fails at the
+<em>head</em> of an <code>&amp;&amp;</code> chain; only the final command in the chain can trigger
+errexit. Tested both ways:</p>
+<pre><code class="language-bash">$ bash -e -c &#39;for a in 1 2; do echo &quot;attempt $a&quot;; [ &quot;$a&quot; -lt 2 ] &amp;&amp; sleep 0; done; \
+    echo &quot;REACHED THE ERROR REPORT&quot;&#39;
+attempt 1
+attempt 2
+REACHED THE ERROR REPORT
+exit=0
+</code></pre>
+<p>Both forms are safe. The <code>if</code> form was used anyway, because it reads more
+clearly:</p>
+<pre><code class="language-bash">if [ &quot;$attempt&quot; -lt 5 ]; then sleep 10; fi
+</code></pre>
+<h3>Why acting on it would have hurt</h3>
+<p>Not the code — the code is fine either way. The damage would have been a comment
+in the deploy file confidently explaining a hazard that does not exist. Wrong
+code eventually fails a test. A wrong explanation sitting in a file is believed,
+and it steers whoever reads it next, for as long as the file lives.</p>
+<h2>The pattern underneath both</h2>
+<p>Both claims came from reasoning correctly about the wrong runtime. Nothing in
+the file being read was misunderstood. The mistake in each case was about what
+would happen when something else — GitHub&#39;s runner, bash&#39;s own rules — got
+involved.</p>
+<p>This is the same shape as the two failures already documented in this folder. A
+static export looked correct on disk and was served wrongly by GitHub Pages. A
+preview image had perfectly valid contents and was labelled wrongly by GitHub
+Pages. Reading the source told the wrong story every time; only running
+something told the right one.</p>
+<h2>Prevention</h2>
+<p><strong>Check which shell a workflow actually gets before reasoning about failures.</strong>
+One command answers it:</p>
+<pre><code class="language-bash">grep -n &quot;shell:\|defaults:&quot; .github/workflows/*.yml
+</code></pre>
+<p>No output means every step is running under <code>bash -e {0}</code>, with pipefail off.</p>
+<p><strong>Make a claim about runtime behaviour cheap to test, then test it.</strong> Both of
+these took one throwaway command. Neither would have been resolved by more
+careful reading, because both were about behaviour that is not visible in the
+file.</p>
+<p><strong>Treat a review finding as a hypothesis, not a verdict.</strong> The first claim was
+detailed, well-argued, and wrong. Sending it straight to a fix would have
+weakened the check. A finding worth acting on is worth one minute of checking
+first.</p>
+<p><strong>Be most careful with claims that are true somewhere else.</strong> Both of these are
+correct in a neighbouring situation — pipefail really is on when a workflow says
+<code>shell: bash</code>, and the <code>&amp;&amp;</code> trap really does bite at the end of a script.
+Half-right knowledge is more dangerous than no knowledge, because it comes with
+confidence attached.</p>
+<h2>Also worth knowing</h2>
+<ul>
+<li><strong>The default shell is a per-step decision, and adding <code>shell: bash</code> changes
+behaviour retroactively.</strong> Any workflow that later adopts <code>shell: bash</code> turns
+pipefail on for that step, and the first claim above becomes true. If that
+ever happens here, the retry loop genuinely will need <code>|| true</code> or an
+equivalent guard.</li>
+<li><strong><code>awk</code> succeeding on empty input is what makes the loop safe</strong>, and that is
+quiet, load-bearing behaviour rather than a deliberate design choice. It is
+worth knowing it is doing the work.</li>
+<li><strong><code>curl</code> without <code>-f</code> treats an HTTP error page as success.</strong> A 404 is not a
+curl failure; the command exits 0 and reports whatever type the error page
+was. This is fine for this check — the wrong type does not match, and the loop
+retries — but it means &quot;curl succeeded&quot; and &quot;the file is there&quot; are different
+statements.</li>
+</ul>
+<h2>Sources</h2>
+<ul>
+<li><a href="https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsshell">Workflow syntax for GitHub Actions — <code>jobs.&lt;job_id&gt;.steps[*].shell</code></a> — the table of what each shell option runs, including the unspecified default.</li>
+<li><code>./link-previews-open-graph-inheritance-and-image-content-type.md</code> — the failure this deploy check exists to prevent.</li>
+<li><code>./nextjs-static-export-github-pages-source-and-subpath.md</code> — the same shape again: correct locally, wrong once GitHub is serving it.</li>
+</ul>
+</div>
+</div>

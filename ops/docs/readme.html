@@ -1,0 +1,254 @@
+<div class="wrap wrap--prose">
+  <div class="stamp">
+    <b>Snapshot</b> of <code>README.md</code> at commit <code>c8d5e63</code> (feat/ops-panel), taken Dec 20, 2026, 10:41 AM Pacific.
+    The live file is in the repo; if this looks out of date, it is. Re-run <code>npm run docs:sync</code> in <code>ops/</code>, then commit.
+  </div>
+  <div class="prose"><h1>theresewhite.com</h1>
+<p>Marketing site for <strong>L. Therese White</strong> — employment mediator and workplace
+conflict coach, Culver City CA. A rebuild of her live Wix site as a static
+Next.js export.</p>
+<p>The site has one job: get an HR leader or general counsel with a live,
+emotionally-charged conflict to book a confidential assessment.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Dev port</strong></td>
+<td><strong>3160</strong> (block 3160–3169 — see <code>~/Projects/MASTER-PORTS.md</code>)</td>
+</tr>
+<tr>
+<td><strong>Stack</strong></td>
+<td>Next.js 16 (App Router), Tailwind v4, TypeScript, static export</td>
+</tr>
+<tr>
+<td><strong>Staging</strong></td>
+<td><a href="https://theresewhite.bahtzang.com">https://theresewhite.bahtzang.com</a> (GitHub Pages, <code>noindex</code>)</td>
+</tr>
+<tr>
+<td><strong>Production</strong></td>
+<td><a href="https://www.theresewhite.com">https://www.theresewhite.com</a> — still on Wix, not yet cut over</td>
+</tr>
+<tr>
+<td><strong>Deploy</strong></td>
+<td>Push to <code>main</code> → GitHub Actions → Pages. See <a href="/docs/deploy">DEPLOY.md</a></td>
+</tr>
+</tbody></table>
+<pre><code class="language-bash">npm install
+npm run dev           # http://localhost:3160
+npm run typecheck     # TypeScript check; the deploy runs it too
+npm test              # vitest, unit tests only
+npm run build         # static export to ./out
+npm run verify:build  # audit the built pages&#39; link-preview cards (needs a build first)
+npm run serve         # preview the built output on :3160
+</code></pre>
+<p>There is no <code>npm start</code>: <code>output: &quot;export&quot;</code> produces static files with no Node
+server to run.</p>
+<hr>
+<h2>Where things live</h2>
+<pre><code>src/content/site.ts     All page copy. Edit here, never in components.
+src/content/legal.ts    Privacy and terms text.
+src/content/todos.ts    Outstanding work. Backs /admin/todo.
+src/lib/site-config.ts  Deployment URL + the staging noindex switch.
+src/lib/conflict-cost.ts  Calculator maths, ported verbatim from Therese&#39;s v2.
+src/components/         Shared UI.
+src/app/                One folder per route, inside two route groups:
+                        (site) carries the Wix header and footer, (landing)
+                        renders bare. Parentheses never appear in a URL.
+scripts/                Build-time checks that are not part of the app.
+                        verify-built-output.mjs reads ./out and fails the
+                        deploy if any page&#39;s link-preview card is wrong.
+                        build-calculator-site.mjs assembles
+                        calculator.theresewhite.com and
+                        book.theresewhite.com from a second build.
+public/logos/           Panel and affiliation logos, normalized to uniform tiles.
+</code></pre>
+<h2>Tests</h2>
+<p><code>npm test</code> — Vitest, node environment, 115 tests across ten files. They run in
+CI before the build, so a failure blocks the deploy.</p>
+<p>Every one of them guards a failure that returns 200 and looks correct in a
+browser. That is the bar here: if a person would notice it, a test is not what
+catches it.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it protects</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>src/lib/conflict-cost.test.ts</code></td>
+<td>The calculator&#39;s arithmetic, pinned to four sets of figures read off Therese&#39;s own calculator script (<code>workplace-conflict-calculator-v2.html</code>), including the benefits toggle and out-of-range entries. She may quote these figures — a &quot;cleanup&quot; that changes them is the regression this exists to catch.</td>
+</tr>
+<tr>
+<td><code>scripts/build-calculator-site.test.ts</code></td>
+<td>The step that publishes calculator.theresewhite.com and book.theresewhite.com. Guards the ways it can publish a broken site while looking fine: leaving out <code>.nojekyll</code> (GitHub would then drop every script and stylesheet), publishing a page built for the main site&#39;s address, leaving out a file the page needs (such as the logo), publishing a link to a page the subdomain does not have, leaving out the book&#39;s PDF (the page only links to it after signup, so a scan of the page cannot find it), and giving the book&#39;s LinkedIn card the site&#39;s generic image instead of the cover.</td>
+</tr>
+<tr>
+<td><code>workers/review/test/worker.test.js</code></td>
+<td>The comments service behind the Feedback tab: that it answers only the two review pages, that a malformed thread name cannot read or overwrite anything else it stores, and that empty, oversized and malformed comments are refused.</td>
+</tr>
+<tr>
+<td><code>src/components/book-signup-form.test.ts</code></td>
+<td>Where a book signup came from, which is stored on the Loops contact: a tagged LinkedIn link, an untagged one (falls back to the referring site), and a visit from nowhere (<code>direct</code>).</td>
+</tr>
+<tr>
+<td><code>src/lib/site-config.test.ts</code></td>
+<td>The staging <code>noindex</code> switch. Fails in two directions: a crawlable duplicate competing with her live site, or the launched site shipping <code>noindex</code> and vanishing from search.</td>
+</tr>
+<tr>
+<td><code>src/app/sitemap.test.ts</code></td>
+<td>That every page reaches the sitemap or is on the documented exclusion list. A new page can ship, return 200, look fine, and never be submitted to a search engine — a failure with no symptom. The exclusion list is the durable part: it records <em>why</em> each absent route is absent.</td>
+</tr>
+<tr>
+<td><code>src/lib/page-metadata.test.ts</code></td>
+<td>What <code>pageMetadata()</code> produces: a page&#39;s own <code>og:title</code> rather than the site&#39;s, a canonical and <code>og:url</code> carrying the trailing slash, an <code>og:image</code> path with a real image extension, and <code>robots</code> omitted unless a page opts out.</td>
+</tr>
+<tr>
+<td><code>src/app/page-metadata-coverage.test.ts</code></td>
+<td>That the helper is actually <em>used</em>. A page setting only <code>title</code> inherits the root layout&#39;s entire card — the homepage&#39;s title, the homepage&#39;s URL, and an image GitHub Pages serves as <code>application/octet-stream</code>. Shipped twice before this existed.</td>
+</tr>
+<tr>
+<td><code>scripts/verify-built-output.test.ts</code></td>
+<td>The checker that reads the built site before it is published (<code>npm run verify:build</code>). Its own tests are written backwards: the examples fed to it are the broken pages that actually shipped, so if it ever stops catching them, it fails its own suite. Also covers the two ways a checker can lie — finding no pages and calling that a pass, and trusting a file named <code>.png</code> instead of reading its first bytes.</td>
+</tr>
+</tbody></table>
+<p>Deliberately <strong>not</strong> tested: page components and copy. Asserting that the copy
+is the copy is a maintenance cost with no regression behind it. If you can&#39;t
+name the failure a test prevents, don&#39;t add it.</p>
+<h2>Documentation sweep</h2>
+<p><code>/doc</code> keeps the docs in sync. Its surface for this project:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>README.md</code></td>
+<td>This file — update when top-level architecture changes</td>
+</tr>
+<tr>
+<td><code>CLAUDE.md</code></td>
+<td>How to write for James: plain English, consequences before mechanisms. Applies to commit messages, code comments, specs and post-mortems as well as conversation. <code>AGENTS.md</code> is rewritten by <code>next dev</code>, so put conventions here instead</td>
+</tr>
+<tr>
+<td><code>DEPLOY.md</code></td>
+<td>Deploy steps, DNS, the Wix redirect map, cutover checklist</td>
+</tr>
+<tr>
+<td><code>src/content/todos.ts</code></td>
+<td><strong>Admin data.</strong> Backs <code>/admin/todo</code>. Mark shipped items <code>done</code> rather than deleting them, add anything new, and bump <code>TODOS_UPDATED</code></td>
+</tr>
+<tr>
+<td><code>src/app/(site)/admin/page.tsx</code></td>
+<td>Page inventory, palette, type and test reference — refresh when routes, tokens or test counts change</td>
+</tr>
+<tr>
+<td><code>docs/solutions/**</code></td>
+<td>Post-mortems, one per solved problem. <strong>Append only</strong> — never edit a past write-up; a new occurrence gets a new file</td>
+</tr>
+</tbody></table>
+<p>There is no <code>CHANGELOG.md</code> or <code>ROADMAP.md</code>; the git log and <code>todos.ts</code> cover
+both. Don&#39;t create them without asking.</p>
+<p><strong>Since 2026-10-18 the site is a near-exact copy of the live Wix site</strong>, in
+design and in words, at the Wix addresses. James chose this for the first
+build; the redesign is a later phase, previewed at <code>/stylebible/compare/</code>. The
+copied words live in <code>src/content/wix-home.ts</code>, <code>src/content/wix/*.ts</code> and,
+for the blog, one Markdown file per post in <code>content/posts/</code> (the format
+TinaCMS edits, for when the blog moves to it). Wix&#39;s text is in
+<code>docs/wix-capture/</code>. The few deliberate differences from Wix are listed in
+the comments of each page and in PR #25.</p>
+<p>Two kinds of copy are not from Wix: the Collaborate page and the campaign
+landing pages are drafted, marked <code>DRAFT COPY</code> or <code>TODO(therese)</code> in
+<code>site.ts</code>, and await Therese&#39;s own words. Nothing biographical was invented
+for either. <code>site.ts</code> also still holds the first rebuild&#39;s edited copy, used by
+the landing pages and by Services and Process, which are off the menu.</p>
+<p>The conflict calculator is the opposite case — its copy is migrated, but from
+Therese&#39;s own calculator, <code>workplace-conflict-calculator-v2.html</code> in the repo
+root, rather than from Wix. Every word is hers, exactly as written.</p>
+<h2>Content that still needs a human</h2>
+<ul>
+<li><strong>Collaborate page</strong> — the whole page is drafted, not migrated; the Wix site
+has no equivalent. Highest priority open content item — see <code>collaborate-voice</code>
+in <code>todos.ts</code>.</li>
+<li><strong>Placeholders copied from Wix</strong> — &quot;[NUMBER] business days&quot;, &quot;Add
+subtitle.&quot; in blog posts, and similar. See <code>wix-placeholders</code> in
+<code>todos.ts</code>.</li>
+<li><strong>Privacy and terms</strong> — now the Wix text, which has not been reviewed by a lawyer either.</li>
+<li><strong>EEOC and Kenneth Cloke</strong> entries in <code>credentials</code> — read off cropped logo
+images, so worth confirming.</li>
+</ul>
+<h2>Design notes</h2>
+<p>Palette is carried over from the live Wix theme (<code>color_36</code>–<code>color_65</code>): deep
+teal <code>#22495A</code>, slate <code>#486573</code>, sand <code>#D8C7BD</code>, cream <code>#F4EFEB</code>, charcoal
+<code>#414141</code>. Dark mode is derived from the same hues rather than inverted.</p>
+<p>Tokens in <code>globals.css</code> are named for their <strong>role</strong>, not their color —
+<code>heading</code>, <code>btn-fg</code>, <code>band-fg</code> — because the color flips between themes and
+the role doesn&#39;t. Using color names here is how you end up with dark text on
+dark buttons.</p>
+<h2>Analytics and consent</h2>
+<p>Microsoft Clarity (<code>xxajqpw2g7</code>) and GA4 (<code>G-4QVRMZJVWS</code>) are both gated behind
+the cookie banner and only load in production builds. Nothing fires in <code>npm run dev</code>, and nothing fires until a visitor accepts — so GA4 will under-report
+compared to an ungated install. That is deliberate.</p>
+<p>Both the contact form and the Collaborate partner form carry
+<code>data-clarity-mask=&quot;True&quot;</code>: visitors describe confidential workplace
+conflicts there, and session replay must never capture it.</p>
+<h2>Forms</h2>
+<p>Static hosting means no server to receive a POST, so all three forms submit to
+Web3Forms. (The calculator used to be a fourth, with an email gate in front of
+its projections. The version that replaced it on 2026-10-16 collects nothing.) They split into two kinds:</p>
+<ul>
+<li><strong><code>/contact</code> and <code>/collaborate</code></strong> post as plain HTML with no JavaScript, so
+they work before hydration and with JS disabled, then redirect to a
+thank-you page.</li>
+<li><strong>The landing-page form</strong> submits with <code>fetch</code> and confirms in place. It
+lives on pages with no navigation, where leaving ends the visit.</li>
+</ul>
+<p>They share one repo variable, <code>NEXT_PUBLIC_WEB3FORMS_KEY</code>. Leave it unset and
+each renders contact details instead of a form that silently goes nowhere. The
+key is public by design: it ships in the page HTML and only identifies which
+verified inbox to deliver to.</p>
+<p>Each stamps a distinct subject line, so the three are filterable in one inbox —
+and the landing form also stamps which variant it came from, which is the only
+way to tell which design converted.</p>
+<p>Free tier is 250 submissions/month shared across all three. Mechanics and
+gotchas — the absolute <code>redirect</code> URL, the <code>botcheck</code> honeypot name — are in
+<code>DEPLOY.md</code> Step 5.</p>
+<h2>Not in scope (yet)</h2>
+<p>Blog, newsletter, pricing plans, and booking were all dropped from the Wix site
+by agreement.</p>
+<p>Two HTML files in the repo root are Therese&#39;s own standalone versions of the
+calculator. Neither is part of the build; both are provenance records.</p>
+<ul>
+<li><code>workplace-conflict-calculator-v2.html</code> is the current one, copied on
+2026-10-16 from the page she published at
+<a href="https://claude.ai/artifact/HVvFAnWMkWUqCfqhfaJ3Q3">https://claude.ai/artifact/HVvFAnWMkWUqCfqhfaJ3Q3</a>. The calculator&#39;s copy
+(the <code>calculator</code> export in <code>src/content/site.ts</code>), its arithmetic, and the
+figures in its tests all come from this file.</li>
+<li><code>workplace-conflict-calculator-COMPLETE.html</code> is the first version, which the
+site used until that date. It gave different numbers for the same situation,
+so it is kept in case anything she sent earlier quoted its figures.</li>
+</ul>
+<p>The calculator is also published on its own at
+<strong>calculator.theresewhite.com</strong>, because theresewhite.com is still on Wix.
+DEPLOY.md, &quot;The calculator&#39;s own address&quot;, explains how.</p>
+<p>The free guide, <em>From Meltdown to Resolution</em>, has its own signup page at
+<strong>book.theresewhite.com</strong>, for links in LinkedIn posts. Signups go to
+Therese&#39;s Loops account, each one recording which post sent it. DEPLOY.md,
+&quot;The free book&#39;s own address&quot;, explains how it works and how to tag links.</p>
+<p>Both subdomains were reviewed behind a password with a Feedback tab for
+comments and pins. That was turned off on 2026-10-26, when both pages were
+declared ready, so both are now open to anyone. DEPLOY.md, &quot;Reviewer
+feedback&quot;, explains how to turn it back on and where comments are kept.
+On calculator.theresewhite.com, &quot;Schedule Your Free Confidential
+Assessment&quot; opens Therese&#39;s Calendly booking page.</p>
+<p>The rebuilt pages use the Wix addresses, so their links survive the move with
+no redirect. The Wix addresses for pages that were not rebuilt are listed in
+<a href="/docs/deploy">DEPLOY.md</a> and must be handled at cutover, or those links break.</p>
+</div>
+</div>

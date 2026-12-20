@@ -1,0 +1,778 @@
+<div class="wrap wrap--prose">
+  <div class="stamp">
+    <b>Snapshot</b> of <code>DEPLOY.md</code> at commit <code>c8d5e63</code> (feat/ops-panel), taken Dec 20, 2026, 10:41 AM Pacific.
+    The live file is in the repo; if this looks out of date, it is. Re-run <code>npm run docs:sync</code> in <code>ops/</code>, then commit.
+  </div>
+  <div class="prose"><h1>Deploying to theresewhite.bahtzang.com</h1>
+<p>Static site on GitHub Pages. The live Wix site at <code>theresewhite.com</code> is
+untouched by everything below — no DNS record for <code>theresewhite.com</code> changes at
+any point.</p>
+<hr>
+<h2>Before you start</h2>
+<h3>DNS is managed in Squarespace — same as your other subdomains</h3>
+<p><code>bahtzang.com</code>&#39;s nameservers are <code>ns-cloud-b1..b4.googledomains.com</code> and its
+SOA hostmaster is <code>cloud-dns-hostmaster.google.com</code>. That looks like Google
+Cloud DNS, but it isn&#39;t a separate console you need to find: Squarespace
+acquired Google Domains, and migrated domains kept those nameservers.
+Squarespace operates the zone behind them. <strong>Add the record in Squarespace,
+exactly as you did for the others.</strong></p>
+<p>The proof is already live — this is the identical setup we&#39;re about to repeat:</p>
+<pre><code>$ dig +short CNAME shengchangmd.bahtzang.com
+thirstypig.github.io.
+
+$ dig +short CNAME tip.bahtzang.com
+fr52vqis.up.railway.app.
+</code></pre>
+<p>Do not change nameservers. <code>bahtzang.com</code> has live MX records on
+<code>privateemail.com</code>; switching nameservers without recreating them stops your
+email.</p>
+<h3>The repo has to be public (or you need GitHub Pro)</h3>
+<p>GitHub Pages only serves from <strong>private</strong> repositories on paid plans (Pro,
+Team, Enterprise). On the free plan the repo must be public.</p>
+<p>This repo contains her business copy, draft About text, and legal pages — no
+credentials, since everything sensitive is an environment variable. A public
+repo is defensible, but it is a real decision. GitHub Pro is $4/month if you&#39;d
+rather keep it private.</p>
+<hr>
+<h2>Step 1 — Push to GitHub</h2>
+<pre><code class="language-bash">git add -A
+git commit -m &quot;Rebuild theresewhite.com as a static Next.js site&quot;
+</code></pre>
+<p>Public repo (free Pages):</p>
+<pre><code class="language-bash">gh repo create theresewhite.com --public --source=. --remote=origin --push
+</code></pre>
+<p>Private repo (needs GitHub Pro):</p>
+<pre><code class="language-bash">gh repo create theresewhite.com --private --source=. --remote=origin --push
+</code></pre>
+<p>Check nothing sensitive shipped: <code>git ls-files | grep env</code> should return only
+<code>.env.example</code>.</p>
+<hr>
+<h2>Step 2 — Turn on Pages</h2>
+<ol>
+<li>Repo → <strong>Settings</strong> → <strong>Pages</strong>.</li>
+<li>Under <strong>Build and deployment</strong>, set <strong>Source</strong> to <strong>GitHub Actions</strong>.</li>
+</ol>
+<p>That&#39;s all. <code>.github/workflows/deploy.yml</code> is already in the repo and runs on
+every push to <code>main</code>. It builds the static export and publishes <code>out/</code>.</p>
+<p>Watch the first run under the <strong>Actions</strong> tab. It takes about two minutes.</p>
+<h3>What the build checks before it publishes</h3>
+<p>Six gates. The first five run before anything is uploaded and any of them
+failing stops the deploy, which is the point — each exists because the
+corresponding failure is otherwise silent. The sixth runs after publish and can
+only raise the alarm.</p>
+<ol>
+<li><strong>Pages source is <code>workflow</code>.</strong> Queries the Pages API and fails if the
+source has been switched to &quot;Deploy from a branch&quot;. Without this, that
+change breaks nothing until the <em>next</em> push, which then republishes the
+repo source as a Jekyll site while still returning 200.</li>
+<li><strong><code>npm run typecheck</code>.</strong> Runs <code>tsc --noEmit</code> over the whole project. The
+tests and the build both pass straight through type errors — on 2026-08-12
+a manual run caught one that all 66 tests had missed — so this is the only
+automatic check on types. It takes about three seconds.</li>
+<li><strong><code>npm test</code>.</strong> The unit suite. The calculator figures are pinned to a
+golden vector, the staging <code>noindex</code> switch is covered in both directions,
+every route is asserted to build its metadata through <code>pageMetadata()</code>, and
+the built-output auditor is itself tested against the broken shapes it has
+to catch.</li>
+<li><strong>Asset paths.</strong> Confirms <code>out/index.html</code> still addresses <code>/_next/*</code> from
+the site root. A stray <code>basePath</code> would 404 every stylesheet and script
+while the HTML kept returning 200.</li>
+<li><strong>Link-preview cards, and locked pages.</strong> <code>npm run verify:build</code> walks the
+built HTML and checks that every page names <code>/og.png</code>, advertises its own
+<code>og:url</code>, and carries its own <code>og:title</code> rather than the homepage&#39;s. A page
+that sets only a title and description inherits the whole homepage card,
+and nothing else in the toolchain notices. Since 2026-11-21 the same step
+checks that every page under <code>/admin</code> and <code>/stylebible</code> ships only its
+password screen, so a page that lost its lock stops the deploy instead of
+being published open (see &quot;The password on /admin and the style bible&quot;).</li>
+<li><strong>The served image header</strong> <em>(post-deploy)</em>. Fetches <code>og.png</code> from the live
+URL and fails unless it comes back as <code>image/png</code>. Next emits the generated
+image with no file extension and GitHub Pages types files by extension, so
+it was served as <code>application/octet-stream</code> — a valid PNG that every
+scraper drops. This one runs after the artifact is live, so it reports
+rather than prevents.</li>
+</ol>
+<p>Gate 5 is runnable locally: <code>npm run build &amp;&amp; npm run verify:build</code>.</p>
+<p>Background: <code>docs/solutions/deployment-issues/nextjs-static-export-github-pages-source-and-subpath.md</code>
+and <code>docs/solutions/deployment-issues/link-previews-open-graph-inheritance-and-image-content-type.md</code></p>
+<hr>
+<h2>Step 3 — Point the subdomain at it</h2>
+<p><strong>In Squarespace</strong> → Domains → <code>bahtzang.com</code> → DNS Settings → Add record.
+Your <code>gh</code> CLI is authenticated as <strong>thirstypig</strong>, so this is byte-for-byte the
+same record shape as <code>shengchangmd</code>:</p>
+<pre><code>Type:   CNAME
+Host:   theresewhite
+Data:   thirstypig.github.io.
+TTL:    300 (or leave default)
+</code></pre>
+<p>The value is your GitHub <strong>username</strong>, not the repo name — always
+<code>&lt;owner&gt;.github.io.</code> regardless of what the repo is called.</p>
+<p><strong>In GitHub:</strong> Settings → Pages → Custom domain → <code>theresewhite.bahtzang.com</code>.</p>
+<p>This has to be set in Settings (or via the API). A <code>CNAME</code> file in the built
+artifact does <strong>not</strong> set it — GitHub&#39;s docs are explicit that with a custom
+Actions workflow, &quot;no <code>CNAME</code> file is created, and any existing <code>CNAME</code> file is
+ignored and is not required.&quot; The widespread <code>touch out/CNAME</code> advice applies to
+branch-based deploys only.</p>
+<p><code>public/CNAME</code> is committed anyway, alongside <code>public/.nojekyll</code>: both are
+harmless, and both are the safety net if the Pages source is ever flipped to
+&quot;Deploy from a branch&quot;, where the legacy pipeline <em>does</em> read them.</p>
+<p>Wait for the DNS check to go green, then tick <strong>Enforce HTTPS</strong>. The
+certificate is issued automatically and can take up to an hour.</p>
+<pre><code class="language-bash">dig +short theresewhite.bahtzang.com
+</code></pre>
+<hr>
+<h2>Step 4 — Verify</h2>
+<pre><code class="language-bash">curl -sI https://theresewhite.bahtzang.com/ | head -3
+curl -s  https://theresewhite.bahtzang.com/robots.txt
+</code></pre>
+<p><code>robots.txt</code> <strong>must</strong> read <code>User-Agent: *</code> / <code>Disallow: /</code>. If it doesn&#39;t,
+<code>NEXT_PUBLIC_SITE_URL</code> in the workflow is wrong and the staging site is
+indexable — fix that before sharing the link anywhere.</p>
+<p>Then click through by hand: all five nav links, the FAQ accordion, the video,
+the cookie banner (accept, then reload, then reset it from the footer link),
+and the legal pages.</p>
+<hr>
+<h2>Step 5 — How the forms are wired</h2>
+<p>Already done — this section is reference, not a task.</p>
+<p>A static site has no server to receive a POST, so its one remaining form submits
+directly to <strong>Web3Forms</strong> (<a href="https://web3forms.com">https://web3forms.com</a>). The calculator used to
+have a fourth, an email gate in front of its projections; the version that
+replaced it on 2026-10-16 collects nothing.</p>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Submits as</th>
+<th>Subject line it sends</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>/collaborate</code></td>
+<td>plain HTML POST</td>
+<td>Partner inquiry from theresewhite.com</td>
+</tr>
+</tbody></table>
+<p>It needs no JavaScript at all: it works before hydration and with JS disabled,
+then redirects to a thank-you page. The contact form came off <code>/contact</code> on
+2026-10-17 (Contact now leads with Calendly; <code>src/components/contact-form.tsx</code>
+is kept, unused), and the <code>/lp/a</code> and <code>/lp/b</code> landing pages and their form
+were deleted on 2026-10-28, because calculator.theresewhite.com is the landing
+page in use.</p>
+<p>The <code>fetch</code> form confirms in place instead. It sits on pages with no
+navigation, where leaving ends the visit.</p>
+<p>The subjects differ on purpose: all three land in the same inbox, and a peer
+making an introduction should be distinguishable from an organization in
+crisis without opening the mail. The landing form also stamps which variant
+produced the lead, which is the only reason to run two.</p>
+<h3>The access key</h3>
+<p>One repository variable, <code>NEXT_PUBLIC_WEB3FORMS_KEY</code>, read by all three forms.</p>
+<p>Repo → Settings → Secrets and variables → <strong>Actions</strong> → <strong>Variables</strong> tab.
+Changing it needs a re-run (Actions → Deploy → Run workflow) because it is
+baked in at build time.</p>
+<p><strong>The key is public by design.</strong> It ships in the page HTML and only identifies
+which verified inbox to deliver to — it is not a secret. It lives in a repo
+variable so it can be rotated without a code change. Rotate it if it ever
+starts attracting spam.</p>
+<p>With the variable unset, the forms render contact details instead of a form
+that silently goes nowhere. That fallback is deliberate; if you ever see phone
+and email where a form should be, the key is missing.</p>
+<h3>Things worth knowing</h3>
+<ul>
+<li>The <code>redirect</code> field must be an <strong>absolute</strong> <code>https</code> URL ending in a slash —
+a relative path is ignored and the visitor lands on Web3Forms&#39; own success
+page. It is built from <code>SITE_URL</code>, so it follows whichever domain the build
+targets. Only the two plain-HTML forms use it; the <code>fetch</code> ones never
+navigate.</li>
+<li>The honeypot field must be named exactly <code>botcheck</code>. A differently named
+decoy is submitted as ordinary form data and ignored.</li>
+<li>The free tier is <strong>250 submissions/month, shared across all three forms</strong>.</li>
+<li>Web3Forms is already listed as a processor in <code>src/content/legal.ts</code>.
+Changing providers means updating that disclosure too.</li>
+</ul>
+<hr>
+<h2>The calculator&#39;s own address: calculator.theresewhite.com</h2>
+<p>theresewhite.com is still on Wix, and its DNS is run by Wix (its name servers
+are <code>ns2.wixdns.net</code> and <code>ns3.wixdns.net</code>). So until the cutover, the conflict
+calculator has its own address on a subdomain, served free by GitHub Pages
+from a second repository, <strong>thirstypig/theresewhite-calculator</strong>.</p>
+<p>Nothing is maintained in that repository by hand. Every deploy of this one
+also runs the <code>calculator-site</code> job in <code>.github/workflows/deploy.yml</code>, which:</p>
+<ol>
+<li>builds the site a second time with
+<code>NEXT_PUBLIC_SITE_URL=https://calculator.theresewhite.com</code>;</li>
+<li>keeps only the calculator page (<code>src/app/(landing)/calculator/page.tsx</code>),
+its scripts and styles, the link-preview image and the tab icon, using
+<code>scripts/build-calculator-site.mjs</code>;</li>
+<li>runs the same link-preview audit as the main site on that one page; and</li>
+<li>replaces that repository&#39;s <code>gh-pages</code> branch with the result.</li>
+</ol>
+<p>It runs after the main build&#39;s checks, so a type error or failing test stops
+both. If it fails, the main site still deploys; only the subdomain stays on its
+previous version.</p>
+<p>Two differences from the main site, both deliberate:</p>
+<ul>
+<li><strong>That repository publishes from a branch</strong>, not from GitHub Actions — the
+opposite of what gate 1 enforces here. A branch is simpler to push to from
+another repository. The cost is that GitHub runs Jekyll over it, which drops
+the <code>_next</code> folder holding every script and stylesheet unless a <code>.nojekyll</code>
+file is present. The assembly script always writes one, and
+<code>scripts/build-calculator-site.test.ts</code> fails if it ever stops.</li>
+<li><strong>It wears the live Wix site&#39;s look, not the rebuild&#39;s</strong>: Arial with
+black Arial Bold headlines, the Wix gray and blues, pill buttons, and the
+live site&#39;s own header (her logo, <code>public/brand/therese-white-logo.webp</code>,
+and its menu) and footer, every link going to the live page of that name.
+It sits beside the Wix site until the cutover, so it should look like part
+of it. The colors are the <code>.lp-wix</code> theme in <code>globals.css</code>; the header and footer are <code>src/components/live-site-chrome.tsx</code>.
+The one thing not matched exactly is the button lettering: the live site
+uses Lulo Clean, a font Wix licenses only for its own sites, so the buttons
+use bold capitals in Arial with wide spacing instead.</li>
+<li><strong>The page is <code>noindex</code>.</strong> The subdomain is for links in ads and messages,
+not search; after the cutover, <code>/conflict-calculator</code> on the main site is the
+page meant to be found.</li>
+</ul>
+<h3>One-time setup</h3>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Where</th>
+<th>Who</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Create the public repository <code>thirstypig/theresewhite-calculator</code></td>
+<td>GitHub</td>
+<td>Done 2026-10-16</td>
+</tr>
+<tr>
+<td>Add a deploy key that can write to that repository only, and store its private half as the <code>CALCULATOR_DEPLOY_KEY</code> secret here</td>
+<td>GitHub</td>
+<td>Done 2026-10-16</td>
+</tr>
+<tr>
+<td>After the first deploy creates the <code>gh-pages</code> branch: Settings → Pages → Deploy from a branch → <code>gh-pages</code>, <code>/ (root)</code>; custom domain <code>calculator.theresewhite.com</code>; Enforce HTTPS</td>
+<td>That repository</td>
+<td>Done 2026-10-16</td>
+</tr>
+<tr>
+<td>Add a DNS record: type <strong>CNAME</strong>, host <strong><code>calculator</code></strong>, value <strong><code>thirstypig.github.io</code></strong></td>
+<td>Therese&#39;s Wix account → Domains → theresewhite.com → DNS records</td>
+<td>Done 2026-10-16</td>
+</tr>
+<tr>
+<td>Point the Wix home page&#39;s &quot;Click To See Your Numbers&quot; button at <code>https://calculator.theresewhite.com</code> (it opens the claude.ai artifact today)</td>
+<td>Wix editor</td>
+<td>Done 2026-10-16; the link was gone again by 2026-10-22, so nothing on Wix links here now</td>
+</tr>
+</tbody></table>
+<p><strong>If the security certificate stalls.</strong> On 2026-10-16 GitHub went 40 minutes
+without requesting one, even though its own domain check (the API&#39;s
+<code>/pages/health</code>) reported the domain valid and eligible. Removing the custom
+domain and adding it back got a certificate issued within a minute. In that
+repository: Settings → Pages → Remove the custom domain, then enter
+<code>calculator.theresewhite.com</code> again and Save. It adds two commits to
+<code>gh-pages</code> (Delete CNAME, Create CNAME), which the next deploy replaces.
+The full story, with three other ways this setup can look finished and not
+be, is in <code>docs/solutions/deployment-issues/second-pages-site-from-one-static-export.md</code>.</p>
+<p>Without the DNS record the page has no working address. It is not usable
+at <code>thirstypig.github.io/theresewhite-calculator/</code> either, because the page
+loads its files from the root of whatever domain serves it.</p>
+<p>If the deploy key is ever lost or rotated: create a new key pair, add the public
+half under that repository&#39;s Settings → Deploy keys with <strong>write access</strong>, and
+replace the <code>CALCULATOR_DEPLOY_KEY</code> secret here with the private half.</p>
+<h3>At cutover</h3>
+<p>The subdomain must keep working, because ads and messages will have linked to
+it. Replace its contents with a page that redirects to
+<code>https://www.theresewhite.com/conflict-calculator/</code>, then delete the
+<code>calculator-site</code> job, the <code>(landing)/calculator</code> route and the assembly
+script. Change the calculator&#39;s &quot;Schedule Your Free Confidential Assessment&quot;
+button, which now goes to the Wix home page, only once the main site is live.</p>
+<hr>
+<h2>The free book&#39;s own address: book.theresewhite.com</h2>
+<p>A one-page site that gives away Therese&#39;s guide, <em>From Meltdown to
+Resolution</em> (24 pages, PDF), in exchange for a first name and an email, so
+that LinkedIn posts have somewhere to send people. It is built and published
+exactly like the calculator above, from a third repository,
+<strong>thirstypig/theresewhite-book</strong>, by the <code>book-site</code> job in
+<code>.github/workflows/deploy.yml</code>. The page&#39;s source is
+<code>src/app/(landing)/book/page.tsx</code>; its words are <code>src/content/book.ts</code>.</p>
+<p>What happens when someone signs up:</p>
+<ol>
+<li>Their first and last name and email go to <strong>Therese&#39;s Loops account</strong>
+(team &quot;L. Therese White&quot;), through Loops&#39; public form address. Its id is
+the <code>NEXT_PUBLIC_LOOPS_FORM_ID</code> repository variable. The page needs no
+Loops password or API key to do this.</li>
+<li><strong>Where they came from goes with them</strong>, into four Loops custom contact
+properties: <code>utmSource</code>, <code>utmMedium</code>, <code>utmCampaign</code>, <code>utmContent</code>. These
+are read from the link they clicked (see &quot;Tagging LinkedIn links&quot; below).
+With no tags, <code>utmSource</code> holds the site that sent them (<code>linkedin.com</code>,
+say) or <code>direct</code>.</li>
+<li>They join the <strong>Field Notes</strong> mailing list (<code>NEXT_PUBLIC_LOOPS_LIST_ID</code>),
+which gets the monthly newsletter.</li>
+<li>Loops starts the <strong>&quot;Book download + Underneath Every Complaint&quot;</strong>
+workflow: the book email with the PDF link at once, then a 7-email series
+on days 0, 2, 5, 8, 12, 16 and 21.</li>
+<li>The page swaps the form for a <strong>Download</strong> button, the line &quot;A copy is on
+its way to your inbox too.&quot;, and a link to her booking calendar. The PDF
+is <code>public/book/from-meltdown-to-resolution.pdf</code>, compressed from the
+8.4 MB original to 0.8 MB.</li>
+<li>If they accepted the cookie banner, Google Analytics records a
+<code>generate_lead</code> event carrying the same four values.</li>
+</ol>
+<p>Why the Loops fields matter more than Google Analytics here: Analytics only
+counts visitors who click Accept on the cookie banner, so it misses everyone
+who ignores it. The Loops record has the source for every person who signs
+up.</p>
+<p>What anyone can do with the PDF: its address is public, so someone could pass
+the direct link around without filling in the form. That was accepted in
+exchange for an instant download.</p>
+<h3>Tagging LinkedIn links</h3>
+<p>Every post should link to the page with tags on the end, so each signup
+records which post produced it:</p>
+<pre><code>https://book.theresewhite.com/?utm_source=linkedin&amp;utm_medium=social&amp;utm_campaign=meltdown-launch&amp;utm_content=2026-10-28-post
+</code></pre>
+<ul>
+<li><code>utm_source</code>: where the link is posted (<code>linkedin</code>, <code>newsletter</code>, <code>email</code>).</li>
+<li><code>utm_medium</code>: the kind of channel (<code>social</code>, <code>email</code>, <code>paid</code>).</li>
+<li><code>utm_campaign</code>: the push this belongs to (<code>meltdown-launch</code>).</li>
+<li><code>utm_content</code>: which post. Use the date it went out, or a short name, so
+two posts in the same campaign can be told apart.</li>
+</ul>
+<p>Use lowercase and hyphens, and reuse the exact same words every time, because
+<code>LinkedIn</code> and <code>linkedin</code> count as two different sources.</p>
+<h3>Loops, step by step</h3>
+<p>Therese&#39;s email moved from Kit to Loops on 2026-12-02, and the Kit account
+was closed. The Loops setup, all done on 2026-12-02:</p>
+<ol>
+<li><strong>The team</strong> is &quot;L. Therese White&quot; (formerly named &quot;Pasadena Works&quot;).</li>
+<li><strong>Sending domain:</strong> <code>theresewhite.com</code>, so email comes from
+<a href="mailto:therese@theresewhite.com">therese@theresewhite.com</a> with replies to the same address. Its DNS
+records are in Wix: three DKIM CNAMEs (<code>…._domainkey</code>), a
+<code>_loops-verification</code> TXT, and an MX and an SPF TXT on <code>envelope</code>. DMARC
+reuses the domain&#39;s existing record. Therese&#39;s Google mail records (the
+root MX and SPF) were not touched. Older records on <code>mail.theresewhite.com</code>
+from a first setup are no longer used.</li>
+<li><strong>The Field Notes mailing list</strong> (public, id <code>cmx6dfd911ka70k3seizsfn61</code>).
+Forms can only add people to public lists.</li>
+<li><strong>Four custom contact properties:</strong> <code>utmSource</code>, <code>utmMedium</code>,
+<code>utmCampaign</code>, <code>utmContent</code>.</li>
+<li><strong>The welcome workflow</strong>, &quot;Book download + Underneath Every Complaint&quot;,
+triggered by &quot;Contact added&quot; and limited to the Field Notes list. It
+starts only for new signups, not for contacts added any other way.</li>
+<li><strong>The form id</strong> (<code>cmwu44fl005100j4ayz3hnxa8</code>) comes from Loops → Forms →
+Settings tab → Form Endpoint. It and the list id are the
+<code>NEXT_PUBLIC_LOOPS_FORM_ID</code> and <code>NEXT_PUBLIC_LOOPS_LIST_ID</code> repository
+variables (this repository → Settings → Secrets and variables → Actions →
+Variables). Changing either needs a fresh run of &quot;Deploy to GitHub
+Pages&quot; to reach the page.</li>
+<li><strong>Field Notes issues</strong> are Loops campaigns sent to the Field Notes list on
+the first Tuesday of each month, drafted by Claude and sent only after
+James approves (<code>scripts/field-notes/</code>).</li>
+</ol>
+<p>To test: sign up through a tagged link with a <code>+test</code> address. In Loops the
+contact should appear on the Field Notes list with the four properties
+filled in, and the book email should arrive within minutes. Delete the test
+contact afterward so it doesn&#39;t receive the series and the newsletter.</p>
+<h3>At cutover</h3>
+<p>Like the calculator, the address must keep working, because LinkedIn posts
+will have linked to it. The page can move to <code>/book</code> on the main site and the
+subdomain become a redirect to it, keeping the tags on the link.</p>
+<hr>
+<h2>The password on /admin and the style bible</h2>
+<p>One password opens <code>/admin</code>, <code>/admin/todo</code> and every page under
+<code>/stylebible</code>: the style bible, the two sample homepages (<code>/stylebible/home</code>
+and <code>/stylebible/home-new</code>) and the comparison page (<code>/stylebible/compare</code>).
+The style bible pages were locked on 2026-11-21. They are for James, Therese
+and Bill; the bible criticizes the current design in plain terms and the
+samples are unapproved drafts, so none of it should be readable by a visitor
+who finds the address.</p>
+<p>Entering the password once opens all of those pages for as long as the
+browser tab stays open. A new tab asks again.</p>
+<p>What it is, and is not:</p>
+<ul>
+<li><strong>It is not security.</strong> The lock runs in the visitor&#39;s browser. The page a
+visitor receives shows only the password screen, but the page&#39;s words still
+travel with it as data, and this repository is public on GitHub. It keeps
+visitors and search engines out. Nothing confidential belongs on these
+pages.</li>
+<li><strong>It is not the review password.</strong> The next section describes a separate
+password screen with a Feedback tab, used on book.theresewhite.com and
+calculator.theresewhite.com while they were under review. The two share
+nothing.</li>
+<li><strong>New pages are locked without anyone remembering to.</strong> The lock for the
+style bible lives in one file, <code>src/app/(landing)/stylebible/layout.tsx</code>,
+which covers everything in that folder. Pages under <code>/admin</code> wrap
+themselves in <code>&lt;AdminGate&gt;</code> (<code>src/components/admin-gate.tsx</code>).</li>
+<li><strong>The deploy checks it.</strong> <code>npm run verify:build</code> reads the built pages and
+fails if any page under <code>/admin</code> or <code>/stylebible</code> would be published
+showing more than its password screen.</li>
+</ul>
+<h3>Changing the password</h3>
+<p>Until it is changed, the password is the one the site was built with. That
+password is written in this project&#39;s public history, so treat it as known.</p>
+<p>In your own terminal (not through Claude, so the password is never written
+into a chat log), from the project folder, run:</p>
+<pre><code>scripts/set-admin-password.sh
+</code></pre>
+<p>It asks for the new password twice without showing it and saves only a
+scrambled copy (a SHA-256 hash) as the <code>NEXT_PUBLIC_ADMIN_PASSWORD_HASH</code>
+repository variable. Then push to <code>main</code>, or run the deploy
+(<code>gh workflow run deploy.yml</code>). Once that deploy finishes, the new password
+works and the old one stops working. Two delays to expect: a browser can
+hold the previous copy of the site for up to ten minutes, and a tab that was
+already unlocked stays open until it is closed.</p>
+<ul>
+<li><strong>The match is exact.</strong> Capital letters and spaces count.</li>
+<li><strong>Pick a few random words, not one short word.</strong> The scrambled copy ships
+in the page, and a short or common password can be worked out from it.</li>
+<li><strong>To go back to the built-in password,</strong> delete the variable (GitHub →
+Settings → Secrets and variables → Actions → Variables) and run the deploy.</li>
+<li><strong>If the variable is ever set to something that is not a hash,</strong> the build
+fails with a message naming it. That is deliberate: the alternative is to
+keep the old password quietly while you believe it changed.</li>
+<li><strong>Never write the password itself</strong> in a file in this project, a to-do, a
+commit message or a chat.</li>
+</ul>
+<hr>
+<h2>Reviewer feedback: a password screen and a Feedback tab</h2>
+<p>While book.theresewhite.com and calculator.theresewhite.com are unannounced,
+both can be put behind a <strong>review password</strong>, and reviewers get a yellow
+<strong>Feedback</strong> tab on the right edge of the window, at mid-height. It opens a
+panel where they leave comments on the page, or use <strong>Pin on page</strong> to click
+a spot and leave a comment pinned there. Everyone with the password sees all
+comments, with the time each was left. Adapted from the same tool on
+1234.pasadenaworks.com and vipok.pasadenaworks.com (the vipok project&#39;s
+version).</p>
+<p>What it is, and is not:</p>
+<ul>
+<li><strong>The password screen is not security.</strong> It runs in the visitor&#39;s browser
+and the page&#39;s code is public, so a determined person can get past it. It
+keeps casual visitors and search engines out of an unfinished page. Nothing
+confidential should go on either page or in a comment.</li>
+<li><strong>It only touches the two subdomains.</strong> It is added when the deploy
+assembles them (<code>addReviewOverlay</code> in <code>scripts/build-calculator-site.mjs</code>),
+never to the main site. The scripts are <code>review/gate.js</code> (password screen)
+and <code>review/overlay.js</code> (Feedback tab and pins).</li>
+<li><strong>Pins are placed by position on the whole page</strong>, so a pin left on a
+desktop can sit off target on a phone, where the page is laid out
+differently. Each page has one comment thread: <code>book:en:home</code> and
+<code>calculator:en:home</code>.</li>
+</ul>
+<h3>Turning it on, changing the password, turning it off</h3>
+<p><strong>Currently off</strong> (since 2026-10-26, when both pages were declared ready to
+launch). Both pages are open to anyone, with no Feedback tab.</p>
+<ul>
+<li><strong>On, or a new password:</strong> in your own terminal (not through Claude, so the
+password is never written into a chat log), from the project folder, run
+<code>scripts/set-review-passphrase.sh</code>. It asks twice without showing what you
+type and saves only a scrambled version (a SHA-256 hash) as the
+<code>REVIEW_PASSPHRASE_HASH</code> repository variable. Then run the deploy
+(<code>gh workflow run deploy.yml</code>, or push to <code>main</code>). Capital letters and
+spaces at either end are ignored. A new password locks everyone out until
+they enter it.</li>
+<li><strong>Off:</strong> delete <code>REVIEW_PASSPHRASE_HASH</code> (GitHub → Settings → Secrets and
+variables → Actions → Variables) and run the deploy. Both pages then
+publish open, with no Feedback tab. Do this before the book page goes on
+LinkedIn or the calculator is linked from anywhere.</li>
+</ul>
+<h3>Where comments are stored</h3>
+<p>A small Cloudflare service, <strong>theresewhite-review</strong>, at
+<code>https://theresewhite-review.jimmyc316.workers.dev</code>, on James&#39;s Cloudflare
+account (free plan), with its own storage, <code>theresewhite-review-COMMENTS</code>.
+Source: <code>workers/review/</code>. It answers only the two pages&#39; addresses; other
+websites get &quot;Origin not allowed&quot;. Its address is a public endpoint all the
+same (the limit stops other websites, not scripts), so treat comments as
+readable by anyone who looks.</p>
+<ul>
+<li><strong>Reading the comments:</strong>
+<code>curl -H &#39;Origin: https://book.theresewhite.com&#39; &#39;https://theresewhite-review.jimmyc316.workers.dev/comments?thread=book:en:home&#39;</code>
+(and <code>calculator:en:home</code> for the calculator).</li>
+<li><strong>Clearing handled comments:</strong> the service has no delete. From
+<code>workers/review/</code>, either delete a whole thread with
+<code>npx wrangler kv key delete &quot;book:en:home&quot; --namespace-id a422a6b15df142ef8229dba0f39199de --remote</code>,
+or save the comments to keep as a JSON list (oldest first) and replace the
+thread with
+<code>npx wrangler kv key put &quot;book:en:home&quot; --path=keep.json --namespace-id a422a6b15df142ef8229dba0f39199de --remote</code>.
+Save a copy of the thread first.</li>
+<li><strong>Working out what a pin points at:</strong> pins are numbered oldest first,
+counting only pinned comments, and a reviewer&#39;s &quot;pin #14&quot; means that
+number in the Feedback tab at the time. Numbers shift once older comments
+are cleared. Each pin is stored as a percentage across and down the whole
+page, so open the live page at desktop width (1440 pixels wide worked on
+2026-10-25), unlock it, and look at where the pins land. On the
+calculator, the results column on the right stays on screen while the
+reviewer scrolls, so a pin there can look like it is in empty space; it
+belongs to whatever in that column was beside it when they clicked.</li>
+<li><strong>If a save to the store fails</strong> with &quot;Authentication error [code:
+10000]&quot;, run the same command again. On 2026-10-25 and 2026-10-26 the
+first write of the session failed this way and the retry worked. Always
+read the thread back afterwards to confirm.</li>
+<li><strong>Changing the service:</strong> edit <code>workers/review/</code>, run its tests
+(<code>npx vitest run workers</code>), then <code>npx wrangler deploy</code> from that folder.
+Deploying is a production action.</li>
+<li><strong>Comments don&#39;t work on a local copy</strong> of the page: the service only
+answers the two real addresses. To try the whole thing locally, run a local
+copy of the service:
+<code>(cd workers/review &amp;&amp; npx wrangler dev --local --port 8787 --var ALLOWED_ORIGINS:http://localhost:4324)</code>,
+build the page with <code>REVIEW_API=http://localhost:8787</code> and a
+<code>REVIEW_PASSPHRASE_HASH</code>, and serve it on port 4324.</li>
+</ul>
+<hr>
+<h2>Review staging site (white.pasadenaworks.com)</h2>
+<p>A second copy of the whole site, for Bill and Therese to review things
+before they go live, modeled on the 1234 Ortho-K review copy
+(1234.pasadenaworks.com). It is the same code as the production site, built
+with one switch turned on, <code>SITE_MODE=review</code>. In the code that switch is
+the single <code>REVIEW</code> value in <code>src/lib/site-mode.ts</code>. With it on, every page
+gets:</p>
+<ul>
+<li><strong>A password screen.</strong> Reviewers type the password once per browser.
+Capitals don&#39;t matter. Only a scrambled copy of the password is in this
+repository, in <code>review/site/passphrase.json</code>; the password itself is never
+written here. To change it, run <code>scripts/set-review-site-passphrase.sh</code> in
+the Terminal app, commit the file, and rebuild. <strong>This is not security:</strong>
+it keeps casual visitors and search engines out, and nothing more. Never
+put anything confidential on the review copy.</li>
+<li><strong>A noindex tag</strong>, so search engines leave it alone even if they find it.</li>
+<li><strong>A purple Feedback tab</strong> on the right edge, just above the middle. It
+opens a panel with instructions, a box for comments on the whole page,
+and &quot;Pin on page&quot; for comments on one spot. Each page has its own
+comments. At the bottom, a link to the <strong>feedback log</strong>
+(<code>/_review/comments.html</code>), which lists every comment with its page, the
+date it was made, and whether it has been addressed.</li>
+<li><strong>A green Review tab</strong> just below it, listing everything waiting for
+review, each with a link to its page. The list comes from
+<code>review/registry.json</code> (see that file&#39;s own notes for how to add an item).</li>
+</ul>
+<p>Nothing review-only is in <code>public/</code>, so none of it can reach the production
+build by accident. The files live in <code>review/</code> and
+<code>scripts/build-review-site.mjs</code> copies them in after the review build.</p>
+<h3>How the production site is protected</h3>
+<p>The production deploy (<code>.github/workflows/deploy.yml</code>) runs
+<code>scripts/draft-guard.mjs</code> after the build. It <strong>stops the deploy</strong> if the
+production build contains anything from the review copy: its files, the
+password screen or either tab, &quot;to confirm&quot; highlights, a page listed as
+review-only in <code>review/registry.json</code>, a link to one, or a sentence listed
+there as proposed wording.</p>
+<p>For every pull request that changes the review copy, also prove the
+production site didn&#39;t change at all: build production on <code>main</code> and on the
+branch, then run <code>node scripts/compare-dist.mjs &lt;main&#39;s out&gt; &lt;branch&#39;s out&gt;</code>.
+It must print <code>identical</code>. It ignores only the random build number Next.js
+gives every build; any other difference is a real change to the live site.</p>
+<p>The browser tests check both builds: <code>npm run e2e:build</code> (two full builds,
+a few minutes), then <code>npm run test:e2e</code>. The production tests check none of
+the review tools are there; the review tests check they all work, with the
+comment service faked. To also test the real password, run
+<code>REVIEW_PASSPHRASE=&lt;the password&gt; npm run test:e2e</code> (it stays in your
+terminal, not in a file).</p>
+<h3>Rebuilding the review copy</h3>
+<p>The review copy is not rebuilt on every push. Start it by hand:
+<code>gh workflow run deploy-review.yml</code>, or Actions → &quot;Deploy the review copy&quot;
+→ Run workflow. <strong>Always start a fresh run; don&#39;t press Re-run on an old
+one.</strong> An old run builds the code as it was then, and repeated reruns pile
+up old copies of the site on GitHub.</p>
+<h3>Comments: reading them and marking them addressed</h3>
+<p>Comments go to the same Cloudflare service as the book and calculator pages
+(theresewhite-review, above), one thread per page: <code>white:en:home</code> for <code>/</code>,
+<code>white:en:about-therese</code> for <code>/about-therese/</code>, <code>white:en:blog_my-post</code> for
+<code>/blog/my-post/</code>.</p>
+<ul>
+<li><code>node scripts/review-comments.mjs list</code> shows open comments, each with
+its page, date, thread and id. Add <code>--all</code> to include addressed ones.</li>
+<li><code>node scripts/review-comments.mjs resolve &lt;thread&gt; &lt;id&gt; --note &quot;What we changed&quot;</code>
+marks one addressed. It disappears from its page and its pin goes away,
+and the feedback log shows it as &quot;Addressed&quot; with the date. Nothing is
+deleted. <code>reopen &lt;thread&gt; &lt;id&gt;</code> undoes it.</li>
+<li>Marking comments addressed needs the service&#39;s <code>RESOLVE_TOKEN</code> secret.
+The script reads it from <code>~/.config/theresewhite/resolve-token</code> (one line,
+nothing else). It is never stored in this repository.</li>
+</ul>
+<h3>One-time setup</h3>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Where</th>
+<th>Who</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DNS record: type <strong>CNAME</strong>, host <strong><code>white</code></strong>, value <strong><code>thirstypig.github.io</code></strong>. Leave the email records (MX, SPF) alone.</td>
+<td>Squarespace → Domains → pasadenaworks.com → DNS</td>
+<td>James, done 2026-12-01</td>
+</tr>
+<tr>
+<td>Create the public repository <code>thirstypig/theresewhite-review</code></td>
+<td>GitHub</td>
+<td>Done 2026-12-01</td>
+</tr>
+<tr>
+<td>Add a deploy key that can write to that repository only, and store its private half as the <code>REVIEW_DEPLOY_KEY</code> secret here</td>
+<td>GitHub</td>
+<td>Done 2026-12-01</td>
+</tr>
+<tr>
+<td>After the first run creates the <code>gh-pages</code> branch: Settings → Pages → Deploy from a branch → <code>gh-pages</code>, <code>/ (root)</code>; custom domain <code>white.pasadenaworks.com</code>; Enforce HTTPS</td>
+<td>That repository</td>
+<td>Done 2026-12-01</td>
+</tr>
+<tr>
+<td>Deploy the updated comment service, which adds the review copy&#39;s address, the feedback log&#39;s listing and &quot;mark addressed&quot;: <code>npx wrangler deploy</code> from <code>workers/review/</code></td>
+<td>Cloudflare</td>
+<td>Done 2026-12-01</td>
+</tr>
+<tr>
+<td>Create the <code>RESOLVE_TOKEN</code> secret (<code>npx wrangler secret put RESOLVE_TOKEN</code> from <code>workers/review/</code>) and save the same value in <code>~/.config/theresewhite/resolve-token</code></td>
+<td>Cloudflare, and James&#39;s Mac</td>
+<td>Done 2026-12-01</td>
+</tr>
+<tr>
+<td>Deploy the comment service again for approvals (<code>/approvals</code>, <code>/approvals/set</code>): <code>npx wrangler deploy</code> from <code>workers/review/</code></td>
+<td>Cloudflare</td>
+<td>Waiting for James&#39;s OK (production action)</td>
+</tr>
+</tbody></table>
+<p>Until that last deploy, the Approve buttons show but can&#39;t save an
+approval: the service doesn&#39;t know the approvals routes yet. Everything
+else works.</p>
+<h3>New content: drafts, approval, and posting</h3>
+<p>New pages, blog posts and LinkedIn posts are written on the review copy
+first, and nothing is posted until Therese or Bill approves it (James,
+2026-12-01). Content first; design comes later.</p>
+<p><strong>Where things live</strong></p>
+<ul>
+<li><strong>Draft pages</strong> are real pages at their future addresses, built only in
+the review build. A file named <code>page.review.tsx</code> (for example
+<code>src/app/(site)/how-it-works/page.review.tsx</code>) is a page only when
+<code>SITE_MODE=review</code> (see <code>next.config.ts</code>); in production it doesn&#39;t exist.
+Their words are in <code>src/review/</code> (<code>services.tsx</code>, <code>pages.tsx</code>). The one
+exception is <code>/services/</code>, which already exists in production as an
+older unlinked page: <code>src/app/(site)/services/page.tsx</code> shows the draft
+only in the review build.</li>
+<li><strong>Draft blog posts</strong> are in <code>content/posts-drafts/</code>. Only the review
+build reads that folder. Going live means moving the file into
+<code>content/posts/</code>.</li>
+<li><strong>LinkedIn drafts</strong> are in <code>review/program/linkedin/</code>, one file each,
+with a planned date. They appear only on the content calendar
+(<code>/_review/calendar.html</code>), in full, with a character count and a &quot;Copy
+text&quot; button that copies the post exactly as it would be posted.</li>
+<li><strong>Everything is listed</strong> in <code>review/registry.json</code> with an id, a status
+and, for posts, a planned date. That list feeds the green Review tab, the
+status banners and the calendar. A draft page or blog post must also be
+listed under <code>reviewOnlyRoutes</code>, or the review build refuses to finish.</li>
+<li><strong>&quot;To confirm&quot; highlights.</strong> Anything Therese hasn&#39;t said herself (a
+figure, a fact, a service) is highlighted yellow and links to a numbered
+question on <code>/questions/</code> (from <code>src/review/questions.ts</code>). In a post it
+is written <code>[[Q3: the words]]</code>; in a page, <code>&lt;Gap q={3}&gt;the words&lt;/Gap&gt;</code>.
+Question numbers never change once used.</li>
+<li><strong>Styling.</strong> Draft pages don&#39;t use Tailwind classes. Tailwind builds the
+production stylesheet from every word in the project, so draft prose
+would quietly change the live site. <code>src/app/globals.css</code> tells it to
+skip <code>src/review/</code>, every <code>page.review.tsx</code>, <code>content/posts-drafts/</code> and
+<code>review/program/</code>; drafts use <code>src/review/draft-styles.ts</code> instead.</li>
+</ul>
+<p><strong>Status, approval, and posting</strong></p>
+<ol>
+<li>Every draft shows <strong>&quot;Not published — needs review&quot;</strong> at the top (on the
+calendar, under each post), with <strong>Approve as Therese</strong> and <strong>Approve as
+Bill</strong> buttons. Clicking one asks once more before saving.</li>
+<li>Once approved it shows <strong>&quot;Approved — OK to post (by Therese, Dec 3,
+2026)&quot;</strong>, on the page, in the Review tab and on the calendar.</li>
+<li><strong>A person posts it.</strong> For LinkedIn: copy the text from the calendar and
+schedule it in LinkedIn for its planned date. For a blog post or page:
+it goes live on the site (on Wix until cutover) by James, in a normal
+pull request.</li>
+<li><strong>Then mark it posted:</strong> <code>node scripts/review-comments.mjs posted &lt;id&gt;</code>.
+It then shows <strong>&quot;Posted (date)&quot;</strong>. Other commands:
+<code>approvals</code> (what&#39;s approved or posted), <code>approve &lt;id&gt; &lt;Therese|Bill&gt;</code>
+(record an approval given by email or phone), <code>unapprove &lt;id&gt;</code> (back to
+needs review). All but <code>approvals</code> need the resolve token.</li>
+</ol>
+<p>The approval buttons are on the review copy, behind its password, so
+anyone with the password could press them. That&#39;s acceptable for two
+reviewers; it is not a signature.</p>
+<p><strong>Proposals shown on the review copy only</strong></p>
+<ul>
+<li><strong>Menus.</strong> The top menu shows the proposed structure (Services with each
+service under it, How It Works, About, Case Studies, Insights, Resources,
+FAQ, Book an Assessment) and the footer gains four columns. Both carry a
+purple &quot;Proposed menu&quot; badge. The live menus in
+<code>src/content/wix/chrome.ts</code> are untouched.</li>
+<li><strong>Service links.</strong> The first mention of each service on a page links to
+its service page, with a dotted purple underline. First mention only, the
+usual SEO practice.</li>
+<li>Both are drawn by <code>review/program/proposals.js</code> after the page loads, so
+the production pages are byte-for-byte unchanged.</li>
+</ul>
+<hr>
+<h2>Step 6 — Later: cutting over to theresewhite.com</h2>
+<p>Not yet — only when the design is approved.</p>
+<ol>
+<li><p>Change <code>NEXT_PUBLIC_SITE_URL</code> in <code>.github/workflows/deploy.yml</code> to
+<code>https://www.theresewhite.com</code>. This flips indexing on and restores the
+sitemap.</p>
+</li>
+<li><p>Update <code>public/CNAME</code> to <code>www.theresewhite.com</code>.</p>
+</li>
+<li><p><code>theresewhite.com</code>&#39;s nameservers are <code>ns2/ns3.wixdns.net</code> today. Move DNS
+off Wix, or point the records at GitHub Pages. <strong>Check for MX records
+first</strong> — if her email runs through Wix, those must be recreated before the
+switch or her email stops.</p>
+</li>
+<li><p><strong>Restore the redirects.</strong> Since 2026-10-18 the site uses the Wix
+addresses for every page it rebuilt (<code>/about-therese</code>, <code>/team-1-1</code>,
+<code>/case-studies</code>, <code>/services-3</code>, <code>/blog</code>, <code>/post/*</code>, <code>/privacy-policy</code> and
+the rest), so those links keep working with no redirect at all. What is
+left are Wix addresses for pages that were not rebuilt. GitHub Pages can&#39;t
+issue 301s, so these need either a host that supports redirects or static
+forwarding pages like <code>src/components/moved-page.tsx</code>. Either way they must
+be handled, or those links and their search rankings break:</p>
+<table>
+<thead>
+<tr>
+<th>Old</th>
+<th>New</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>/general-8</code>, <code>/newsletterontheway</code></td>
+<td><code>/contact</code></td>
+</tr>
+<tr>
+<td><code>/book-online</code>, <code>/service-page/*</code></td>
+<td><code>/contact</code></td>
+</tr>
+<tr>
+<td><code>/newsletterarchive</code>, <code>/copy-of-newsletter</code></td>
+<td><code>/blog</code></td>
+</tr>
+<tr>
+<td><code>/tripletaketuesdays*</code> (five dated newsletter pages)</td>
+<td><code>/blog</code></td>
+</tr>
+<tr>
+<td><code>/frommeltdowntoresolution</code>, <code>/product-page/*</code></td>
+<td><code>/</code></td>
+</tr>
+<tr>
+<td><code>/cost-of-concflict-calculator</code> (misspelled on Wix)</td>
+<td><code>https://calculator.theresewhite.com</code></td>
+</tr>
+<tr>
+<td><code>/pricing-plans/*</code>, <code>/challenges</code>, <code>/challenge-page/*</code></td>
+<td><code>/</code></td>
+</tr>
+</tbody></table>
+<p>The first rebuild&#39;s own tidy addresses (<code>/about</code>, <code>/endorsements</code>,
+<code>/faq</code>, <code>/privacy</code>, <code>/terms</code>) already forward to the Wix ones.</p>
+</li>
+<li><p>Submit the site to Google Search Console and confirm the redirects resolve.</p>
+</li>
+<li><p><strong>Change the admin password before the switch</strong>, if it is still the
+built-in one (<code>scripts/set-admin-password.sh</code>). <code>/admin</code> and the style
+bible move to theresewhite.com along with everything else, and the
+built-in password is in this project&#39;s public history.</p>
+</li>
+</ol>
+</div>
+</div>

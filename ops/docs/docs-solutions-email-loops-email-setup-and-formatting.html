@@ -1,0 +1,104 @@
+<div class="wrap wrap--prose">
+  <div class="stamp">
+    <b>Snapshot</b> of <code>docs/solutions/email/loops-email-setup-and-formatting.md</code> at commit <code>c8d5e63</code> (feat/ops-panel), taken Dec 20, 2026, 10:41 AM Pacific.
+    The live file is in the repo; if this looks out of date, it is. Re-run <code>npm run docs:sync</code> in <code>ops/</code>, then commit.
+  </div>
+  <div class="prose"><hr>
+<p>title: &#39;Loops email for theresewhite.com: what broke on the way in, and the settings that work&#39;
+date: 2026-12-02
+category: email
+problem_type: integration_setup / rendering
+component: loops / lmx / dns / book-signup-form / field-notes-job
+severity: medium
+symptoms:</p>
+<ul>
+<li>&#39;a test email renders as an unspaced, right-shifted column with links that look like plain text&#39;</li>
+<li>&#39;DNS lookups for freshly added records come back empty even though Loops says Verified&#39;</li>
+<li>&#39;a scheduled job fails with &quot;401 OAuth access token is invalid&quot;&#39;</li>
+<li>&#39;security add-generic-password keeps answering &quot;The specified item already exists in the keychain&quot;&#39;
+stack:</li>
+<li>Loops (campaigns, workflows, form endpoint, REST API)</li>
+<li>Wix DNS</li>
+<li>Claude Code headless (<code>claude -p</code>) with CLAUDE_CODE_OAUTH_TOKEN</li>
+<li>macOS Keychain, launchd
+recurrence_risk: &#39;medium: each trap looks like a broken service when the cause is a setting or a command&#39;
+tags: [loops, lmx, email, dns, keychain, setup-token]</li>
+</ul>
+<hr>
+<h1>Loops email for theresewhite.com</h1>
+<p>Therese&#39;s email moved from Kit to Loops on 2026-12-02. The live pieces are
+described in DEPLOY.md (&quot;Loops, step by step&quot;); this note records what went
+wrong on the way, so the next change doesn&#39;t repeat it.</p>
+<h2>1. An email looked broken because its style settings were blank</h2>
+<p><strong>Symptom.</strong> Field Notes #1&#39;s first test arrived as a narrow column pushed to
+the right, with no space between paragraphs and links that looked like text.</p>
+<p><strong>Cause.</strong> The <code>&lt;Style /&gt;</code> tag at the top of the email&#39;s LMX (Loops&#39; email
+markup) had empty colors and zero padding, copied from an older draft. Loops
+renders exactly that.</p>
+<p><strong>What works</strong> (render with <code>POST /v1/email-messages/{id}/render</code> and look at
+the HTML before sending a test):</p>
+<ul>
+<li><code>&lt;Style backgroundColor=&quot;#f3f4f6&quot; bodyColor=&quot;#ffffff&quot; bodyXPadding=&quot;32&quot; bodyYPadding=&quot;32&quot; backgroundXPadding=&quot;16&quot; backgroundYPadding=&quot;24&quot; textBaseFontSize=&quot;16&quot; textBaseLineHeight=&quot;160&quot; textLinkColor=&quot;#0d63d1&quot; buttonBodyColor=&quot;#0d63d1&quot; buttonTextColor=&quot;#ffffff&quot; ... /&gt;</code></li>
+<li><code>paddingBottom=&quot;14&quot;</code> on each <code>&lt;Paragraph&gt;</code>: Loops adds no gap between
+paragraphs by itself.</li>
+<li>Headings are <code>&lt;H1&gt;</code>/<code>&lt;H2&gt;</code>/<code>&lt;H3&gt;</code> (not <code>&lt;Heading level&gt;</code>); Loops renders them
+medium weight, so wrap the text in <code>&lt;Strong&gt;</code> for bold.</li>
+<li><code>&lt;UnorderedList&gt;</code> takes no padding attribute (Loops drops it with a warning).</li>
+<li><code>languageCode</code> is rejected unless the team has translations turned on.</li>
+<li>Every email starts with a text header: name, title, a blue <code>&lt;Divider&gt;</code>, and
+a label such as <code>UNDERNEATH EVERY COMPLAINT · 2 OF 7</code>. Readers couldn&#39;t tell
+who the email was from without it.</li>
+</ul>
+<h2>2. &quot;The records are missing&quot; was a broken lookup command</h2>
+<p><strong>Symptom.</strong> After Loops showed the sending domain as Verified, a loop of
+<code>dig</code> lookups returned nothing for all seven records.</p>
+<p><strong>Cause.</strong> The loop used <code>set -- $r</code> to split &quot;TYPE NAME&quot; pairs. This Mac&#39;s
+shell is zsh, which does not split words that way, so every <code>dig</code> got a
+malformed query. Asked one at a time, Wix&#39;s servers and Google&#39;s both
+returned every record.</p>
+<p><strong>Lesson.</strong> When a check contradicts a service&#39;s own green status, test the
+check first: one plain <code>dig +short TXT name @8.8.8.8</code> before concluding
+anything.</p>
+<h2>3. The job&#39;s Claude token: wrong text saved, then &quot;already exists&quot;</h2>
+<p><strong>Symptom.</strong> The Field Notes job&#39;s dry run failed with &quot;401 OAuth access token
+is invalid&quot;. Re-saving the token then failed four times with &quot;already exists&quot;.</p>
+<p><strong>Causes.</strong></p>
+<ul>
+<li>The token copied from <code>claude setup-token</code> carried a leading space, which
+was saved as part of it.</li>
+<li><code>security add-generic-password</code> cannot replace an existing item without
+<code>-U</code>, and pressing the up arrow in Terminal kept bringing back the old
+command without it.</li>
+</ul>
+<p><strong>Fix.</strong> <code>scripts/field-notes/save-token.sh</code> reads the token from the
+clipboard, strips spaces and line breaks, refuses anything that isn&#39;t a whole
+token, deletes any old item, saves the new one, clears the clipboard, and
+never prints it. Claude can run it after the token is copied. Checking that a
+Keychain item exists (without <code>-w</code>) is allowed; reading its value is not.</p>
+<p><strong>Also.</strong> Tokens from <code>claude setup-token</code> last a year and have no documented
+way to be listed or revoked (GitHub issues #48373 and #57400). Don&#39;t put them
+in screenshots.</p>
+<h2>4. Things that are not obvious about Loops</h2>
+<ul>
+<li>The connector and API cannot start a workflow, send a campaign, create a
+mailing list, or delete a campaign. Those are clicks in Loops.</li>
+<li>The form endpoint only adds people to <strong>public</strong> lists, and a repeat signup
+returns <code>200 {&quot;success&quot;: true}</code>.</li>
+<li>&quot;Contact added&quot; workflows start only for contacts created after the
+workflow starts, so importing existing contacts doesn&#39;t send them the
+welcome series.</li>
+<li><strong>Changing an email in a running workflow.</strong> Loops refuses the edit (409,
+&quot;Workflow must not be sending&quot;) until James pauses the workflow in Loops;
+the API cannot pause it. Check that <code>GET /v1/workflows/{id}</code> says
+<code>PausedAndQueueing</code> before editing, because a click on Pause may not save.
+New signups wait in line during the pause and are not lost. After the edit,
+send a test (<code>POST /v1/email-messages/{id}/preview</code>, body field <code>emails</code>),
+then James resumes and the status goes back to <code>Sending</code>.</li>
+<li>A campaign&#39;s delivery stats answer &quot;Campaign has not been sent yet&quot; until it
+really is; a click on Send that wasn&#39;t confirmed leaves it a draft.</li>
+<li>Purchased or non-consented lists break Loops&#39; terms. Past contacts are
+invited personally (a note from Therese&#39;s Gmail linking to the book page),
+not imported.</li>
+</ul>
+</div>
+</div>

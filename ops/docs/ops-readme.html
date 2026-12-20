@@ -1,0 +1,169 @@
+<div class="wrap wrap--prose">
+  <div class="stamp">
+    <b>Snapshot</b> of <code>ops/README.md</code> at commit <code>c8d5e63</code> (feat/ops-panel), taken Dec 20, 2026, 10:41 AM Pacific.
+    The live file is in the repo; if this looks out of date, it is. Re-run <code>npm run docs:sync</code> in <code>ops/</code>, then commit.
+  </div>
+  <div class="prose"><h1>Ops panel for Therese White&#39;s business</h1>
+<p>A private, password-protected page with one link card for every service the
+business runs on, the logins for the services we host ourselves, and
+read-only copies of this repo&#39;s docs. It is meant to run on Railway at
+<code>ops.theresewhite.com</code>.</p>
+<p><strong>This repo is public.</strong> Nothing private is ever written here: no passwords,
+no login emails, and no internal addresses. Those live only as Railway
+variables on the ops service. The panel shows them after you sign in.</p>
+<h2>What runs where</h2>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>What it does</th>
+<th>Where it runs</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ops panel (this folder)</td>
+<td>Links, logins, docs</td>
+<td>Railway, built from <code>ops/</code> in this repo</td>
+<td>Phase 1, built and not yet deployed</td>
+</tr>
+<tr>
+<td>Twenty CRM</td>
+<td>One list of every lead and client</td>
+<td>Railway (template)</td>
+<td>Phase 3, not started</td>
+</tr>
+<tr>
+<td>n8n</td>
+<td>Automations between the website, Calendly, Apollo, the CRM and Loops</td>
+<td>Railway (template)</td>
+<td>Phase 4, not started</td>
+</tr>
+<tr>
+<td>Calendly (free plan)</td>
+<td>Bookings</td>
+<td>Calendly</td>
+<td>Live. n8n will check it every 15 minutes, because the free plan has no instant booking alerts (to be confirmed against Calendly&#39;s docs before building)</td>
+</tr>
+<tr>
+<td>Web3Forms</td>
+<td>Emails Therese each website message</td>
+<td>Web3Forms</td>
+<td>Live</td>
+</tr>
+<tr>
+<td>Loops</td>
+<td>Welcome series and Field Notes</td>
+<td>Loops</td>
+<td>Live</td>
+</tr>
+<tr>
+<td>Apollo</td>
+<td>Prospects. They never go on a Loops list</td>
+<td>Apollo</td>
+<td>Not started</td>
+</tr>
+<tr>
+<td>Google Analytics</td>
+<td>Visits</td>
+<td>Google</td>
+<td>Live</td>
+</tr>
+</tbody></table>
+<p>Decisions behind this list (James, 2026-12-20): no Cal.com (Calendly stays),
+no Formspree (Web3Forms stays), all code in this repo, and the addresses are
+subdomains of theresewhite.com, added in Wix only with James&#39;s OK each time.</p>
+<h2>Who owns each account</h2>
+<p>Recorded in Railway variables, not here, because this repo is public. Each
+one shows on its card in the panel:
+<code>CRM_LOGIN_EMAIL</code>, <code>N8N_LOGIN_EMAIL</code>, <code>CALENDLY_LOGIN_EMAIL</code>,
+<code>APOLLO_LOGIN_EMAIL</code>, <code>LOOPS_LOGIN_EMAIL</code>, <code>WEB3FORMS_LOGIN_EMAIL</code>,
+<code>WIX_LOGIN_EMAIL</code>.</p>
+<h2>Railway variables on the ops service</h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>What it is</th>
+<th>Required</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>OPS_USERNAME</code>, <code>OPS_PASSWORD</code></td>
+<td>The panel&#39;s own sign-in. If either is missing, the panel refuses everyone (error 503)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>CRM_URL</code>, <code>CRM_LOGIN_EMAIL</code>, <code>CRM_PASSWORD</code></td>
+<td>Twenty CRM card</td>
+<td>After Phase 3</td>
+</tr>
+<tr>
+<td><code>N8N_URL</code>, <code>N8N_LOGIN_EMAIL</code>, <code>N8N_PASSWORD</code></td>
+<td>n8n card</td>
+<td>After Phase 4</td>
+</tr>
+<tr>
+<td><code>*_LOGIN_EMAIL</code> above</td>
+<td>Which email owns each outside account</td>
+<td>As each is decided</td>
+</tr>
+<tr>
+<td><code>RAILWAY_PROJECT_URL</code>, <code>GA4_URL</code>, <code>WIX_DASHBOARD_URL</code>, <code>CLOUDFLARE_WORKER_URL</code></td>
+<td>Dashboard links that contain account numbers</td>
+<td>Optional</td>
+</tr>
+</tbody></table>
+<p>A card whose variable isn&#39;t set shows &quot;not set&quot;. To show a new value, add a
+<code>{{NAME}}</code> placeholder to <code>index.html</code>, add <code>NAME</code> to <code>PANEL_VARIABLES</code> in
+<code>lib.mjs</code>, and set it on Railway. The panel only fills names on that list, so
+typing <code>{{OPS_PASSWORD}}</code> into the page shows that text as is, never the
+password.</p>
+<h2>Security rules, and why each one exists</h2>
+<ul>
+<li><strong>The password check happens on the server</strong> (HTTP Basic Auth, compared in
+constant time). A password check written in page JavaScript keeps no one
+out.</li>
+<li><strong>The panel shuts when its password isn&#39;t set.</strong> An unset password would
+otherwise compare empty with empty, which counts as a match, and let
+everyone in. A test pins this (<code>lib.test.mjs</code>).</li>
+<li><strong>Nothing is saved by the browser.</strong> Every response, including the &quot;wrong
+password&quot; and &quot;not found&quot; pages, says <code>Cache-Control: no-store</code>.</li>
+<li><strong>No outside fonts or scripts</strong>, so no third party learns when the panel is
+opened.</li>
+<li><strong>Docs are served only from a list built at startup</strong>, so a web address can
+never reach the server&#39;s disk.</li>
+</ul>
+<h2>Run it on your own computer</h2>
+<pre><code>cd ops
+npm install        # only needed for docs:sync
+npm run dev        # http://localhost:3161, sign in with ops / ops
+</code></pre>
+<p>Port 3161 is from this project&#39;s block (3160–3169) in
+<code>~/Projects/MASTER-PORTS.md</code>.</p>
+<p>Tests run with the rest of the site&#39;s tests (<code>npm test</code> at the repo root),
+so every deploy runs them too.</p>
+<h2>Refresh the docs section</h2>
+<pre><code>cd ops
+npm run docs:sync
+</code></pre>
+<p>This renders <code>README.md</code>, <code>STATUS.md</code>, <code>DEPLOY.md</code>, <code>CLAUDE.md</code>, this file
+and every note under <code>docs/solutions/</code> into <code>ops/docs/</code>. It refuses to run
+while any of those files has edits that aren&#39;t committed, and it stamps each
+page with the commit and date it came from. Commit the result: Railway
+deploys only what is in git.</p>
+<h2>Deploying</h2>
+<p>The Railway service builds from this repo&#39;s <code>main</code> branch, with its root
+directory set to <code>ops/</code>, so changes elsewhere in the repo don&#39;t redeploy it.
+Work goes branch → pull request → merge; the merge deploys.</p>
+<p>To check that a deploy is live, sign in and look for the new content.
+Reading the login values from Railway into the shell keeps them off the
+screen:</p>
+<pre><code>OPS_USERNAME=$(railway variables --service ops --kv | sed -n &#39;s/^OPS_USERNAME=//p&#39;)
+OPS_PASSWORD=$(railway variables --service ops --kv | sed -n &#39;s/^OPS_PASSWORD=//p&#39;)
+curl -s -u &quot;$OPS_USERNAME:$OPS_PASSWORD&quot; https://ops.theresewhite.com/ | grep -c &#39;Therese White&#39;
+</code></pre>
+<p>A &quot;401&quot; from a check without signing in proves nothing about which version
+is live.</p>
+</div>
+</div>
