@@ -1,6 +1,6 @@
 # STATUS — theresewhite.com
 
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-20
 
 ## One-line description
 Static Next.js rebuild of the Wix marketing site for L. Therese White, employment mediator and workplace conflict coach, plus a calculator subdomain and a free-guide signup subdomain.
@@ -58,6 +58,7 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 - Wix cleanup (2026-12-13): the three Wix sample pricing plans are hidden and archived (no orders were ever placed), and James removed the Pricing Plans, Online Programs, Stores and Bookings apps. Not published yet, so the live Wix site still shows those pages. Next: James deletes the 12 old pages and publishes; then Claude adds the forwards listed in the `wix-remove-triple-take` to-do.
 - Bill is reviewing the 8 book-signup emails. Email 1/7 got a new assessment paragraph on 2026-12-11, after Bill's copies went out; the series is running with it.
 - Contact redesign: needs wording approval, button names, field list, thank-you promises.
+- Back office, Phase 1 of 4: the ops panel (2026-12-20, branch `feat/ops-panel`; built and tested on James's Mac, not deployed yet). A password-protected page in `ops/`, meant for Railway at ops.theresewhite.com, with a link card for every service the business uses and copies of this repo's docs. Logins, account emails and internal addresses are filled from Railway variables, never written into this public repo. If its password isn't set, the panel refuses everyone. Next, each with James's OK: create the Railway service, set its password, and add the `ops` record in Wix. Then Phase 3, Twenty CRM, and Phase 4, n8n automations (website messages, guide signups, Calendly bookings checked every 15 minutes, Apollo prospects). See `ops/README.md`.
 
 ## Open bugs / known issues
 - Review copy, both found on 2026-12-08 and fixed on 2026-12-11: a double tap no longer approves by accident ("Yes, OK to post" ignores taps for its first second), and on phones an open Review or Feedback panel no longer covers the other tab or stays open over the next page.
@@ -77,6 +78,7 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 6. Later: redesign; paid referrals and referral-partner page.
 
 ## Decisions changed recently
+- Back-office stack chosen (James, 2026-12-20), replacing the 2026-11-20 plan in draft PR #78: Twenty CRM, n8n automations and Apollo prospecting on Railway, plus the ops panel. No Cal.com: Calendly's free plan stays, and n8n checks it for new bookings every 15 minutes. No Formspree: Web3Forms stays. All code in this repo's `ops/` folder; anything private lives only in Railway. Addresses are subdomains of theresewhite.com, added in Wix with James's OK each time. Expect more than the old plan's $19–23 a month, because n8n is an extra service; the real figure comes after the CRM is up.
 - theresewhite.com/book and theresewhite.com/calculator now forward to book.theresewhite.com and calculator.theresewhite.com, keeping tracking tags (two Wix redirects, James chose option A, 2026-12-11). Wix can't run our pages at those addresses; the options are written up for Bill on the review copy at /plans/book-and-calculator-addresses/. At the move off Wix they become real pages, and the subdomains keep working.
 - First build switched from simplified rebuild to exact Wix copy (2026-10-18).
 - Calculator v2 replaced v1; email gate removed (2026-10-16).
