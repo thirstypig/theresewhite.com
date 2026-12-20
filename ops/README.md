@@ -2,8 +2,8 @@
 
 A private, password-protected page with one link card for every service the
 business runs on, the logins for the services we host ourselves, and
-read-only copies of this repo's docs. It is meant to run on Railway at
-`ops.theresewhite.com`.
+read-only copies of this repo's docs. It runs on Railway at
+https://ops.theresewhite.com (live since 2026-12-20).
 
 **This repo is public.** Nothing private is ever written here: no passwords,
 no login emails, and no internal addresses. Those live only as Railway
@@ -13,7 +13,7 @@ variables on the ops service. The panel shows them after you sign in.
 
 | Piece | What it does | Where it runs | Status |
 |---|---|---|---|
-| Ops panel (this folder) | Links, logins, docs | Railway, built from `ops/` in this repo | Phase 1, built and not yet deployed |
+| Ops panel (this folder) | Links, logins, docs | Railway project `theresewhite`, service `ops`, built from `ops/` on `main` | Live at ops.theresewhite.com since 2026-12-20 |
 | Twenty CRM | One list of every lead and client | Railway (template) | Phase 3, not started |
 | n8n | Automations between the website, Calendly, Apollo, the CRM and Loops | Railway (template) | Phase 4, not started |
 | Calendly (free plan) | Bookings | Calendly | Live. n8n will check it every 15 minutes, because the free plan has no instant booking alerts (to be confirmed against Calendly's docs before building) |
@@ -38,7 +38,7 @@ one shows on its card in the panel:
 
 | Variable | What it is | Required |
 |---|---|---|
-| `OPS_USERNAME`, `OPS_PASSWORD` | The panel's own sign-in. If either is missing, the panel refuses everyone (error 503) | Yes |
+| `OPS_USERNAME`, `OPS_PASSWORD` (both generated at random and never shown outside Railway) | The panel's own sign-in. If either is missing, the panel refuses everyone (error 503) | Yes |
 | `CRM_URL`, `CRM_LOGIN_EMAIL`, `CRM_PASSWORD` | Twenty CRM card | After Phase 3 |
 | `N8N_URL`, `N8N_LOGIN_EMAIL`, `N8N_PASSWORD` | n8n card | After Phase 4 |
 | `*_LOGIN_EMAIL` above | Which email owns each outside account | As each is decided |
@@ -95,7 +95,16 @@ deploys only what is in git.
 ## Deploying
 
 The Railway service builds from this repo's `main` branch, with its root
-directory set to `ops/`, so changes elsewhere in the repo don't redeploy it.
+directory set to `/ops` and its watch pattern set to `/ops/**`, so changes
+elsewhere in the repo don't redeploy it. (Railway reads watch patterns from
+the top of the repo even when a root directory is set.) Start command:
+`node server.mjs`.
+
+The address `ops.theresewhite.com` comes from two records in Wix DNS: a
+CNAME `ops` pointing at the Railway address Railway gave, and a TXT
+`_railway-verify.ops` that proves ownership. A Mac that looked the address
+up before the records existed can keep answering "not found" for a while;
+`curl --resolve` with Railway's IP address gets around that when checking.
 Work goes branch → pull request → merge; the merge deploys.
 
 To check that a deploy is live, sign in and look for the new content.

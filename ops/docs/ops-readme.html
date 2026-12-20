@@ -1,13 +1,13 @@
 <div class="wrap wrap--prose">
   <div class="stamp">
-    <b>Snapshot</b> of <code>ops/README.md</code> at commit <code>c8d5e63</code> (feat/ops-panel), taken Dec 20, 2026, 10:41 AM Pacific.
+    <b>Snapshot</b> of <code>ops/README.md</code> at commit <code>acff6db</code> (docs/ops-panel-live), taken Dec 20, 2026, 2:34 PM Pacific.
     The live file is in the repo; if this looks out of date, it is. Re-run <code>npm run docs:sync</code> in <code>ops/</code>, then commit.
   </div>
   <div class="prose"><h1>Ops panel for Therese White&#39;s business</h1>
 <p>A private, password-protected page with one link card for every service the
 business runs on, the logins for the services we host ourselves, and
-read-only copies of this repo&#39;s docs. It is meant to run on Railway at
-<code>ops.theresewhite.com</code>.</p>
+read-only copies of this repo&#39;s docs. It runs on Railway at
+<a href="https://ops.theresewhite.com">https://ops.theresewhite.com</a> (live since 2026-12-20).</p>
 <p><strong>This repo is public.</strong> Nothing private is ever written here: no passwords,
 no login emails, and no internal addresses. Those live only as Railway
 variables on the ops service. The panel shows them after you sign in.</p>
@@ -24,8 +24,8 @@ variables on the ops service. The panel shows them after you sign in.</p>
 <tbody><tr>
 <td>Ops panel (this folder)</td>
 <td>Links, logins, docs</td>
-<td>Railway, built from <code>ops/</code> in this repo</td>
-<td>Phase 1, built and not yet deployed</td>
+<td>Railway project <code>theresewhite</code>, service <code>ops</code>, built from <code>ops/</code> on <code>main</code></td>
+<td>Live at ops.theresewhite.com since 2026-12-20</td>
 </tr>
 <tr>
 <td>Twenty CRM</td>
@@ -89,7 +89,7 @@ one shows on its card in the panel:
 </tr>
 </thead>
 <tbody><tr>
-<td><code>OPS_USERNAME</code>, <code>OPS_PASSWORD</code></td>
+<td><code>OPS_USERNAME</code>, <code>OPS_PASSWORD</code> (both generated at random and never shown outside Railway)</td>
 <td>The panel&#39;s own sign-in. If either is missing, the panel refuses everyone (error 503)</td>
 <td>Yes</td>
 </tr>
@@ -154,7 +154,15 @@ page with the commit and date it came from. Commit the result: Railway
 deploys only what is in git.</p>
 <h2>Deploying</h2>
 <p>The Railway service builds from this repo&#39;s <code>main</code> branch, with its root
-directory set to <code>ops/</code>, so changes elsewhere in the repo don&#39;t redeploy it.
+directory set to <code>/ops</code> and its watch pattern set to <code>/ops/**</code>, so changes
+elsewhere in the repo don&#39;t redeploy it. (Railway reads watch patterns from
+the top of the repo even when a root directory is set.) Start command:
+<code>node server.mjs</code>.</p>
+<p>The address <code>ops.theresewhite.com</code> comes from two records in Wix DNS: a
+CNAME <code>ops</code> pointing at the Railway address Railway gave, and a TXT
+<code>_railway-verify.ops</code> that proves ownership. A Mac that looked the address
+up before the records existed can keep answering &quot;not found&quot; for a while;
+<code>curl --resolve</code> with Railway&#39;s IP address gets around that when checking.
 Work goes branch → pull request → merge; the merge deploys.</p>
 <p>To check that a deploy is live, sign in and look for the new content.
 Reading the login values from Railway into the shell keeps them off the
