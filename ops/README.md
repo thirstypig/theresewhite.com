@@ -14,7 +14,7 @@ variables on the ops service. The panel shows them after you sign in.
 | Piece | What it does | Where it runs | Status |
 |---|---|---|---|
 | Ops panel (this folder) | Links, logins, docs | Railway project `theresewhite`, service `ops`, built from `ops/` on `main` | Live at ops.theresewhite.com since 2026-12-20 |
-| Twenty CRM | One list of every lead and client | Railway (template) | Phase 3, not started |
+| Twenty CRM | One list of every lead and client | Railway, services `server`, `worker`, `postgres`, `redis` and a bucket, from the `twenty-crm-production` template pinned to commit `190a466` (v2.74.0) | Live at crm.theresewhite.com since 2026-12-20. Email, custom fields and the API key still to do |
 | n8n | Automations between the website, Calendly, Apollo, the CRM and Loops | Railway (template) | Phase 4, not started |
 | Calendly (free plan) | Bookings | Calendly | Live. n8n will check it every 15 minutes, because the free plan has no instant booking alerts (to be confirmed against Calendly's docs before building) |
 | Web3Forms | Emails Therese each website message | Web3Forms | Live |
@@ -64,6 +64,26 @@ password.
   opened.
 - **Docs are served only from a list built at startup**, so a web address can
   never reach the server's disk.
+
+## Twenty CRM settings worth knowing
+
+- **Template:** `twenty-crm-production`, not the official "Twenty - the #1
+  Open-Source CRM" template, whose image leaves the database half-built (see
+  Pasadena Works' `docs/solutions/database-issues/twenty-crm-railway-migration-never-completes.md`).
+- **Pinned:** all four services build from commit `190a466` of the template's
+  repo (`two-workspaces/twenty`). To upgrade, read the template's notes, back
+  up the `postgres` volume (upgrades rewrite the database and can't be undone),
+  then repin to the new commit, database and queue first.
+- **`SERVER_URL=https://crm.theresewhite.com`** on `server` and `worker`, and
+  **`TRUST_PROXY=1`** on `server`. Without the second, Twenty gives out
+  `http://` links behind Railway's proxy, which breaks its sign-in links for
+  tools such as Claude.
+- **Single workspace:** after the first workspace exists, nobody can sign up;
+  people join only by invitation.
+- **Email:** entered in the CRM itself (Settings → Admin Panel → Configuration
+  Variables → Email), so the app password never touches Railway or this repo.
+  Gmail settings: host `smtp.gmail.com`, port `465`, driver `smtp`, and a
+  Google app password created while signed in as the sending account.
 
 ## Run it on your own computer
 
