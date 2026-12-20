@@ -1,0 +1,222 @@
+<title>Therese White ops panel</title>
+<!--
+  The panel's content. server.mjs wraps it in the page shell and fills each
+  {{NAME}} from a Railway variable on the ops service, but only names on
+  PANEL_VARIABLES in lib.mjs. THIS FILE IS IN A PUBLIC REPO: never type a
+  password, a login email or an internal address here. Add a {{NAME}}
+  placeholder, add NAME to PANEL_VARIABLES, and set it on Railway.
+-->
+
+<div class="wrap">
+  <header class="masthead">
+    <h1 class="masthead__title">Therese White <span>/ ops</span></h1>
+    <p class="masthead__meta">private, not linked from any public page</p>
+  </header>
+
+  <section class="band-section">
+    <div class="band">
+      <h2 class="band__name">Public</h2>
+      <span class="band__note">what clients and Google see; no login needed</span>
+    </div>
+
+    <div class="group">
+      <p class="section-label">Live pages</p>
+      <div class="grid">
+        <a class="card" href="https://www.theresewhite.com" target="_blank" rel="noopener">
+          <div class="card__top"><span class="card__name">Website</span><span class="card__icon">🌐</span></div>
+          <span class="card__url">www.theresewhite.com</span>
+          <span class="card__note">The live site. Still on Wix until the move; Therese edits it there herself.</span>
+        </a>
+        <a class="card" href="https://calendly.com/therese-white-meeting/assessment" target="_blank" rel="noopener">
+          <div class="card__top"><span class="card__name">Booking page</span><span class="card__icon">🗓️</span></div>
+          <span class="card__url">calendly.com/therese-white-meeting/assessment</span>
+          <span class="card__note">The confidential conflict assessment, as a client sees it. Every "Click Here" and "Book" button on the site goes here.</span>
+        </a>
+        <a class="card" href="https://book.theresewhite.com" target="_blank" rel="noopener">
+          <div class="card__top"><span class="card__name">Free guide</span><span class="card__icon">📘</span></div>
+          <span class="card__url">book.theresewhite.com</span>
+          <span class="card__note">Signup page for the free guide. Signups go to Loops, join Field Notes and start the 7-email series.</span>
+        </a>
+        <a class="card" href="https://calculator.theresewhite.com" target="_blank" rel="noopener">
+          <div class="card__top"><span class="card__name">Conflict cost calculator</span><span class="card__icon">🧮</span></div>
+          <span class="card__url">calculator.theresewhite.com</span>
+          <span class="card__note">What an unresolved workplace conflict costs. Built for the ad campaign.</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="group">
+      <p class="section-label">Previews (hidden from search engines)</p>
+      <div class="grid">
+        <a class="card" href="https://theresewhite.bahtzang.com" target="_blank" rel="noopener">
+          <div class="card__top"><span class="card__name">Staging site</span><span class="card__icon">🧪</span></div>
+          <span class="card__url">theresewhite.bahtzang.com</span>
+          <span class="card__note">The rebuilt site that replaces Wix at the move. Updates on every merge to main.</span>
+        </a>
+        <a class="card" href="https://white.pasadenaworks.com" target="_blank" rel="noopener">
+          <div class="card__top"><span class="card__name">Review copy</span><span class="card__icon">✍️</span></div>
+          <span class="card__url">white.pasadenaworks.com</span>
+          <span class="card__note">Where Bill and Therese comment, answer questions and approve drafts. Has its own password. Redeployed by hand.</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="band-section">
+    <div class="band">
+      <h2 class="band__name">Internal</h2>
+      <span class="band__note">everything below needs a login</span>
+    </div>
+
+    <div class="group">
+      <p class="section-label">Clients &amp; bookings</p>
+      <div class="grid">
+        <div class="card card--prop">
+          <div class="card__top"><span class="card__name">Twenty CRM</span><span class="card__icon">📇</span></div>
+          <a class="prop__link" href="{{CRM_URL}}" target="_blank" rel="noopener">{{CRM_URL}}</a>
+          <span class="card__note">Every lead and client in one list: website messages, guide signups, bookings and Apollo prospects. Runs on Railway.</span>
+          <div class="prop__view">
+            <span class="prop__view-name">Login email</span>
+            <div class="pw"><code>{{CRM_LOGIN_EMAIL}}</code><button type="button" data-pw="{{CRM_LOGIN_EMAIL}}">copy</button></div>
+          </div>
+          <div class="prop__view">
+            <span class="prop__view-name">Password</span>
+            <div class="pw"><code>{{CRM_PASSWORD}}</code><button type="button" data-pw="{{CRM_PASSWORD}}">copy</button></div>
+          </div>
+        </div>
+        <div class="card card--prop">
+          <div class="card__top"><span class="card__name">Calendly (admin)</span><span class="card__icon">📅</span></div>
+          <a class="prop__link" href="https://calendly.com/app/scheduled_events/user/me" target="_blank" rel="noopener">calendly.com</a>
+          <span class="card__note">Therese's bookings and availability. Free plan, so new bookings reach the CRM by a check every 15 minutes, not instantly.</span>
+          <div class="prop__view">
+            <span class="prop__view-name">Account</span>
+            <div class="pw"><code>{{CALENDLY_LOGIN_EMAIL}}</code><button type="button" data-pw="{{CALENDLY_LOGIN_EMAIL}}">copy</button></div>
+          </div>
+        </div>
+        <div class="card card--prop">
+          <div class="card__top"><span class="card__name">Apollo</span><span class="card__icon">🎯</span></div>
+          <a class="prop__link" href="https://app.apollo.io" target="_blank" rel="noopener">app.apollo.io</a>
+          <span class="card__note">Finding prospects. Lookups cost credits; ask before a bulk run. Prospects never go on a Loops list.</span>
+          <div class="prop__view">
+            <span class="prop__view-name">Account</span>
+            <div class="pw"><code>{{APOLLO_LOGIN_EMAIL}}</code><button type="button" data-pw="{{APOLLO_LOGIN_EMAIL}}">copy</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <p class="section-label">Automation, email &amp; forms</p>
+      <div class="grid">
+        <div class="card card--prop">
+          <div class="card__top"><span class="card__name">n8n</span><span class="card__icon">⚙️</span></div>
+          <a class="prop__link" href="{{N8N_URL}}" target="_blank" rel="noopener">{{N8N_URL}}</a>
+          <span class="card__note">The automations that move people between the website, Calendly, Apollo, the CRM and Loops. Runs on Railway.</span>
+          <div class="prop__view">
+            <span class="prop__view-name">Login email</span>
+            <div class="pw"><code>{{N8N_LOGIN_EMAIL}}</code><button type="button" data-pw="{{N8N_LOGIN_EMAIL}}">copy</button></div>
+          </div>
+          <div class="prop__view">
+            <span class="prop__view-name">Password</span>
+            <div class="pw"><code>{{N8N_PASSWORD}}</code><button type="button" data-pw="{{N8N_PASSWORD}}">copy</button></div>
+          </div>
+        </div>
+        <div class="card card--prop">
+          <div class="card__top"><span class="card__name">Loops</span><span class="card__icon">✉️</span></div>
+          <a class="prop__link" href="https://app.loops.so" target="_blank" rel="noopener">app.loops.so</a>
+          <span class="card__note">Email: the guide's welcome series and the monthly Field Notes. Team "L. Therese White". Only people who signed up go on a list.</span>
+          <div class="prop__view">
+            <span class="prop__view-name">Account</span>
+            <div class="pw"><code>{{LOOPS_LOGIN_EMAIL}}</code><button type="button" data-pw="{{LOOPS_LOGIN_EMAIL}}">copy</button></div>
+          </div>
+        </div>
+        <div class="card card--prop">
+          <div class="card__top"><span class="card__name">Web3Forms</span><span class="card__icon">📨</span></div>
+          <a class="prop__link" href="https://web3forms.com" target="_blank" rel="noopener">web3forms.com</a>
+          <span class="card__note">Emails Therese each website message and filters spam. Free plan: 250 messages a month.</span>
+          <div class="prop__view">
+            <span class="prop__view-name">Account</span>
+            <div class="pw"><code>{{WEB3FORMS_LOGIN_EMAIL}}</code><button type="button" data-pw="{{WEB3FORMS_LOGIN_EMAIL}}">copy</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <p class="section-label">Analytics</p>
+      <div class="grid">
+        <a class="card" href="{{GA4_URL}}" target="_blank" rel="noopener">
+          <div class="card__top"><span class="card__name">Google Analytics</span><span class="card__icon">📈</span></div>
+          <span class="card__url">analytics.google.com</span>
+          <span class="card__note">Visits to the site, the guide and the calculator. Counts only visitors who accept cookies.</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="group">
+      <p class="section-label">Hosting, code &amp; DNS</p>
+      <div class="grid">
+        <a class="card" href="{{RAILWAY_PROJECT_URL}}" target="_blank" rel="noopener">
+          <div class="card__top"><span class="card__name">Railway project</span><span class="card__icon">🚂</span></div>
+          <span class="card__url">railway.com</span>
+          <span class="card__note">Runs this panel, the CRM and n8n. James's account; this is the monthly bill.</span>
+        </a>
+        <a class="card" href="https://github.com/thirstypig/theresewhite.com" target="_blank" rel="noopener">
+          <div class="card__top"><span class="card__name">GitHub repo</span><span class="card__icon">🐙</span></div>
+          <span class="card__url">github.com/thirstypig/theresewhite.com</span>
+          <span class="card__note">All the code, this panel included (in ops/). Public, so nothing private is ever committed.</span>
+        </a>
+        <a class="card" href="https://github.com/thirstypig/theresewhite.com/actions" target="_blank" rel="noopener">
+          <div class="card__top"><span class="card__name">Deploys</span><span class="card__icon">🚀</span></div>
+          <span class="card__url">github.com/…/actions</span>
+          <span class="card__note">Staging deploys on every merge; the review copy is deployed by hand from here.</span>
+        </a>
+        <div class="card card--prop">
+          <div class="card__top"><span class="card__name">Wix (site + DNS)</span><span class="card__icon">🧱</span></div>
+          <a class="prop__link" href="{{WIX_DASHBOARD_URL}}" target="_blank" rel="noopener">manage.wix.com</a>
+          <span class="card__note">Hosts the live site and the domain's DNS records until the move. Never publish without asking: it puts Therese's unfinished edits live.</span>
+          <div class="prop__view">
+            <span class="prop__view-name">Account</span>
+            <div class="pw"><code>{{WIX_LOGIN_EMAIL}}</code><button type="button" data-pw="{{WIX_LOGIN_EMAIL}}">copy</button></div>
+          </div>
+        </div>
+        <a class="card" href="{{CLOUDFLARE_WORKER_URL}}" target="_blank" rel="noopener">
+          <div class="card__top"><span class="card__name">Review comments service</span><span class="card__icon">☁️</span></div>
+          <span class="card__url">Cloudflare Worker "theresewhite-review"</span>
+          <span class="card__note">Stores the review copy's comments, answers and approvals.</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  // A link whose Railway variable isn't set would point at "not set". Turn
+  // it into plain text instead, so it reads as missing rather than leading to
+  // a "not found" page.
+  document.querySelectorAll('a[href="not set"]').forEach((link) => {
+    link.removeAttribute('href');
+    link.title = 'Set this address as a Railway variable on the ops service.';
+    link.style.opacity = '0.6';
+  });
+
+  // Copy buttons. navigator.clipboard works only over HTTPS (or localhost);
+  // elsewhere, select the text so ⌘C works.
+  document.querySelectorAll('.pw button').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const original = button.textContent;
+      try {
+        await navigator.clipboard.writeText(button.dataset.pw);
+        button.textContent = 'copied';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(button.previousElementSibling);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        button.textContent = 'select + ⌘C';
+      }
+      setTimeout(() => { button.textContent = original; }, 1600);
+    });
+  });
+</script>

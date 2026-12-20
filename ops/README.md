@@ -1,0 +1,112 @@
+# Ops panel for Therese White's business
+
+A private, password-protected page with one link card for every service the
+business runs on, the logins for the services we host ourselves, and
+read-only copies of this repo's docs. It is meant to run on Railway at
+`ops.theresewhite.com`.
+
+**This repo is public.** Nothing private is ever written here: no passwords,
+no login emails, and no internal addresses. Those live only as Railway
+variables on the ops service. The panel shows them after you sign in.
+
+## What runs where
+
+| Piece | What it does | Where it runs | Status |
+|---|---|---|---|
+| Ops panel (this folder) | Links, logins, docs | Railway, built from `ops/` in this repo | Phase 1, built and not yet deployed |
+| Twenty CRM | One list of every lead and client | Railway (template) | Phase 3, not started |
+| n8n | Automations between the website, Calendly, Apollo, the CRM and Loops | Railway (template) | Phase 4, not started |
+| Calendly (free plan) | Bookings | Calendly | Live. n8n will check it every 15 minutes, because the free plan has no instant booking alerts (to be confirmed against Calendly's docs before building) |
+| Web3Forms | Emails Therese each website message | Web3Forms | Live |
+| Loops | Welcome series and Field Notes | Loops | Live |
+| Apollo | Prospects. They never go on a Loops list | Apollo | Not started |
+| Google Analytics | Visits | Google | Live |
+
+Decisions behind this list (James, 2026-12-20): no Cal.com (Calendly stays),
+no Formspree (Web3Forms stays), all code in this repo, and the addresses are
+subdomains of theresewhite.com, added in Wix only with James's OK each time.
+
+## Who owns each account
+
+Recorded in Railway variables, not here, because this repo is public. Each
+one shows on its card in the panel:
+`CRM_LOGIN_EMAIL`, `N8N_LOGIN_EMAIL`, `CALENDLY_LOGIN_EMAIL`,
+`APOLLO_LOGIN_EMAIL`, `LOOPS_LOGIN_EMAIL`, `WEB3FORMS_LOGIN_EMAIL`,
+`WIX_LOGIN_EMAIL`.
+
+## Railway variables on the ops service
+
+| Variable | What it is | Required |
+|---|---|---|
+| `OPS_USERNAME`, `OPS_PASSWORD` | The panel's own sign-in. If either is missing, the panel refuses everyone (error 503) | Yes |
+| `CRM_URL`, `CRM_LOGIN_EMAIL`, `CRM_PASSWORD` | Twenty CRM card | After Phase 3 |
+| `N8N_URL`, `N8N_LOGIN_EMAIL`, `N8N_PASSWORD` | n8n card | After Phase 4 |
+| `*_LOGIN_EMAIL` above | Which email owns each outside account | As each is decided |
+| `RAILWAY_PROJECT_URL`, `GA4_URL`, `WIX_DASHBOARD_URL`, `CLOUDFLARE_WORKER_URL` | Dashboard links that contain account numbers | Optional |
+
+A card whose variable isn't set shows "not set". To show a new value, add a
+`{{NAME}}` placeholder to `index.html`, add `NAME` to `PANEL_VARIABLES` in
+`lib.mjs`, and set it on Railway. The panel only fills names on that list, so
+typing `{{OPS_PASSWORD}}` into the page shows that text as is, never the
+password.
+
+## Security rules, and why each one exists
+
+- **The password check happens on the server** (HTTP Basic Auth, compared in
+  constant time). A password check written in page JavaScript keeps no one
+  out.
+- **The panel shuts when its password isn't set.** An unset password would
+  otherwise compare empty with empty, which counts as a match, and let
+  everyone in. A test pins this (`lib.test.mjs`).
+- **Nothing is saved by the browser.** Every response, including the "wrong
+  password" and "not found" pages, says `Cache-Control: no-store`.
+- **No outside fonts or scripts**, so no third party learns when the panel is
+  opened.
+- **Docs are served only from a list built at startup**, so a web address can
+  never reach the server's disk.
+
+## Run it on your own computer
+
+```
+cd ops
+npm install        # only needed for docs:sync
+npm run dev        # http://localhost:3161, sign in with ops / ops
+```
+
+Port 3161 is from this project's block (3160–3169) in
+`~/Projects/MASTER-PORTS.md`.
+
+Tests run with the rest of the site's tests (`npm test` at the repo root),
+so every deploy runs them too.
+
+## Refresh the docs section
+
+```
+cd ops
+npm run docs:sync
+```
+
+This renders `README.md`, `STATUS.md`, `DEPLOY.md`, `CLAUDE.md`, this file
+and every note under `docs/solutions/` into `ops/docs/`. It refuses to run
+while any of those files has edits that aren't committed, and it stamps each
+page with the commit and date it came from. Commit the result: Railway
+deploys only what is in git.
+
+## Deploying
+
+The Railway service builds from this repo's `main` branch, with its root
+directory set to `ops/`, so changes elsewhere in the repo don't redeploy it.
+Work goes branch → pull request → merge; the merge deploys.
+
+To check that a deploy is live, sign in and look for the new content.
+Reading the login values from Railway into the shell keeps them off the
+screen:
+
+```
+OPS_USERNAME=$(railway variables --service ops --kv | sed -n 's/^OPS_USERNAME=//p')
+OPS_PASSWORD=$(railway variables --service ops --kv | sed -n 's/^OPS_PASSWORD=//p')
+curl -s -u "$OPS_USERNAME:$OPS_PASSWORD" https://ops.theresewhite.com/ | grep -c 'Therese White'
+```
+
+A "401" from a check without signing in proves nothing about which version
+is live.

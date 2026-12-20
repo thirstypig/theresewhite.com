@@ -1,0 +1,501 @@
+  :root {
+    /* Therese's site blue (#1a73d4, the review copy's readable band blue) on
+       deep navy, so this panel is never mistaken for the Pasadena Works one
+       it was copied from (that one is green and amber). */
+    --bg: #14213a;
+    --surface: #1b2b4a;
+    --surface-raised: #233659;
+    --line: rgba(240, 244, 250, 0.14);
+    --ink: #f0f4fa;
+    --ink-soft: #b4c3da;
+    --ink-faint: #8193b0;
+    --accent: #4f9bf0;
+    --accent-soft: #8cbdf6;
+    /* No webfonts: system stacks only, so the panel calls no third party. */
+    --font-display: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 15px;
+    line-height: 1.55;
+    background-image:
+      radial-gradient(circle at 15% 8%, rgba(79, 155, 240, 0.07), transparent 45%),
+      radial-gradient(circle at 85% 90%, rgba(79, 155, 240, 0.05), transparent 50%);
+    background-attachment: fixed;
+  }
+
+  .wrap {
+    max-width: 78rem;
+    margin: 0 auto;
+    padding: 3.5rem 1.75rem 5rem;
+  }
+
+  header.masthead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 1.75rem;
+    margin-bottom: 2.75rem;
+  }
+
+  .masthead__title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(1.75rem, 3.2vw, 2.35rem);
+    letter-spacing: -0.01em;
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  .masthead__title span {
+    color: var(--accent-soft);
+  }
+
+  .masthead__meta {
+    color: var(--ink-faint);
+    font-size: 0.8rem;
+    letter-spacing: 0.02em;
+  }
+
+  .section-label {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--ink-faint);
+    margin: 0 0 1rem;
+    padding-left: 0.15rem;
+  }
+
+  .group {
+    margin-bottom: 2.75rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+    gap: 1rem;
+  }
+
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 1.15rem 1.25rem 1.3rem;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  }
+
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    pointer-events: none;
+    transition: border-color 0.15s ease;
+  }
+
+  .card:hover {
+    background: var(--surface-raised);
+    border-color: rgba(79, 155, 240, 0.45);
+    transform: translateY(-1px);
+  }
+
+  .card:hover::before {
+    border-color: rgba(79, 155, 240, 0.22);
+  }
+
+  .card:focus-visible {
+    outline: 2px solid var(--accent-soft);
+    outline-offset: 2px;
+  }
+
+  .card__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .card__name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.02rem;
+    color: var(--ink);
+    letter-spacing: -0.005em;
+  }
+
+  .card__icon {
+    font-size: 1.15rem;
+    line-height: 1;
+    filter: grayscale(0.15);
+  }
+
+  .card__url {
+    font-size: 0.78rem;
+    color: var(--accent-soft);
+    word-break: break-all;
+  }
+
+  .card__note {
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+    line-height: 1.45;
+  }
+
+  .card--noted {
+    cursor: default;
+  }
+
+  .card--noted:hover {
+    background: var(--surface);
+    border-color: var(--line);
+    transform: none;
+  }
+
+  .card--noted .card__url {
+    color: var(--ink-faint);
+    font-style: italic;
+  }
+
+  footer.foot {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+    color: var(--ink-faint);
+    font-size: 0.78rem;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+  }
+
+  footer.foot a {
+    color: var(--ink-faint);
+  }
+
+  footer.foot a:hover {
+    color: var(--accent-soft);
+  }
+
+  @media (max-width: 30rem) {
+    .wrap {
+      padding: 2.25rem 1.15rem 3.5rem;
+    }
+  }
+
+  /* Property cards hold a link plus a password, so they are a div, not an
+     anchor — a button nested inside an <a> is invalid and swallows clicks. */
+  .card--prop {
+    cursor: default;
+  }
+
+  .card--prop:hover {
+    transform: none;
+  }
+
+  .prop__link {
+    color: var(--accent-soft);
+    text-decoration: none;
+    font-size: 0.82rem;
+    word-break: break-all;
+  }
+
+  .prop__link:hover {
+    text-decoration: underline;
+  }
+
+  .prop__view {
+    border-top: 1px solid var(--line);
+    margin-top: 0.7rem;
+    padding-top: 0.6rem;
+  }
+
+  .prop__view-name {
+    font-family: var(--font-display);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.11em;
+    color: var(--ink-faint);
+  }
+
+  .pw {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.35rem;
+  }
+
+  .pw code {
+    background: var(--surface-raised);
+    padding: 0.25rem 0.5rem;
+    font-size: 0.85rem;
+    color: var(--accent-soft);
+    letter-spacing: 0.03em;
+  }
+
+  .pw button {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--ink-faint);
+    padding: 0.25rem 0.5rem;
+    cursor: pointer;
+  }
+
+  .pw button:hover {
+    border-color: var(--accent);
+    color: var(--accent-soft);
+  }
+
+  .group__note {
+    color: var(--ink-faint);
+    font-size: 0.76rem;
+    margin: -0.4rem 0 1rem;
+    max-width: 46rem;
+    line-height: 1.5;
+  }
+
+  /* ── Layout ───────────────────────────────────────────────────────────
+     Every page is a sidebar plus a main column. The sidebar lists the
+     project docs, so you can move between documents — and back to the
+     panel — without going through an index each time. */
+
+  .layout {
+    display: grid;
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+    min-height: 100vh;
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100vh;
+    overflow-y: auto;
+    border-right: 1px solid var(--line);
+    background: rgba(0, 0, 0, 0.13);
+    padding: 2rem 1.1rem 3rem;
+  }
+
+  .sidebar__home {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--ink);
+    text-decoration: none;
+    padding-bottom: 1.1rem;
+    margin-bottom: 1.1rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .sidebar__home span { color: var(--accent-soft); }
+  .sidebar__home:hover { color: var(--accent-soft); }
+
+  .sidebar__label {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.63rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--ink-faint);
+    margin: 1.4rem 0 0.5rem;
+  }
+
+  .sidebar__list { list-style: none; margin: 0; padding: 0; }
+
+  .sidebar__list a {
+    display: block;
+    color: var(--ink-soft);
+    text-decoration: none;
+    font-size: 0.79rem;
+    line-height: 1.4;
+    padding: 0.32rem 0.5rem;
+    border-left: 2px solid transparent;
+  }
+
+  .sidebar__list a:hover {
+    color: var(--ink);
+    background: var(--surface);
+    border-left-color: rgba(79, 155, 240, 0.4);
+  }
+
+  /* The current document, so a long list doesn't lose your place. */
+  .sidebar__list a.is-current {
+    color: var(--accent-soft);
+    background: var(--surface);
+    border-left-color: var(--accent);
+  }
+
+  .main { min-width: 0; }
+
+  .wrap--prose { max-width: 56rem; }
+
+  /* ── The public / internal split ──────────────────────────────────── */
+
+  .band {
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+    flex-wrap: wrap;
+    border-bottom: 2px solid var(--accent);
+    padding-bottom: 0.6rem;
+    margin: 0 0 0.5rem;
+  }
+
+  .band__name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin: 0;
+  }
+
+  .band__note {
+    color: var(--ink-faint);
+    font-size: 0.78rem;
+  }
+
+  .band-section { margin-bottom: 3.25rem; }
+  .band-section + .band-section { margin-top: 3.75rem; }
+
+  /* ── Rendered markdown ────────────────────────────────────────────── */
+
+  .stamp {
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    background: var(--surface);
+    padding: 0.85rem 1.1rem;
+    margin-bottom: 2.5rem;
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+
+  .stamp b { color: var(--ink); font-weight: 500; }
+
+  .prose { line-height: 1.65; }
+
+  .prose h1, .prose h2, .prose h3, .prose h4 {
+    font-family: var(--font-display);
+    line-height: 1.25;
+    margin: 2.5rem 0 0.9rem;
+    text-wrap: balance;
+  }
+
+  .prose h1 { font-size: 1.9rem; margin-top: 0; }
+
+  .prose h2 {
+    font-size: 1.3rem;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 0.4rem;
+  }
+
+  .prose h3 { font-size: 1.05rem; color: var(--accent-soft); }
+  .prose p, .prose li { color: var(--ink-soft); }
+  .prose strong { color: var(--ink); font-weight: 500; }
+  .prose a { color: var(--accent-soft); }
+
+  .prose code {
+    background: var(--surface-raised);
+    padding: 0.12em 0.4em;
+    border-radius: 3px;
+    font-size: 0.88em;
+    color: var(--ink);
+  }
+
+  .prose pre {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 1rem;
+    overflow-x: auto;
+  }
+
+  .prose pre code { background: none; padding: 0; }
+
+  .prose blockquote {
+    border-left: 3px solid var(--accent);
+    margin: 1.5rem 0;
+    padding: 0.4rem 1.1rem;
+    background: rgba(79, 155, 240, 0.06);
+    color: var(--ink-soft);
+  }
+
+  .prose table {
+    border-collapse: collapse;
+    width: 100%;
+    display: block;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    margin: 1.5rem 0;
+  }
+
+  .prose th, .prose td {
+    border: 1px solid var(--line);
+    padding: 0.45rem 0.7rem;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .prose th { background: var(--surface); font-family: var(--font-display); }
+  .prose hr { border: none; border-top: 1px solid var(--line); margin: 2.5rem 0; }
+  .prose img { max-width: 100%; }
+
+  .doc-list { list-style: none; padding: 0; margin: 0 0 2.5rem; }
+  .doc-list li { margin-bottom: 0.5rem; }
+
+  .doc-list a {
+    display: block;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    padding: 0.7rem 1rem;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .doc-list a:hover { border-color: var(--accent); background: var(--surface-raised); }
+  .doc-list span { display: block; color: var(--ink-faint); font-size: 0.75rem; }
+
+  /* ── Narrow screens ───────────────────────────────────────────────────
+     The sidebar stops being sticky and sits above the content, so a phone
+     scrolls one column instead of fighting a fixed rail. */
+
+  @media (max-width: 62rem) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+
+    .sidebar {
+      position: static;
+      height: auto;
+      border-right: none;
+      border-bottom: 1px solid var(--line);
+      padding: 1.5rem 1.25rem 1.75rem;
+    }
+
+    .wrap { padding: 2.25rem 1.25rem 4rem; }
+  }

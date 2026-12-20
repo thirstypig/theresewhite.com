@@ -1,0 +1,19 @@
+{
+  "name": "theresewhite-ops",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Password-protected back-office panel for Therese White's business: links, logins (from Railway variables) and the repo's docs. Runs on Railway at ops.theresewhite.com.",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "OPS_USERNAME=ops OPS_PASSWORD=ops PORT=3161 node server.mjs",
+    "docs:sync": "node scripts/sync-docs.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "marked": "^18.0.11"
+  }
+}
