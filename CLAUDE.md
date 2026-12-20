@@ -66,6 +66,12 @@ The staging build becomes the live site at cutover, and
   `reviewOnlyRoutes` entry in `review/registry.json` (PR #79).
   `review/program/proposals.js` skips `/design/` pages, because its proposed
   menus would otherwise redraw the design being judged.
+- Questions for Therese (`/questions/`) are multiple choice (PR #87). Each
+  question's choices live in `src/review/questions.ts`. A suggestion comes
+  only from her live site or is the cautious option, never an invented fact,
+  and is tagged "Suggested" but never ticked for her, so a quick Send can't
+  record a guess as her answer. Question numbers never change; retire, don't
+  remove.
 - Read and manage comments, answers and approvals with
   `node scripts/review-comments.mjs`. Its `list` leaves out the answers to
   the questions page.
