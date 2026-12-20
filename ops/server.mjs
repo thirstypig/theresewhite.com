@@ -66,7 +66,7 @@ function sidebar(currentSlug) {
 ${sections}
     <p class="sidebar__label" style="margin-top: 1.75rem;">Snapshot</p>
     <p style="color: var(--ink-faint); font-size: 0.7rem; padding: 0 0.5rem; line-height: 1.45;">
-      ${escape(manifest.stamp)} Pacific. Refresh with <code>npm run docs:sync</code> in <code>ops/</code>.
+      ${escape(manifest.stamp)}. Refresh with <code>npm run docs:sync</code> in <code>ops/</code>.
     </p>
   </nav>`;
 }
@@ -80,6 +80,7 @@ function shell(title, main, currentSlug) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:,">
 <title>${escape(title)}</title>
 <style>${styles}</style>
 </head>

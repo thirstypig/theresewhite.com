@@ -138,7 +138,7 @@ writeFileSync(
   join(OUT, '_manifest.json'),
   JSON.stringify(
     {
-      stamp: `${stamp}, commit ${commit}`,
+      stamp: `${stamp} Pacific, commit ${commit}`,
       docs: groups.flatMap((g) => written.filter((d) => d.group === g)).map(({ slug, title, group }) => ({ slug, title, group })),
     },
     null,
