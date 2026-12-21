@@ -523,6 +523,7 @@ launch). Both pages are open to anyone.
 
 **theresewhite-review** (source: `workers/review/`) is the Cloudflare service
 that held comments and approvals until 2026-12-21. No page uses it any more.
+It is read-only: old comments can be read, and anything sent to it is refused.
 It and its storage (`theresewhite-review-COMMENTS`) stay in place until James
 decides about them: don't delete either.
 
