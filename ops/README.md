@@ -14,7 +14,7 @@ variables on the ops service. The panel shows them after you sign in.
 | Piece | What it does | Where it runs | Status |
 |---|---|---|---|
 | Ops panel (this folder) | Links, logins, docs | Railway project `theresewhite`, service `ops`, built from `ops/` on `main` | Live at ops.theresewhite.com since 2026-12-20 |
-| Twenty CRM | One list of every lead and client | Railway, services `server`, `worker`, `postgres`, `redis` and a bucket, from the `twenty-crm-production` template pinned to commit `190a466` (v2.74.0) | Live at crm.theresewhite.com since 2026-12-20. Email, custom fields and the API key still to do |
+| Twenty CRM | One list of every lead and client | Railway, services `server`, `worker`, `postgres`, `redis` and a bucket, from the `twenty-crm-production` template pinned to commit `190a466` (v2.74.0) | Live at crm.theresewhite.com since 2026-12-20, with its API key and lead fields. Email still to do |
 | n8n | Automations between the website, Calendly, Apollo, the CRM and Loops | Railway (template) | Phase 4, not started |
 | Calendly (free plan) | Bookings | Calendly | Live. n8n will check it every 15 minutes, because the free plan has no instant booking alerts (to be confirmed against Calendly's docs before building) |
 | Web3Forms | Emails Therese each website message | Web3Forms | Live |
@@ -80,6 +80,19 @@ password.
   tools such as Claude.
 - **Single workspace:** after the first workspace exists, nobody can sign up;
   people join only by invitation.
+- **API key:** made in the CRM under **Settings → Developer** (older Twenty
+  docs say "APIs & Webhooks"; that menu no longer exists in v2.74). Stored only
+  in Railway, as `TWENTY_API_KEY` on the `server` service; n8n will refer to it
+  from there. Requests send it as `Authorization: Bearer <key>`.
+- **Lead fields on People:** `leadSource` (a choice of `WEBSITE_FORM`,
+  `CALENDLY_BOOKING`, `APOLLO_PROSPECT`, `MANUAL_ENTRY`), `marketingConsent`
+  (yes or no, defaults to no) and `consentDate`. Twenty requires choice values
+  in capitals with one underscore. Anyone with `APOLLO_PROSPECT` never goes to
+  Loops, and `marketingConsent` is set to yes only when the separate, unticked
+  signup box was ticked.
+- **Finding a person by email:** `GET /rest/people?filter=emails.primaryEmail[eq]:"name@example.com"`.
+  Tested 2026-12-20: it returns the one match or none, and a misspelled field
+  name is refused with an error instead of matching everyone.
 - **Email:** entered in the CRM itself (Settings → Admin Panel → Configuration
   Variables → Email), so the app password never touches Railway or this repo.
   Gmail settings: host `smtp.gmail.com`, port `465`, driver `smtp`, and a
