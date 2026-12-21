@@ -15,7 +15,7 @@ variables on the ops service. The panel shows them after you sign in.
 |---|---|---|---|
 | Ops panel (this folder) | Links, logins, docs | Railway project `theresewhite`, service `ops`, built from `ops/` on `main` | Live at ops.theresewhite.com since 2026-12-20 |
 | Twenty CRM | One list of every lead and client | Railway, services `server`, `worker`, `postgres`, `redis` and a bucket, from the `twenty-crm-production` template pinned to commit `190a466` (v2.74.0) | Live at crm.theresewhite.com since 2026-12-20, with its API key and lead fields. Email still to do |
-| n8n | Automations between the website, Calendly, Apollo, the CRM and Loops | Railway (template) | Phase 4, not started |
+| n8n | Automations between the website, Calendly, Apollo, the CRM and Loops | Railway, service `n8n`, official image `n8nio/n8n:3.6.8`, data on disk `n8n-data` | Live at n8n.theresewhite.com since 2026-12-20; no automations yet |
 | Calendly (free plan) | Bookings | Calendly | Live. n8n will check it every 15 minutes, because the free plan has no instant booking alerts (to be confirmed against Calendly's docs before building) |
 | Web3Forms | Emails Therese each website message | Web3Forms | Live |
 | Loops | Welcome series and Field Notes | Loops | Live |
@@ -40,7 +40,7 @@ one shows on its card in the panel:
 |---|---|---|
 | `OPS_USERNAME`, `OPS_PASSWORD` (both generated at random and never shown outside Railway) | The panel's own sign-in. If either is missing, the panel refuses everyone (error 503) | Yes |
 | `CRM_URL`, `CRM_LOGIN_EMAIL`, `CRM_PASSWORD` | Twenty CRM card | After Phase 3 |
-| `N8N_URL`, `N8N_LOGIN_EMAIL`, `N8N_PASSWORD` | n8n card | After Phase 4 |
+| `N8N_URL`, `N8N_LOGIN_EMAIL`, `N8N_PASSWORD` | n8n card | Set 2026-12-20 |
 | `*_LOGIN_EMAIL` above | Which email owns each outside account | As each is decided |
 | `RAILWAY_PROJECT_URL`, `GA4_URL`, `WIX_DASHBOARD_URL`, `CLOUDFLARE_WORKER_URL` | Dashboard links that contain account numbers | Optional |
 
@@ -97,6 +97,27 @@ password.
   Variables → Email), so the app password never touches Railway or this repo.
   Gmail settings: host `smtp.gmail.com`, port `465`, driver `smtp`, and a
   Google app password created while signed in as the sending account.
+
+## n8n settings worth knowing
+
+- **Locked version:** `n8nio/n8n:3.6.8`, not `latest`. To upgrade, back up
+  the `n8n-data` disk (or export the workflows), then change the image tag.
+- **Where its data lives:** the disk is attached at `/home/node/.n8n`. The
+  service runs as the server's administrator (`RAILWAY_RUN_UID=0`) so it can
+  write to the disk, and that alone would make n8n save to `/root/.n8n`
+  instead, off the disk, losing everything on each restart.
+  `N8N_USER_FOLDER=/home/node` keeps it on the disk. Don't remove either one.
+- **Address settings:** `N8N_HOST`, `N8N_EDITOR_BASE_URL` and
+  `N8N_WEBHOOK_URL` all point at n8n.theresewhite.com (n8n 3 uses
+  `N8N_WEBHOOK_URL`; the older `WEBHOOK_URL` is deprecated), plus
+  `N8N_PROXY_HOPS=1` because Railway sits in front of it.
+- **Encryption key:** `N8N_ENCRYPTION_KEY` scrambles the logins n8n stores for
+  other services. If it's lost, every stored login has to be entered again.
+  It's only in Railway.
+- **Owner:** made right after the first start, so nobody else could claim the
+  setup screen. n8n can't send password-reset email (no email set up), so the
+  password in Railway is the way back in.
+- **Run history:** kept for 14 days (`EXECUTIONS_DATA_MAX_AGE=336` hours).
 
 ## Run it on your own computer
 
