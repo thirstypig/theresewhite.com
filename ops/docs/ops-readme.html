@@ -1,6 +1,6 @@
 <div class="wrap wrap--prose">
   <div class="stamp">
-    <b>Snapshot</b> of <code>ops/README.md</code> at commit <code>6cafa34</code> (docs/crm-live), taken Dec 20, 2026, 3:58 PM Pacific.
+    <b>Snapshot</b> of <code>ops/README.md</code> at commit <code>e189c5f</code> (docs/crm-fields-and-key), taken Dec 20, 2026, 5:42 PM Pacific.
     The live file is in the repo; if this looks out of date, it is. Re-run <code>npm run docs:sync</code> in <code>ops/</code>, then commit.
   </div>
   <div class="prose"><h1>Ops panel for Therese White&#39;s business</h1>
@@ -31,7 +31,7 @@ variables on the ops service. The panel shows them after you sign in.</p>
 <td>Twenty CRM</td>
 <td>One list of every lead and client</td>
 <td>Railway, services <code>server</code>, <code>worker</code>, <code>postgres</code>, <code>redis</code> and a bucket, from the <code>twenty-crm-production</code> template pinned to commit <code>190a466</code> (v2.74.0)</td>
-<td>Live at crm.theresewhite.com since 2026-12-20. Email, custom fields and the API key still to do</td>
+<td>Live at crm.theresewhite.com since 2026-12-20, with its API key and lead fields. Email still to do</td>
 </tr>
 <tr>
 <td>n8n</td>
@@ -149,6 +149,19 @@ then repin to the new commit, database and queue first.</li>
 tools such as Claude.</li>
 <li><strong>Single workspace:</strong> after the first workspace exists, nobody can sign up;
 people join only by invitation.</li>
+<li><strong>API key:</strong> made in the CRM under <strong>Settings → Developer</strong> (older Twenty
+docs say &quot;APIs &amp; Webhooks&quot;; that menu no longer exists in v2.74). Stored only
+in Railway, as <code>TWENTY_API_KEY</code> on the <code>server</code> service; n8n will refer to it
+from there. Requests send it as <code>Authorization: Bearer &lt;key&gt;</code>.</li>
+<li><strong>Lead fields on People:</strong> <code>leadSource</code> (a choice of <code>WEBSITE_FORM</code>,
+<code>CALENDLY_BOOKING</code>, <code>APOLLO_PROSPECT</code>, <code>MANUAL_ENTRY</code>), <code>marketingConsent</code>
+(yes or no, defaults to no) and <code>consentDate</code>. Twenty requires choice values
+in capitals with one underscore. Anyone with <code>APOLLO_PROSPECT</code> never goes to
+Loops, and <code>marketingConsent</code> is set to yes only when the separate, unticked
+signup box was ticked.</li>
+<li><strong>Finding a person by email:</strong> <code>GET /rest/people?filter=emails.primaryEmail[eq]:&quot;name@example.com&quot;</code>.
+Tested 2026-12-20: it returns the one match or none, and a misspelled field
+name is refused with an error instead of matching everyone.</li>
 <li><strong>Email:</strong> entered in the CRM itself (Settings → Admin Panel → Configuration
 Variables → Email), so the app password never touches Railway or this repo.
 Gmail settings: host <code>smtp.gmail.com</code>, port <code>465</code>, driver <code>smtp</code>, and a
