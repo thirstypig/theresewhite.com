@@ -9,11 +9,10 @@
  * or the reviewers' comment tools on the real site.
  *
  * It fails on any of these in the production build:
- *  - any file under _review/ (the password screen, both tabs, the feedback log);
+ *  - any file under _review/ (the password screen, the To do tab, the calendar);
  *  - any reference to those files or their settings (/_review/, TW_REVIEW,
- *    TWReviewModel), to the Review tab (data-review-tab), to the feedback
- *    log's listing (/comments/all), to the comment service itself, or to the
- *    review copy's address;
+ *    TWReviewModel), to the To do tab (data-review-tab), to Nodding, to the
+ *    old comment service, or to the review copy's address;
  *  - a "to confirm" highlight (data-review-gap, rvd-gap) or a raw
  *    open-question marker ([CONFIRM: ...] or [[Q3: ...]]);
  *  - a draft page's marker (data-review-draft), a status banner, the proposed
@@ -54,7 +53,9 @@ export const REVIEW_MARKERS = [
   ['"to confirm" highlight style', /\brvd-gap\b/],
   ['raw "to confirm" marker', /\[\[Q\d+:/],
   ["content calendar", /calendar-data\.js|TW_CALENDAR/],
-  ["approvals record", /\/approvals\?site=|TWApprovals/],
+  ["approvals record", /\/approvals\?site=|TWApprovals|TWBanners/],
+  // Nodding, the review tool, since 2026-12-21.
+  ["Nodding (review tool)", /nodding\.pasadenaworks\.com|data-nodding/],
 ];
 
 const TEXT_FILE = /\.(html?|xml|txt|json|js|mjs|css|md|webmanifest|svg|rsc)$/;

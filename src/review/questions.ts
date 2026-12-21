@@ -9,6 +9,10 @@
  * change once used, because highlights point at them; a question that stops
  * mattering is marked retired rather than removed.
  *
+ * Therese answers in Nodding, where these were loaded on 2026-12-21 (the
+ * nodding repo's import:therese). Changing one here changes the page she reads,
+ * not the question in Nodding: edit it in Nodding's admin too.
+ *
  * Review copy only. This file sits in src/review/, which the production build
  * never reads, and the questions page is listed in review/registry.json
  * reviewOnlyRoutes so scripts/draft-guard.mjs stops any leak.
@@ -24,8 +28,6 @@ export type Choice = {
    * answer (what her workshops look like) have none.
    */
   suggested?: true;
-  /** Ticking this one clears the others (for "Don't name any" in a tick-all list). */
-  alone?: true;
 };
 
 export type Question = {
@@ -38,17 +40,13 @@ export type Question = {
   askedIn: string[];
   /**
    * The choices shown under the question. `many` makes them tick-all-that-apply
-   * boxes; otherwise she picks one. Every question also gets a last choice,
-   * SOMETHING_ELSE, and a box for her own words, which is optional unless she
-   * picks that choice.
+   * boxes; otherwise she picks one. Nodding adds "Something else" and a comment
+   * box to every question.
    */
   choices: { many?: true; options: Choice[] };
-  /** Light grey hint inside the box, for details the choices don't cover. */
+  /** Asked along with the question, for details the choices don't cover. */
   hint?: string;
 };
-
-/** Added after every question's own choices; picking it makes the box required. */
-export const SOMETHING_ELSE = "Something else (type it in the box)";
 
 export const questions: Question[] = [
   {
@@ -235,7 +233,7 @@ export const questions: Question[] = [
     forNow: "No industries are named.",
     askedIn: ["Who I help", "Workplace mediator in Los Angeles"],
     choices: { many: true, options: [
-      { label: "Don't name any industries", suggested: true, alone: true },
+      { label: "Don't name any industries", suggested: true },
       { label: "Health care" },
       { label: "Government" },
       { label: "Higher education" },

@@ -83,7 +83,7 @@ jobs:
 
       # The review copy (white.pasadenaworks.com) is built from this same code
       # with SITE_MODE=review. This stops the deploy if anything meant only
-      # for it reached this build: the password screen or either review tab,
+      # for it reached this build: the password screen, the To do tab, Nodding,
       # their files, draft or questions pages, "to confirm" highlights, or
       # proposed wording listed in review/registry.json.
       - name: Assert nothing from the review copy is in the production build
@@ -123,7 +123,7 @@ jobs:
       NEXT_PUBLIC_SITE_URL: https://calculator.theresewhite.com
       NEXT_PUBLIC_CLARITY_ID: xxajqpw2g7
       NEXT_PUBLIC_GA_ID: G-4QVRMZJVWS
-      # The review password screen and feedback panel (DEPLOY.md, "Reviewer
+      # The review password screen (DEPLOY.md, "Reviewer
       # feedback"). Only a hash of the password; leave it unset to publish
       # the page open to everyone.
       REVIEW_PASSPHRASE_HASH: ${{ vars.REVIEW_PASSPHRASE_HASH }}
@@ -188,7 +188,7 @@ jobs:
       # public by design. See DEPLOY.md, "Loops, step by step".
       NEXT_PUBLIC_LOOPS_FORM_ID: ${{ vars.NEXT_PUBLIC_LOOPS_FORM_ID }}
       NEXT_PUBLIC_LOOPS_LIST_ID: ${{ vars.NEXT_PUBLIC_LOOPS_LIST_ID }}
-      # The review password screen and feedback panel, as above.
+      # The review password screen, as above.
       REVIEW_PASSPHRASE_HASH: ${{ vars.REVIEW_PASSPHRASE_HASH }}
     steps:
       - uses: actions/checkout@v7

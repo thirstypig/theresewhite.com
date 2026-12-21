@@ -85,7 +85,7 @@ export default function BookAndCalculatorAddresses() {
           <strong>theresewhite.com/book and theresewhite.com/calculator now forward to the two pages</strong>, which
           stay where they are, at book.theresewhite.com and calculator.theresewhite.com. A link with tracking tags keeps
           them on the way through. When the site moves off Wix, both addresses become real pages of the site. Leave a
-          comment with the purple Feedback tab if you see it differently.
+          comment with the yellow Feedback tab if you see it differently.
         </p>
       </Band>
 

@@ -11,58 +11,7 @@ import { describe, expect, it } from "vitest";
 const require = createRequire(import.meta.url);
 const m = require("../review/site/model.js");
 
-describe("threadFromPath: one comment thread per page address", () => {
-  it.each([
-    ["/", "white:en:home"],
-    ["/index.html", "white:en:home"],
-    ["/about/", "white:en:about"],
-    ["/about", "white:en:about"],
-    ["/blog/my-post/", "white:en:blog_my-post"],
-    ["/stylebible/home/", "white:en:stylebible_home"],
-  ])("%s -> %s", (path, thread) => {
-    expect(m.threadFromPath("white", path)).toBe(thread);
-  });
-
-  it("refuses addresses the comment service would reject", () => {
-    for (const bad of ["/About/", "/a.b/", "/a b/", "/a--b/", "/_review/x/"]) expect(m.threadFromPath("white", bad)).toBeNull();
-  });
-
-  it("round-trips back to the page address", () => {
-    for (const p of ["/", "/about/", "/blog/my-post/"]) expect(m.pathFromThread(m.threadFromPath("white", p))).toBe(p);
-  });
-});
-
-describe("addressed comments", () => {
-  const list = [
-    { id: "1", text: "open", createdAt: "2026-12-01T10:00:00Z" },
-    { id: "2", text: "done", createdAt: "2026-12-01T11:00:00Z", resolvedAt: "2026-12-03T18:00:00Z", resolvedNote: "Changed it" },
-    { id: "3", text: "pinned", createdAt: "2026-12-01T12:00:00Z", xPercent: 4, yPercent: 9 },
-  ];
-
-  it("vanish from the page", () => {
-    expect(m.openComments(list).map((c: { id: string }) => c.id)).toEqual(["1", "3"]);
-  });
-
-  it("stay in the log, after the open ones, marked with the day they were addressed", () => {
-    const rows = m.logRows(list.map((c) => ({ ...c, thread: "white:en:about" })), "white");
-    expect(rows.map((r: { text: string }) => r.text)).toEqual(["pinned", "open", "done"]);
-    expect(rows[2]).toMatchObject({ addressed: true, addressedOn: "Dec 3, 2026", note: "Changed it", href: "/about/" });
-    expect(rows[0]).toMatchObject({ addressed: false, pinned: true, made: "Dec 1, 2026" });
-    expect(m.summary(rows)).toEqual({ total: 3, open: 2, addressed: 1 });
-  });
-
-  it("the log leaves out answers to the questions page", () => {
-    const rows = m.logRows([{ id: "q", text: "[Q1] yes", createdAt: "t", thread: "white:en:questions-answers" }], "white");
-    expect(rows).toEqual([]);
-  });
-});
-
-describe("Review tab", () => {
-  it("counts each answered question once", () => {
-    const answers = [{ text: "[Q1] yes" }, { text: " [q1] actually no" }, { text: "[Q3] $500" }, { text: "no number" }];
-    expect(m.answeredCount(answers)).toBe(2);
-  });
-
+describe("To do tab", () => {
   it("groups items in a fixed order and never drops an unknown kind", () => {
     const groups = m.reviewGroups([
       { kind: "plan", title: "SEO plan" },
@@ -77,26 +26,21 @@ describe("Review tab", () => {
   });
 });
 
-describe("approval status", () => {
+describe("what a draft's banner says", () => {
   const item = { id: "services", kind: "draft", href: "/services/", status: "needs-review" };
 
-  it("a draft with no saved approval needs review", () => {
-    expect(m.statusLabel(m.statusOf(item, {}))).toBe("Not published — needs review");
+  it("a draft says so, and never claims to be waiting: approvals are in Nodding", () => {
+    expect(m.statusLabel(m.statusOf(item))).toBe("Draft — not published");
   });
 
-  it("a saved approval wins over the registry and says who and when, in Pacific time", () => {
-    const st = m.statusOf(item, { services: { status: "approved", by: "Therese", at: "2026-12-03T18:00:00.000Z" } });
-    expect(m.statusLabel(st)).toBe("Approved — OK to post (by Therese, Dec 3, 2026)");
+  it("the registry can say who approved it and when, or the day it was posted, in Pacific time", () => {
+    expect(m.statusLabel(m.statusOf({ ...item, status: "approved", approvedBy: "Therese", approvedAt: "2026-12-03T18:00:00.000Z" })))
+      .toBe("Approved — OK to post (by Therese, Dec 3, 2026)");
+    expect(m.statusLabel(m.statusOf({ ...item, status: "posted", postedAt: "2026-12-08T17:00:00.000Z" }))).toBe("Posted (Dec 8, 2026)");
   });
 
-  it("posted shows the day it went out", () => {
-    const st = m.statusOf(item, { services: { status: "posted", by: "Bill", at: "x", postedAt: "2026-12-08T17:00:00.000Z" } });
-    expect(m.statusLabel(st)).toBe("Posted (Dec 8, 2026)");
-  });
-
-  it("an unknown saved status never makes a draft look approved", () => {
-    expect(m.statusOf(item, { services: { status: "maybe", by: "Bill" } }).status).toBe("needs-review");
-    expect(m.statusOf({ ...item, status: "published" }, {}).status).toBe("needs-review");
+  it("an unknown status never makes a draft look approved", () => {
+    expect(m.statusOf({ ...item, status: "published" }).status).toBe("needs-review");
   });
 
   it("finds the draft for the page being read, with or without the trailing slash", () => {
@@ -149,33 +93,15 @@ describe("review password file", () => {
   });
 });
 
-describe("answers, approval counts and the questions a page asks", () => {
-  it("keeps the newest answer to each question and ignores empty ones", () => {
-    const a = m.answersByQuestion([
-      { text: "[Q3] first try", createdAt: "2026-12-01T10:00:00Z" },
-      { text: "[q3]  the real answer ", createdAt: "2026-12-02T10:00:00Z" },
-      { text: "[Q4]", createdAt: "2026-12-02T10:00:00Z" },
-      { text: "No number here", createdAt: "2026-12-02T10:00:00Z" },
-    ]);
-    expect(a).toEqual({ 3: { text: "the real answer", at: "2026-12-02T10:00:00Z" } });
-    expect(m.answeredCount([{ text: "[Q1] a" }, { text: "[Q1] b" }, { text: "[Q2] c" }])).toBe(2);
-  });
-
-  it("reads answers from the answer form's thread and from older comments on the questions page", () => {
-    expect(m.answerThreads("white")).toEqual(["white:en:questions-answers", "white:en:questions"]);
-  });
-
-  it("counts pages and posts approved or posted, not questions or plans", () => {
-    const items = [
-      { kind: "draft", id: "a" }, { kind: "blog", id: "b" }, { kind: "linkedin", id: "c" },
-      { kind: "questions", total: 3 }, { kind: "plan" },
-    ];
-    expect(m.approvedSummary(items, {})).toEqual({ approved: 0, total: 3 });
-    expect(m.approvedSummary(items, { a: { status: "approved", by: "Bill" }, c: { status: "posted", by: "Therese" } }))
-      .toEqual({ approved: 2, total: 3 });
-  });
-
+describe("questions", () => {
   it("lists each question a page's highlights point at once, in order", () => {
     expect(m.questionNumbers(["/questions/#q3", "/questions/#q12", "/questions/#q3", "/other/", null])).toEqual([3, 12]);
+  });
+
+  it("reads an answer the old form kept and never sent, in either of its shapes", () => {
+    expect(m.unsentAnswer(JSON.stringify({ picks: ["Culver City", "All of California"], text: " mostly " }))).toBe("Culver City\nAll of California\nmostly");
+    expect(m.unsentAnswer("Before the choices existed")).toBe("Before the choices existed");
+    expect(m.unsentAnswer("2019")).toBe("2019");
+    for (const none of [null, "", JSON.stringify({ picks: [], text: " " })]) expect(m.unsentAnswer(none)).toBe("");
   });
 });

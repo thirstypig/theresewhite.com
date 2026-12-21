@@ -131,8 +131,8 @@ const themeScript = (
 );
 
 /*
- * Review copy only (white.pasadenaworks.com): the password screen, the purple
- * Feedback tab and the green Review tab. The files are copied in by
+ * Review copy only (white.pasadenaworks.com): the password screen, the green
+ * To do tab and Nodding's Feedback tab. The review files are copied in by
  * scripts/build-review-site.mjs after the build. They are never in public/, so
  * the production build has neither the files nor these tags, and
  * scripts/draft-guard.mjs fails the production deploy if either shows up.
@@ -147,11 +147,12 @@ const reviewScripts = (
     <script src="/_review/model.js" />
     {/* eslint-disable-next-line @next/next/no-sync-scripts -- hides the page before it is drawn */}
     <script src="/_review/gate.js" />
-    <script src="/_review/overlay.js" defer />
     <script src="/_review/review-tab.js" defer />
-    {/* Status banners and Approve buttons; proposed menus and service links. */}
-    <script src="/_review/approvals.js" defer />
+    {/* Draft banners; proposed menus and service links. */}
+    <script src="/_review/banners.js" defer />
     <script src="/_review/proposals.js" defer />
+    {/* Nodding, the shared review tool: comments, pins, questions and approvals, with an email sign-in. */}
+    <script src="https://nodding.pasadenaworks.com/v1/nodding.js" data-site="therese-white" defer />
   </>
 );
 

@@ -69,16 +69,17 @@ The staging build becomes the live site at cutover, and
 - Questions for Therese (`/questions/`) are multiple choice (PR #87). Each
   question's choices live in `src/review/questions.ts`. A suggestion comes
   only from her live site or is the cautious option, never an invented fact,
-  and is tagged "Suggested" but never ticked for her, so a quick Send can't
+  and is tagged "suggested" but never picked for her, so a quick Send can't
   record a guess as her answer. Question numbers never change; retire, don't
   remove.
-- Read and manage comments, answers and approvals with
-  `node scripts/review-comments.mjs`. Its `list` leaves out the answers to
-  the questions page.
-- To check a review-copy page on your own machine, stand in for the comment
-  service the way `fakeWorker` in `e2e/review.spec.ts` does. The real one only
-  answers the pasadenaworks.com addresses, so a local copy shows the Approve
-  buttons stuck at "Checking which questions are answered…".
+- Comments, answers and approvals live in Nodding (nodding.pasadenaworks.com,
+  site `therese-white`) since 2026-12-21. James reads and manages them in its
+  admin. A question or item changed here must be changed there too.
+- To check a review-copy page on your own machine, stand in for Nodding the
+  way `fakeNodding` in `e2e/review.spec.ts` does. The real one only answers
+  addresses listed for the site in its admin.
+- `workers/review` is the retired comment service. Don't delete it or its
+  storage; James decides.
 - After merging a review-copy change, redeploy it by hand and look at the
   live page; the staging deploy doesn't update it.
 

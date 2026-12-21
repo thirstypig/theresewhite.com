@@ -8,12 +8,12 @@
  * never in public/, so the production build cannot pick them up:
  *
  *  - out/_review/config.js: the password's scrambled copy
- *    (review/site/passphrase.json), the comment service's address, and what
- *    the Review tab lists (review/registry.json).
- *  - out/_review/gate.js, overlay.js: the password screen and the purple
- *    Feedback tab, shared with the book and calculator pages.
- *  - out/_review/model.js, review-tab.js: shared logic and the green Review tab.
- *  - out/_review/comments.html, comments-log.js: the feedback log.
+ *    (review/site/passphrase.json), and what the To do tab lists
+ *    (review/registry.json).
+ *  - out/_review/gate.js: the password screen.
+ *  - out/_review/model.js, review-tab.js: shared logic and the green To do tab.
+ *  - out/_review/banners.js, proposals.js, calendar.*: draft banners, proposed
+ *    menus and the content calendar.
  *  - out/CNAME: tells GitHub Pages this copy answers for white.pasadenaworks.com.
  *  - out/.nojekyll: the review repository publishes from a branch, and a
  *    branch publish runs Jekyll, which silently drops every folder starting
@@ -29,26 +29,21 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { REVIEW_API } from "./build-calculator-site.mjs";
 
 export const REVIEW_HOST = "white.pasadenaworks.com";
-/** The first part of every comment thread on the review copy: "white:en:about". */
+/** Names the review copy in its settings. */
 export const REVIEW_SITE = "white";
-export const LOG_URL = "/_review/comments.html";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Copied from review/ into out/_review/, under the same file name. */
 export const REVIEW_FILES = [
   "gate.js",
-  "overlay.js",
   "site/model.js",
   "site/review-tab.js",
-  "site/comments.html",
-  "site/comments-log.js",
-  // The content program (2026-12-01): status banners and Approve buttons,
+  // The content program (2026-12-01): draft banners,
   // the proposed menus and service links, and the content calendar.
-  "program/approvals.js",
+  "program/banners.js",
   "program/proposals.js",
   "program/calendar.html",
   "program/calendar.js",
@@ -81,7 +76,7 @@ const REPLACES_PRODUCTION_PAGE = ["/services/"];
 
 /**
  * Problems with review/registry.json, or an empty list. A bad entry would
- * either break the Review tab or slip past the production leak guard.
+ * either break the To do tab or slip past the production leak guard.
  *
  * @param {any} registry
  * @returns {string[]}
@@ -255,7 +250,7 @@ export function unguardedPages(outDir) {
  * ("/_review/gate.js" becomes "/_review/gate.js?v=<stamp>"). GitHub Pages
  * tells browsers to keep each file for 10 minutes, so without this a reviewer
  * who comes back right after a rebuild can get new pages with old scripts,
- * and the Approve buttons break until the old copies expire (seen
+ * and the page breaks until the old copies expire (seen
  * 2026-12-01). Returns how many pages it changed.
  *
  * @param {string} outDir
@@ -279,10 +274,10 @@ export function stampReviewScripts(outDir, stamp) {
  * problems; empty means out/ is ready to publish.
  *
  * @param {string} outDir
- * @param {{ reviewDir?: string, api?: string, draftsDir?: string, stamp?: string }} [options]
+ * @param {{ reviewDir?: string, draftsDir?: string, stamp?: string }} [options]
  * @returns {string[]}
  */
-export function assembleReviewSite(outDir, { reviewDir = join(ROOT, "review"), api = REVIEW_API, draftsDir = join(ROOT, "content", "posts-drafts"), stamp = Date.now().toString(36) } = {}) {
+export function assembleReviewSite(outDir, { reviewDir = join(ROOT, "review"), draftsDir = join(ROOT, "content", "posts-drafts"), stamp = Date.now().toString(36) } = {}) {
   if (!existsSync(join(outDir, "index.html"))) return [`${outDir}/index.html is missing. Run the review build first.`];
 
   const { hash } = JSON.parse(readFileSync(join(reviewDir, "site", "passphrase.json"), "utf8"));
@@ -299,9 +294,7 @@ export function assembleReviewSite(outDir, { reviewDir = join(ROOT, "review"), a
 
   const config = {
     hash,
-    api,
     site: REVIEW_SITE,
-    logUrl: LOG_URL,
     calendarUrl: "/_review/calendar.html",
     registry: { notes: registry.notes, items: registry.items },
   };
@@ -325,7 +318,7 @@ function main() {
   const outDir = process.argv[2] ?? "out";
   // The commit being published, so every rebuild gets fresh script addresses.
   const stamp = (process.env.GITHUB_SHA ?? "").slice(0, 12) || Date.now().toString(36);
-  const problems = assembleReviewSite(outDir, { api: (process.env.REVIEW_API ?? "").trim() || REVIEW_API, stamp });
+  const problems = assembleReviewSite(outDir, { stamp });
   if (problems.length) {
     console.error("::error::The review copy is not ready to publish:");
     for (const p of problems.slice(0, 40)) console.error(`  ${p}`);

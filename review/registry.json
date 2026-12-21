@@ -1,15 +1,15 @@
 {
   "_about": [
     "Everything Bill and Therese are asked to review on white.pasadenaworks.com, in one place.",
-    "items: what the green Review tab lists. Each has a kind (questions, plan, wording, images, draft, blog, linkedin or reference), a title, the page it links to (href), and an optional note. A reference item is something reviewed earlier, listed last so it can be found again; it may link to the staging site (theresewhite.bahtzang.com), book.theresewhite.com or calculator.theresewhite.com, and those links open in a new tab. A questions item also gives total, the number of questions, so the tab can show 'N of M answered'.",
-    "Things that will be published (kind draft, blog or linkedin) also have: id (lowercase words joined by hyphens, used to save approvals), status (needs-review, approved or posted), approvedBy, approvedAt, postedAt, and for posts plannedDate (YYYY-MM-DD). The status here is only the starting point: an approval saved with the comment service, by the Approve buttons or scripts/review-comments.mjs, takes precedence.",
-    "notes: short lines for the reviewers, shown at the top of the Review tab. Notes go here or in the feedback log, never in the page copy.",
+    "items: what the green To do tab lists. Each has a kind (questions, plan, wording, images, draft, blog, linkedin or reference), a title, the page it links to (href), and an optional note. A reference item is something reviewed earlier, listed last so it can be found again; it may link to the staging site (theresewhite.bahtzang.com), book.theresewhite.com or calculator.theresewhite.com, and those links open in a new tab. A questions item also gives total, the number of questions, which the tab shows.",
+    "Things that will be published (kind draft, blog or linkedin) also have: id (lowercase words joined by hyphens, which must match the item in Nodding), status (needs-review, approved or posted), approvedBy, approvedAt, postedAt, and for posts plannedDate (YYYY-MM-DD). Approvals are recorded in Nodding (nodding.pasadenaworks.com), which these fields don't read: they only set what a draft's banner says. A new item must be added in Nodding's admin too.",
+    "notes: short lines for the reviewers, shown at the top of the To do tab. Notes go here, never in the page copy.",
     "reviewOnlyRoutes: pages that exist only in the review copy, such as a questions page or a draft at its future address. scripts/draft-guard.mjs fails the production deploy if any of them, or a link to one, is in the production build. Every draft and blog item's page must be listed here, except /services/, which exists in production as an older unlinked page and is guarded by its draft marker instead.",
     "proposalStrings: wording shown only in the review copy. The same guard fails the production deploy if any of these sentences appears in it. Keep each one at least 16 characters, so it is specific enough to search for."
   ],
   "notes": [
     "The contact form on this copy is live: anything you send through it really reaches Therese.",
-    "Every new page and post shows its status at the top: Not published — needs review, Approved — OK to post, or Posted. Therese or Bill can approve with the button on each one.",
+    "Every new page and post says \"Draft — not published\" at the top. To approve one, open it, then the yellow Feedback tab, then Review.",
     "Yellow highlights are things to confirm. Each links to a numbered question for Therese."
   ],
   "items": [
