@@ -1,6 +1,6 @@
 <div class="wrap wrap--prose">
   <div class="stamp">
-    <b>Snapshot</b> of <code>ops/README.md</code> at commit <code>8199a7a</code> (docs/crm-samples-removed), taken Dec 20, 2026, 5:45 PM Pacific.
+    <b>Snapshot</b> of <code>ops/README.md</code> at commit <code>1d2153a</code> (docs/n8n-live), taken Dec 20, 2026, 6:35 PM Pacific.
     The live file is in the repo; if this looks out of date, it is. Re-run <code>npm run docs:sync</code> in <code>ops/</code>, then commit.
   </div>
   <div class="prose"><h1>Ops panel for Therese White&#39;s business</h1>
@@ -36,8 +36,8 @@ variables on the ops service. The panel shows them after you sign in.</p>
 <tr>
 <td>n8n</td>
 <td>Automations between the website, Calendly, Apollo, the CRM and Loops</td>
-<td>Railway (template)</td>
-<td>Phase 4, not started</td>
+<td>Railway, service <code>n8n</code>, official image <code>n8nio/n8n:3.6.8</code>, data on disk <code>n8n-data</code></td>
+<td>Live at n8n.theresewhite.com since 2026-12-20; no automations yet</td>
 </tr>
 <tr>
 <td>Calendly (free plan)</td>
@@ -101,7 +101,7 @@ one shows on its card in the panel:
 <tr>
 <td><code>N8N_URL</code>, <code>N8N_LOGIN_EMAIL</code>, <code>N8N_PASSWORD</code></td>
 <td>n8n card</td>
-<td>After Phase 4</td>
+<td>Set 2026-12-20</td>
 </tr>
 <tr>
 <td><code>*_LOGIN_EMAIL</code> above</td>
@@ -166,6 +166,27 @@ name is refused with an error instead of matching everyone.</li>
 Variables → Email), so the app password never touches Railway or this repo.
 Gmail settings: host <code>smtp.gmail.com</code>, port <code>465</code>, driver <code>smtp</code>, and a
 Google app password created while signed in as the sending account.</li>
+</ul>
+<h2>n8n settings worth knowing</h2>
+<ul>
+<li><strong>Locked version:</strong> <code>n8nio/n8n:3.6.8</code>, not <code>latest</code>. To upgrade, back up
+the <code>n8n-data</code> disk (or export the workflows), then change the image tag.</li>
+<li><strong>Where its data lives:</strong> the disk is attached at <code>/home/node/.n8n</code>. The
+service runs as the server&#39;s administrator (<code>RAILWAY_RUN_UID=0</code>) so it can
+write to the disk, and that alone would make n8n save to <code>/root/.n8n</code>
+instead, off the disk, losing everything on each restart.
+<code>N8N_USER_FOLDER=/home/node</code> keeps it on the disk. Don&#39;t remove either one.</li>
+<li><strong>Address settings:</strong> <code>N8N_HOST</code>, <code>N8N_EDITOR_BASE_URL</code> and
+<code>N8N_WEBHOOK_URL</code> all point at n8n.theresewhite.com (n8n 3 uses
+<code>N8N_WEBHOOK_URL</code>; the older <code>WEBHOOK_URL</code> is deprecated), plus
+<code>N8N_PROXY_HOPS=1</code> because Railway sits in front of it.</li>
+<li><strong>Encryption key:</strong> <code>N8N_ENCRYPTION_KEY</code> scrambles the logins n8n stores for
+other services. If it&#39;s lost, every stored login has to be entered again.
+It&#39;s only in Railway.</li>
+<li><strong>Owner:</strong> made right after the first start, so nobody else could claim the
+setup screen. n8n can&#39;t send password-reset email (no email set up), so the
+password in Railway is the way back in.</li>
+<li><strong>Run history:</strong> kept for 14 days (<code>EXECUTIONS_DATA_MAX_AGE=336</code> hours).</li>
 </ul>
 <h2>Run it on your own computer</h2>
 <pre><code>cd ops
