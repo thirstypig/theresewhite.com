@@ -3,7 +3,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 import { contact } from "@/content/site";
 import { Band, DraftShell, DraftCta, Gap, Pull } from "./draft-shell";
 import { DRAFT_CSS } from "./draft-styles";
-import { SOMETHING_ELSE, questions } from "./questions";
+import { questions } from "./questions";
 
 /**
  * Review-only draft pages for white.pasadenaworks.com, beyond the Services
@@ -475,7 +475,7 @@ export const questionsMetadata: Metadata = pageMetadata({
 
 /**
  * Not a DraftShell: questions are never published, so the page gets no
- * status banner or Approve buttons. It still carries data-review-draft so the
+ * draft banner. It still carries data-review-draft so the
  * production leak guard would catch it.
  */
 export function QuestionsPage() {
@@ -494,19 +494,17 @@ export function QuestionsPage() {
       <section className="rvd-band rvd-white">
       <div className="rvd-wrap">
       <p>
-        To answer, tick a choice under each question, then press <strong>Send answers</strong> at the bottom. Choices
-        marked <strong>Suggested</strong> are only suggestions, based on what your site already says; nothing is ticked
-        for you. Add your own words in the box under any question, and you must if you pick &ldquo;Something
-        else.&rdquo; You can answer some now and the rest later: what you pick and type is kept in this browser until you
-        send it. The green Review tab
-        counts how many have an answer, and each draft page can be approved once its questions are answered. Nothing here
-        is published; it exists only on this review copy.
+        To answer, open the yellow <strong>Feedback</strong> tab on the right and choose <strong>Questions</strong>. The
+        same numbers are there with choices to pick, and a comment box for your own words. Choices marked
+        &ldquo;suggested&rdquo; are only suggestions, based on what your site already says; nothing is picked for you.
+        Each answer is saved when you press its button, so you can answer some now and the rest later. A draft can be
+        approved once its questions are answered. Nothing here is published; it exists only on this review copy.
       </p>
       <div className="rvd-quote">
         <strong>Most important: Q7, your list of services.</strong> Every service page, and the new menu, depends on it.
       </div>
       {questions.map((q) => (
-        <section key={q.n} id={`q${q.n}`} className="rvd-q" data-hint={q.hint}>
+        <section key={q.n} id={`q${q.n}`} className="rvd-q">
           <h2>
             Q{q.n}. {q.topic}
           </h2>
@@ -515,23 +513,6 @@ export function QuestionsPage() {
             <em>For {q.who}.</em> For now: {q.forNow}
           </p>
           <p className="rvd-meta">Asked in: {q.askedIn.join("; ")}</p>
-          {/* Read and sent by review/program/approvals.js, which adds the box for her own words. */}
-          <fieldset className="rvq-choices" data-many={q.choices.many ? "" : undefined}>
-            <legend>{q.choices.many ? "Tick all that apply" : "Pick one"}</legend>
-            {[...q.choices.options, { label: SOMETHING_ELSE }].map((c, i) => (
-              <label key={i} className="rvq-choice">
-                <input
-                  type={q.choices.many ? "checkbox" : "radio"}
-                  name={`q${q.n}-choice`}
-                  value={c.label}
-                  data-alone={"alone" in c && c.alone ? "" : undefined}
-                  data-else={c.label === SOMETHING_ELSE ? "" : undefined}
-                />
-                <span>{c.label}</span>
-                {"suggested" in c && c.suggested ? <span className="rvq-suggested">Suggested</span> : null}
-              </label>
-            ))}
-          </fieldset>
         </section>
       ))}
       </div>

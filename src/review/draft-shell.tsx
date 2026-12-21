@@ -7,11 +7,9 @@ import { DRAFT_CSS } from "./draft-styles";
  * - data-review-draft carries the page's id from review/registry.json. The
  *   review scripts read it, and scripts/draft-guard.mjs fails the production
  *   deploy if it ever appears there.
- * - The status banner ("Not published — needs review", "Approved — OK to
- *   post", "Posted") and the Approve buttons are added by
- *   review/program/approvals.js, which reads the live approval from the
- *   comment service. The page itself holds no status, so it can never show
- *   a stale one.
+ * - The banner ("Draft — not published", or "Posted") is added by
+ *   review/program/banners.js. Approving happens in Nodding, so the page
+ *   itself holds no status and can never show a stale one.
  * - Structured data (schema.org) is optional, per page.
  * - Layout follows the live pages (2026-12-02): a gray title band, then the
  *   page's content in full-width <Band>s that alternate white, light gray

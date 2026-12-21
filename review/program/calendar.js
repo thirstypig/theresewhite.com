@@ -1,8 +1,8 @@
 // The content calendar on the review copy (/_review/calendar.html): every
-// LinkedIn and blog post by planned date, each with its approval status.
+// LinkedIn and blog post by planned date, each with its draft banner.
 // LinkedIn posts are shown in full with a character count and a "Copy text"
-// button; blog posts link to their draft page. Approving works the same way
-// as on a draft page (approvals.js).
+// button; blog posts link to their draft page. All of them are approved in
+// Nodding: LinkedIn posts on this page, blog posts on their own.
 //
 // Data: window.TW_CALENDAR (calendar-data.js, written by
 // scripts/build-review-site.mjs from review/program/linkedin/*.md and
@@ -49,7 +49,7 @@
     return out.sort(function (a, b) { return String(a.item.plannedDate).localeCompare(String(b.item.plannedDate)); });
   }
 
-  function render(approvals) {
+  function mount() {
     root.replaceChildren();
     var list = entries();
     if (!list.length) { root.append(el("p", { textContent: "No posts planned yet." })); return; }
@@ -84,12 +84,11 @@
           card.append(el("p", { textContent: "This post's text is missing." }));
         }
       }
+      // LinkedIn posts carry their own highlights. Blog posts are approved on
+      // their own draft page.
       var banner = el("div", {});
-      banner.setAttribute("data-review-banner", "");
+      window.TWBanners.draw(banner, item, item.kind === "linkedin" ? card : false);
       card.append(banner);
-      // LinkedIn posts carry their own highlights, so Approve checks this card's
-      // questions. Blog posts are approved on their own draft page.
-      if (window.TWApprovals) window.TWApprovals.drawBanner(banner, item, approvals, render, item.kind === "linkedin" ? card : false);
       root.append(card);
     });
     if (location.hash) {
@@ -98,10 +97,6 @@
     }
   }
 
-  function mount() {
-    render({});
-    if (window.TWApprovals) window.TWApprovals.load().then(render).catch(function () { /* keeps registry statuses */ });
-  }
   if (document.documentElement.classList.contains("vr-locked")) document.addEventListener("vr-unlocked", mount, { once: true });
   else mount();
 })();

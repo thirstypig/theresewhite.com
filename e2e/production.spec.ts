@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 
 /**
  * The production build must carry none of the review copy's tools: no
- * password screen, no Feedback or Review tab, no review files, no calls to
- * the comment service.
+ * password screen, no Nodding, no To do tab, no review files, no calls to
+ * the old comment service.
  */
 
 const PAGES = ["/", "/about/", "/blog/", "/contact/"];
@@ -14,7 +14,7 @@ for (const path of PAGES) {
     page.on("request", (r) => requests.push(r.url()));
     await page.goto(path);
     await page.waitForLoadState("networkidle");
-    expect(await page.locator("#vr-gate, #vr-tab, #vr-panel, #rv-tab, #rv-panel, #vr-pins, [data-review-tab], [data-review-gap]").count()).toBe(0);
+    expect(await page.locator("#vr-gate, #vr-tab, #vr-panel, #rv-tab, #rv-panel, #vr-pins, [data-review-tab], [data-review-gap], [data-nodding], script[src*=nodding]").count()).toBe(0);
     expect(await page.locator('script[src^="/_review/"]').count()).toBe(0);
     expect(await page.evaluate(() => "TW_REVIEW" in window || "TWReviewModel" in window)).toBe(false);
     expect(requests.filter((u) => u.includes("/_review/") || u.includes("workers.dev"))).toEqual([]);

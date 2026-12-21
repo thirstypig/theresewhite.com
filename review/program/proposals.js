@@ -41,7 +41,7 @@
 //    (for example a card whose title is the link): linking every mention
 //    reads as spam to people and to Google.
 //
-// Review copy only (see approvals.js for how it is loaded and guarded).
+// Review copy only (see banners.js for how it is loaded and guarded).
 // Everything is drawn after React has taken over the page, so React doesn't
 // undo it, and with textContent only.
 (function () {

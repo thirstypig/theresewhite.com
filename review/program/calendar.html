@@ -8,6 +8,7 @@
 <script src="/_review/config.js"></script>
 <script src="/_review/model.js"></script>
 <script src="/_review/gate.js"></script>
+<script src="https://nodding.pasadenaworks.com/v1/nodding.js" data-site="therese-white" defer></script>
 <style>
   body{margin:0;background:#f9fafb;color:#111827;font:16px/1.5 system-ui,sans-serif}
   main{max-width:1000px;margin:0 auto;padding:32px 20px 64px}
@@ -32,9 +33,6 @@
   [data-review-banner].rva-needs{background:#fff4e5;border:2px solid #b45309;color:#5c2d06}
   [data-review-banner].rva-approved{background:#ecfdf3;border:2px solid #15803d;color:#0b3d1f}
   [data-review-banner].rva-posted{background:#eef2ff;border:2px solid #3e569e;color:#1f2a55}
-  [data-review-banner] .rva-actions{display:flex;flex-wrap:wrap;gap:8px}
-  [data-review-banner] button{font:600 14px/1 system-ui,sans-serif;padding:9px 12px;border-radius:6px;border:1px solid #0b3d1f;background:#166534;color:#fff;cursor:pointer}
-  [data-review-banner] button.rva-secondary{background:#fff;color:#111827;border-color:#9ca3af}
   button:focus-visible,a:focus-visible{outline:3px solid #1f3864;outline-offset:2px}
 </style>
 </head>
@@ -44,8 +42,8 @@
   <h1>Content calendar</h1>
   <p class="intro">
     Every LinkedIn post and blog post waiting for approval, in the order they're planned to go out: LinkedIn on Tuesdays
-    and Thursdays, the blog twice a month. Nothing here is posted automatically. Once Therese or Bill marks a post
-    "Approved — OK to post," someone schedules it on LinkedIn or publishes it on the blog, and it's marked "Posted."
+    and Thursdays, the blog twice a month. Nothing here is posted automatically. Therese or Bill approves a LinkedIn
+    post here in the Feedback tab, under Review, and a blog post on its own page. Then someone schedules it on LinkedIn or publishes it on the blog, and it's marked "Posted."
   </p>
   <p class="intro">
     Yellow highlights are things to confirm; each links to a question on the <a href="/questions/">questions page</a>.
@@ -54,7 +52,7 @@
   <div id="calendar" aria-live="polite"><p>Loading…</p></div>
 </main>
 <script src="/_review/calendar-data.js"></script>
-<script src="/_review/approvals.js"></script>
+<script src="/_review/banners.js"></script>
 <script src="/_review/calendar.js"></script>
 </body>
 </html>

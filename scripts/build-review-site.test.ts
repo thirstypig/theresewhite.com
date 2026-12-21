@@ -11,7 +11,7 @@ import {
 /**
  * Finishing the review copy. Each test is a way it could publish a copy that
  * looks fine but has no password screen, loses its folders, or breaks the
- * Review tab.
+ * To do tab.
  */
 
 const dirs: string[] = [];
@@ -42,16 +42,16 @@ function fixture(pages: Record<string, string>, registry: object = emptyRegistry
 describe("assembleReviewSite", () => {
   it("adds the review files, settings, domain and .nojekyll", () => {
     const { out, reviewDir } = fixture({ "index.html": REVIEW_PAGE, "about/index.html": REVIEW_PAGE });
-    expect(assembleReviewSite(out, { reviewDir, api: "https://worker.example" })).toEqual([]);
-    for (const f of ["gate.js", "overlay.js", "model.js", "review-tab.js", "comments.html", "comments-log.js", "config.js"]) {
+    expect(assembleReviewSite(out, { reviewDir })).toEqual([]);
+    for (const f of ["gate.js", "model.js", "review-tab.js", "banners.js", "calendar.html", "config.js"]) {
       expect(existsSync(join(out, "_review", f)), f).toBe(true);
     }
     expect(readFileSync(join(out, "CNAME"), "utf8")).toBe("white.pasadenaworks.com\n");
     expect(existsSync(join(out, ".nojekyll"))).toBe(true);
     const config = readFileSync(join(out, "_review", "config.js"), "utf8");
     expect(config).toContain('"site":"white"');
-    expect(config).toContain('"api":"https://worker.example"');
-    expect(config).toContain('"logUrl":"/_review/comments.html"');
+    // The old comment service is retired: nothing on the copy may call it.
+    expect(config).not.toContain("workers.dev");
   });
 
   it("refuses a production build: pages without the password screen or noindex", () => {
@@ -98,7 +98,7 @@ describe("registryProblems", () => {
     expect(registryProblems(reg)).toEqual([]);
   });
 
-  it("accepts every kind of item the Review tab supports", () => {
+  it("accepts every kind of item the To do tab supports", () => {
     expect(registryProblems({
       ...emptyRegistry,
       items: [
@@ -191,7 +191,7 @@ describe("LinkedIn drafts", () => {
 });
 
 describe("questions", () => {
-  it("the Review tab's question count matches the questions page", async () => {
+  it("the To do tab's question count matches the questions page", async () => {
     const reg = JSON.parse(readFileSync(new URL("../review/registry.json", import.meta.url), "utf8"));
     const { QUESTIONS_TOTAL, questions } = await import("../src/review/questions");
     expect(reg.items.find((i: { kind: string }) => i.kind === "questions").total).toBe(QUESTIONS_TOTAL);

@@ -2,7 +2,7 @@
 //
 // The version 2 homepage design, put on the review copy so Bill and Therese
 // can pin comments on it and approve it with the same Feedback tab and
-// Approve button as the content program (James, 2026-12-07). It is the exact
+// approval as the content program (James, 2026-12-07). It is the exact
 // page at /stylebible/home, not a copy, so the two can never drift apart.
 //
 // Why here and not on the staging site: the staging build becomes the live

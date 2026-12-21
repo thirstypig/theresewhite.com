@@ -27,8 +27,8 @@ const none = { reviewOnlyRoutes: [] as string[], proposalStrings: [] as string[]
 const CLEAN_PAGE = '<!DOCTYPE html><html lang="en"><head><meta charSet="utf-8"/><meta name="robots" content="noindex, nofollow"/></head><body><a href="/about/">About</a></body></html>';
 
 // Real review-build output.
-const REVIEW_HEAD = '<script src="/_review/config.js"></script><script src="/_review/model.js"></script><script src="/_review/gate.js"></script><script src="/_review/overlay.js" defer=""></script><script src="/_review/review-tab.js" defer=""></script>';
-const REVIEW_RSC = '"}],["$","script",null,{"src":"/_review/model.js"}],["$","script",null,{"src":"/_review/gate.js"}],["$","script",null,{"src":"/_review/overlay.js","defer":true}]';
+const REVIEW_HEAD = '<script src="/_review/config.js"></script><script src="/_review/model.js"></script><script src="/_review/gate.js"></script><script src="/_review/banners.js" defer=""></script><script src="/_review/review-tab.js" defer=""></script>';
+const REVIEW_RSC = '"}],["$","script",null,{"src":"/_review/model.js"}],["$","script",null,{"src":"/_review/gate.js"}],["$","script",null,{"src":"/_review/banners.js","defer":true}]';
 const REVIEW_CONFIG = 'window.TW_REVIEW={"hash":"0000","api":"https://theresewhite-review.jimmyc316.workers.dev","site":"white","logUrl":"/_review/comments.html","registry":{"notes":[],"items":[]}};';
 const REVIEW_META = '<link rel="canonical" href="https://white.pasadenaworks.com/about/"/>';
 
@@ -87,6 +87,12 @@ describe("draft-guard", () => {
       'post/x/index.html: "to confirm" highlight style',
       'post/y/index.html: raw "to confirm" marker',
     ]));
+  });
+
+  it("catches Nodding, the review tool, however it is loaded", () => {
+    const leaks = (html: string) => findLeaks(site({ "index.html": html }), none);
+    expect(leaks('<script src="https://nodding.pasadenaworks.com/v1/nodding.js" data-site="therese-white" defer></script>')).toEqual(["index.html: Nodding (review tool)"]);
+    expect(leaks("<p>He was nodding along.</p>")).toEqual([]);
   });
 
   it("catches the status banner, the proposed menus and links, the calendar and the approvals record", () => {

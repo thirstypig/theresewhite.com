@@ -2,7 +2,7 @@
 // white.pasadenaworks.com, where scripts/build-review-site.mjs supplies the
 // hash from review/site/passphrase.json. Also used on book.theresewhite.com
 // and calculator.theresewhite.com while they are under review, added by
-// scripts/build-calculator-site.mjs (addReviewOverlay) when the
+// scripts/build-calculator-site.mjs (addReviewGate) when the
 // REVIEW_PASSPHRASE_HASH repository variable is set. Adapted from the VIPOK
 // project's review/gate.js.
 //
@@ -31,6 +31,7 @@
   // hidden content also can't take keyboard focus.
   style.textContent = `
 html.vr-locked body{visibility:hidden;overflow:hidden}
+html.vr-locked [data-nodding]{display:none!important}
 #vr-gate{visibility:visible;position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;padding:16px;
   background:#f3f4f6;color:#111827;font:16px/1.5 system-ui,sans-serif}
 #vr-gate form{width:min(360px,100%);display:grid;gap:10px;padding:24px;border-radius:14px;
