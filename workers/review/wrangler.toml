@@ -1,11 +1,7 @@
-# Review comments for the review copy (white.pasadenaworks.com) and for
-# book.theresewhite.com and calculator.theresewhite.com.
+# The retired comment service, read-only since 2026-12-21 (feedback moved to
+# Nodding). Don't delete it or its storage; James decides.
 # Deploy from this folder with `npx wrangler deploy`. That is a production
-# action: it changes what reviewers' comments go to. Ask James first.
-#
-# Secret, set once with `npx wrangler secret put RESOLVE_TOKEN` (never in this
-# repository): lets scripts/review-comments.mjs mark comments addressed.
-# Until it is set, marking a comment addressed always answers 401.
+# action: ask James first.
 name = "theresewhite-review"
 main = "src/index.js"
 compatibility_date = "2026-09-01"
