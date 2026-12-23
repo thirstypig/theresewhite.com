@@ -11,7 +11,7 @@ import {
 /**
  * Finishing the review copy. Each test is a way it could publish a copy that
  * looks fine but has no password screen, loses its folders, or breaks the
- * To do tab.
+ * draft banners.
  */
 
 const dirs: string[] = [];
@@ -43,7 +43,7 @@ describe("assembleReviewSite", () => {
   it("adds the review files, settings, domain and .nojekyll", () => {
     const { out, reviewDir } = fixture({ "index.html": REVIEW_PAGE, "about/index.html": REVIEW_PAGE });
     expect(assembleReviewSite(out, { reviewDir })).toEqual([]);
-    for (const f of ["gate.js", "model.js", "review-tab.js", "banners.js", "calendar.html", "config.js"]) {
+    for (const f of ["gate.js", "model.js", "banners.js", "calendar.html", "config.js"]) {
       expect(existsSync(join(out, "_review", f)), f).toBe(true);
     }
     expect(readFileSync(join(out, "CNAME"), "utf8")).toBe("white.pasadenaworks.com\n");
@@ -98,7 +98,7 @@ describe("registryProblems", () => {
     expect(registryProblems(reg)).toEqual([]);
   });
 
-  it("accepts every kind of item the To do tab supports", () => {
+  it("accepts every kind of item the registry supports", () => {
     expect(registryProblems({
       ...emptyRegistry,
       items: [
@@ -115,7 +115,7 @@ describe("registryProblems", () => {
     })).toEqual([]);
   });
 
-  it("rejects entries that would break the tab or slip past the leak guard", () => {
+  it("rejects entries that would break a banner or slip past the leak guard", () => {
     const problems = registryProblems({
       notes: [""],
       items: [
@@ -191,7 +191,7 @@ describe("LinkedIn drafts", () => {
 });
 
 describe("questions", () => {
-  it("the To do tab's question count matches the questions page", async () => {
+  it("the registry's question count matches the questions page", async () => {
     const reg = JSON.parse(readFileSync(new URL("../review/registry.json", import.meta.url), "utf8"));
     const { QUESTIONS_TOTAL, questions } = await import("../src/review/questions");
     expect(reg.items.find((i: { kind: string }) => i.kind === "questions").total).toBe(QUESTIONS_TOTAL);

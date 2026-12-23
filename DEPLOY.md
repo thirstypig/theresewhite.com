@@ -546,12 +546,13 @@ gets:
   it keeps casual visitors and search engines out, and nothing more. Never
   put anything confidential on the review copy.
 - **A noindex tag**, so search engines leave it alone even if they find it.
-- **Nodding's yellow Feedback tab** on the right edge: comments, pins,
-  Therese's questions, and approvals. See "Comments, answers and approvals"
-  below.
-- **A green To do tab** just below it, listing what to look at, each with a
-  link to its page. The list comes from `review/registry.json` (see that
-  file's own notes for how to add an item).
+- **Nodding's Feedback and To do tabs** on the right edge, drawn by Nodding
+  itself with the same look as every other site that uses it. Feedback holds
+  comments, pins, Therese's questions and approvals. To do lists the pages
+  waiting for approval and the questions not yet answered, each with a link,
+  from what is set up for the site in Nodding's admin. See "Comments, answers
+  and approvals" below. (Until 2026-12-23 the review copy drew its own green
+  To do tab from `review/registry.json`; that tab is gone.)
 
 Nothing review-only is in `public/`, so none of it can reach the production
 build by accident. The files live in `review/` and
@@ -562,7 +563,7 @@ build by accident. The files live in `review/` and
 The production deploy (`.github/workflows/deploy.yml`) runs
 `scripts/draft-guard.mjs` after the build. It **stops the deploy** if the
 production build contains anything from the review copy: its files, the
-password screen, the To do tab or Nodding, "to confirm" highlights, a page listed as
+password screen or Nodding, "to confirm" highlights, a page listed as
 review-only in `review/registry.json`, a link to one, or a sentence listed
 there as proposed wording.
 
@@ -641,8 +642,9 @@ first, and nothing is posted until Therese or Bill approves it (James,
   (`/_review/calendar.html`), in full, with a character count and a "Copy
   text" button that copies the post exactly as it would be posted.
 - **Everything is listed** in `review/registry.json` with an id, a status
-  and, for posts, a planned date. That list feeds the green To do tab, the
-  draft banners and the calendar. A draft page or blog post must also be
+  and, for posts, a planned date. That list feeds the draft banners and the
+  calendar. Nodding's To do tab reads Nodding's own list instead, so a new
+  item must be added in Nodding's admin too. A draft page or blog post must also be
   listed under `reviewOnlyRoutes`, or the review build refuses to finish.
 - **"To confirm" highlights.** Anything Therese hasn't said herself (a
   figure, a fact, a service) is highlighted yellow and links to a numbered

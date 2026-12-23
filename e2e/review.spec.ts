@@ -89,7 +89,6 @@ test.describe("password screen", () => {
       await page.getByRole("button", { name: "Open the page" }).click();
       await expect(page.locator("#vr-gate")).toHaveCount(0);
       await expect(nodding(page)).toBeVisible();
-      await expect(page.locator("#rv-tab")).toBeVisible();
     });
   }
 });
@@ -114,59 +113,22 @@ test("Nodding loads for Therese's site on every kind of page, and nothing calls 
   expect(seen.old).toEqual([]);
 });
 
-for (const [width, height] of [[1440, 900], [1280, 640], [390, 844]]) {
-  test(`the To do tab sits below Nodding's, clear of it, at ${width}x${height}`, async ({ page }) => {
-    await page.setViewportSize({ width, height });
-    await unlocked(page);
-    await fakeNodding(page);
-    await page.goto("/");
-    const fb = (await nodding(page).boundingBox())!;
-    const todo = (await page.locator("#rv-tab").boundingBox())!;
-    expect(todo.y).toBeGreaterThanOrEqual(fb.y + fb.height);
-    expect(todo.y + todo.height).toBeLessThanOrEqual(height);
-    expect(Math.round(todo.x + todo.width)).toBe(width);
-  });
-}
-
-test("Nodding steps aside while the To do list is open, and comes back", async ({ page }) => {
-  await unlocked(page);
-  await fakeNodding(page);
-  await page.goto("/");
-  await page.locator("#rv-tab").click();
-  await expect(page.locator("#rv-panel")).toContainText("Questions for Therese");
-  await expect(nodding(page)).toBeHidden();
-  await page.getByRole("button", { name: "Close the to-do list" }).click();
-  await expect(nodding(page)).toBeVisible();
-});
-
-test("on a phone, a page opened from the To do list is not hidden behind the panel", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await unlocked(page);
-  await fakeNodding(page);
-  await page.goto("/");
-  await page.locator("#rv-tab").click();
-  await page.locator("#rv-panel").getByRole("link", { name: "Questions for Therese" }).first().click();
-  await page.waitForURL("**/questions/");
-  await expect(page.locator("#rv-tab")).toBeVisible();
-  await expect(page.locator("#rv-panel")).toBeHidden();
-});
-
-test("on a computer, an open To do list stays open on the next page", async ({ page }) => {
-  await unlocked(page);
-  await fakeNodding(page);
-  await page.goto("/");
-  await page.locator("#rv-tab").click();
-  await page.reload();
-  await expect(page.locator("#rv-panel")).toBeVisible();
-});
-
-test("the review copy hides the cookie question and warns that the contact form is live", async ({ page }) => {
+test("the review copy hides the cookie question", async ({ page }) => {
   await unlocked(page);
   await fakeNodding(page);
   await page.goto("/");
   await expect(page.getByRole("dialog", { name: "Cookie preferences" })).toBeHidden();
-  await page.locator("#rv-tab").click();
-  await expect(page.locator("#rv-panel")).toContainText("contact form on this copy is live");
+});
+
+// Since 2026-12-23 Nodding draws the To do tab itself, next to its Feedback
+// tab, so the review copy must not add a second, different one.
+test("the review copy draws no To do tab of its own: Nodding's is the only one", async ({ page }) => {
+  await unlocked(page);
+  await fakeNodding(page);
+  await page.goto("/");
+  await expect(nodding(page)).toBeVisible();
+  await expect(page.locator("#rv-tab, #rv-panel, [data-review-tab]")).toHaveCount(0);
+  await expect(page.locator('script[src*="review-tab"]')).toHaveCount(0);
 });
 
 // ---------- the content program (2026-12-01) ----------
@@ -408,18 +370,6 @@ test("the first mention of a service links to its page, with a visible proposal 
   // Also on the FAQ, where the mentions sit inside the answers.
   await page.goto("/services-3/");
   await expect(page.locator("main a[data-proposed-link]").first()).toHaveAttribute("href", /^\/services\/[a-z-]+\/$/);
-});
-
-test("the To do tab lists pages, blog posts and LinkedIn posts with their dates", async ({ page }) => {
-  await unlocked(page);
-  await fakeNodding(page);
-  await page.goto("/");
-  await page.locator("#rv-tab").click();
-  const panel = page.locator("#rv-panel");
-  for (const label of ["Questions to answer", "Plans", "Draft pages", "Blog posts", "LinkedIn posts"]) {
-    await expect(panel).toContainText(label);
-  }
-  await expect(panel).toContainText("Planned: Tue, Dec 8, 2026");
 });
 
 // A general check that draft pages load cleanly. It does NOT reproduce the
