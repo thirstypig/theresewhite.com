@@ -11,21 +11,6 @@ import { describe, expect, it } from "vitest";
 const require = createRequire(import.meta.url);
 const m = require("../review/site/model.js");
 
-describe("To do tab", () => {
-  it("groups items in a fixed order and never drops an unknown kind", () => {
-    const groups = m.reviewGroups([
-      { kind: "plan", title: "SEO plan" },
-      { kind: "questions", title: "Questions" },
-      { kind: "typo", title: "Still shown" },
-    ]);
-    expect(groups.map((g: { label: string }) => g.label)).toEqual(["Questions to answer", "Plans", "Other"]);
-  });
-
-  it("supports every kind the registry may use", () => {
-    expect(m.KINDS.map((k: string[]) => k[0])).toEqual(["questions", "plan", "wording", "images", "draft", "blog", "linkedin", "reference"]);
-  });
-});
-
 describe("what a draft's banner says", () => {
   const item = { id: "services", kind: "draft", href: "/services/", status: "needs-review" };
 

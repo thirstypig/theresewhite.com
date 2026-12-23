@@ -83,7 +83,7 @@ jobs:
 
       # The review copy (white.pasadenaworks.com) is built from this same code
       # with SITE_MODE=review. This stops the deploy if anything meant only
-      # for it reached this build: the password screen, the To do tab, Nodding,
+      # for it reached this build: the password screen, Nodding and its tabs,
       # their files, draft or questions pages, "to confirm" highlights, or
       # proposed wording listed in review/registry.json.
       - name: Assert nothing from the review copy is in the production build

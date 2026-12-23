@@ -2,7 +2,7 @@ name: Deploy the review copy (white.pasadenaworks.com)
 
 # The copy of the site Bill and Therese review: the same code as production,
 # built with SITE_MODE=review, which adds the password screen, Nodding's
-# Feedback tab, the green To do tab and anything waiting for their approval.
+# Feedback and To do tabs and anything waiting for their approval.
 # It never runs on its own: start it from the Actions tab ("Run workflow") or
 # with `gh workflow run deploy-review.yml`.
 #

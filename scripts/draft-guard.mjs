@@ -9,9 +9,10 @@
  * or the reviewers' comment tools on the real site.
  *
  * It fails on any of these in the production build:
- *  - any file under _review/ (the password screen, the To do tab, the calendar);
+ *  - any file under _review/ (the password screen, the draft banners, the calendar);
  *  - any reference to those files or their settings (/_review/, TW_REVIEW,
- *    TWReviewModel), to the To do tab (data-review-tab), to Nodding, to the
+ *    TWReviewModel), to the retired green To do tab (data-review-tab, still
+ *    checked in case an old copy comes back), to Nodding, to the
  *    old comment service, or to the review copy's address;
  *  - a "to confirm" highlight (data-review-gap, rvd-gap) or a raw
  *    open-question marker ([CONFIRM: ...] or [[Q3: ...]]);

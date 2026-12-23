@@ -131,11 +131,12 @@ const themeScript = (
 );
 
 /*
- * Review copy only (white.pasadenaworks.com): the password screen, the green
- * To do tab and Nodding's Feedback tab. The review files are copied in by
- * scripts/build-review-site.mjs after the build. They are never in public/, so
- * the production build has neither the files nor these tags, and
- * scripts/draft-guard.mjs fails the production deploy if either shows up.
+ * Review copy only (white.pasadenaworks.com): the password screen, the draft
+ * banners and Nodding, which draws both the Feedback and the To do tabs. The
+ * review files are copied in by scripts/build-review-site.mjs after the build.
+ * They are never in public/, so the production build has neither the files
+ * nor these tags, and scripts/draft-guard.mjs fails the production deploy if
+ * either shows up.
  * config.js, model.js and gate.js load without defer on purpose: the password
  * screen has to hide the page before it is drawn.
  */
@@ -143,15 +144,14 @@ const reviewScripts = (
   <>
     {/* eslint-disable-next-line @next/next/no-sync-scripts -- gate.js needs its settings before first paint */}
     <script src="/_review/config.js" />
-    {/* eslint-disable-next-line @next/next/no-sync-scripts -- the tabs read it */}
+    {/* eslint-disable-next-line @next/next/no-sync-scripts -- the banners read it */}
     <script src="/_review/model.js" />
     {/* eslint-disable-next-line @next/next/no-sync-scripts -- hides the page before it is drawn */}
     <script src="/_review/gate.js" />
-    <script src="/_review/review-tab.js" defer />
     {/* Draft banners; proposed menus and service links. */}
     <script src="/_review/banners.js" defer />
     <script src="/_review/proposals.js" defer />
-    {/* Nodding, the shared review tool: comments, pins, questions and approvals, with an email sign-in. */}
+    {/* Nodding, the shared review tool: the Feedback and To do tabs, comments, pins, questions and approvals, with an email sign-in. */}
     <script src="https://nodding.pasadenaworks.com/v1/nodding.js" data-site="therese-white" defer />
   </>
 );

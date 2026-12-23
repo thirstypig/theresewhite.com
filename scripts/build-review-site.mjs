@@ -3,15 +3,16 @@
  * `SITE_MODE=review npm run build`.
  *
  * The review build's pages already carry the script tags for the password
- * screen and the two tabs (src/app/layout.tsx adds them only when REVIEW is
- * on). This script adds the files those tags load, which live in review/ and
+ * screen, the draft banners and Nodding (src/app/layout.tsx adds them only
+ * when REVIEW is on). This script adds the files those tags load, which live in review/ and
  * never in public/, so the production build cannot pick them up:
  *
  *  - out/_review/config.js: the password's scrambled copy
- *    (review/site/passphrase.json), and what the To do tab lists
- *    (review/registry.json).
+ *    (review/site/passphrase.json), and the items in review/registry.json,
+ *    which the draft banners and the content calendar read.
  *  - out/_review/gate.js: the password screen.
- *  - out/_review/model.js, review-tab.js: shared logic and the green To do tab.
+ *  - out/_review/model.js: shared logic for the banners and the calendar.
+ *    (The To do tab now comes from Nodding itself, since 2026-12-23.)
  *  - out/_review/banners.js, proposals.js, calendar.*: draft banners, proposed
  *    menus and the content calendar.
  *  - out/CNAME: tells GitHub Pages this copy answers for white.pasadenaworks.com.
@@ -40,7 +41,6 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const REVIEW_FILES = [
   "gate.js",
   "site/model.js",
-  "site/review-tab.js",
   // The content program (2026-12-01): draft banners,
   // the proposed menus and service links, and the content calendar.
   "program/banners.js",
@@ -76,7 +76,8 @@ const REPLACES_PRODUCTION_PAGE = ["/services/"];
 
 /**
  * Problems with review/registry.json, or an empty list. A bad entry would
- * either break the To do tab or slip past the production leak guard.
+ * either break a draft banner or the calendar, or slip past the production
+ * leak guard.
  *
  * @param {any} registry
  * @returns {string[]}
@@ -296,7 +297,7 @@ export function assembleReviewSite(outDir, { reviewDir = join(ROOT, "review"), d
     hash,
     site: REVIEW_SITE,
     calendarUrl: "/_review/calendar.html",
-    registry: { notes: registry.notes, items: registry.items },
+    registry: { items: registry.items },
   };
   // "<" escaped so nothing in the registry can close a script tag.
   writeFileSync(join(dest, "config.js"), `window.TW_REVIEW=${JSON.stringify(config).replace(/</g, "\\u003c")};\n`);

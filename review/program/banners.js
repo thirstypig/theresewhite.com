@@ -10,8 +10,9 @@
 // has approved: it says so only once review/registry.json does.
 //
 // Also sets the shared look for "to confirm" highlights (yellow, linking to
-// /questions/), and on the questions page shows any answer that was started
-// in the old answer form and never sent, so it isn't lost.
+// /questions/), hides the cookie question on every page, and on the questions
+// page shows any answer that was started in the old answer form and never
+// sent, so it isn't lost.
 //
 // Review copy only: loaded by src/app/layout.tsx when REVIEW is on, copied in
 // by scripts/build-review-site.mjs. scripts/draft-guard.mjs fails the
@@ -35,6 +36,9 @@
     "[data-review-banner].rva-approved{background:#ecfdf3;border:2px solid #15803d;color:#0b3d1f}",
     "[data-review-banner].rva-posted{background:#eef2ff;border:2px solid #3e569e;color:#1f2a55}",
     "[data-review-banner] a{color:inherit;font-weight:700}",
+    // The review copy runs no analytics, so the cookie question is only noise for
+    // reviewers. (Moved here from the old green To do tab, removed 2026-12-23.)
+    "[role=dialog][aria-label=\"Cookie preferences\"]{display:none!important}",
     // Phones: the banner sits above the page's own header, so it stays short.
     "@media (max-width:640px){[data-review-banner]{margin:0;padding:8px 12px;border-radius:0;border-width:0 0 2px;font-size:14px}" +
       "[data-review-banner] strong{font-size:15px}}",

@@ -1,9 +1,9 @@
-// Shared logic for the review copy (white.pasadenaworks.com): the To do tab's
-// groups, what a draft's banner says, and "to confirm" markers.
+// Shared logic for the review copy (white.pasadenaworks.com): what a draft's
+// banner says, and "to confirm" markers.
 //
 // No page drawing here, so scripts/review-model.test.ts can test all of it.
 // In the browser it loads as a plain script and sets window.TWReviewModel;
-// review-tab.js, banners.js and calendar.js read it from there.
+// banners.js and calendar.js read it from there.
 (function (root) {
   "use strict";
 
@@ -26,22 +26,6 @@
     });
     return out;
   }
-
-  /**
-   * The To do tab's sections, in this order, leaving out empty ones. Each
-   * item in review/registry.json names its kind; an unknown kind is listed
-   * under "Other" so a typo can't make an item vanish.
-   */
-  var KINDS = [
-    ["questions", "Questions to answer"],
-    ["plan", "Plans"],
-    ["wording", "Proposed wording"],
-    ["images", "Proposed images and logos"],
-    ["draft", "Draft pages"],
-    ["blog", "Blog posts"],
-    ["linkedin", "LinkedIn posts"],
-    ["reference", "Past reviews, kept for reference"],
-  ];
 
   /** Kinds that carry an approval status: things that will be published. */
   var CONTENT_KINDS = ["draft", "blog", "linkedin"];
@@ -71,7 +55,7 @@
   }
 
   /**
-   * The words on a draft's banner and in the To do tab:
+   * The words on a draft's banner:
    *   "Draft — not published"
    *   "Approved — OK to post (by Therese, Dec 3, 2026)"
    *   "Posted (Dec 8, 2026)"
@@ -132,20 +116,9 @@
   function plainText(text) {
     return gapPieces(text).map(function (p) { return p.text; }).join("");
   }
-  function reviewGroups(items) {
-    var known = {};
-    KINDS.forEach(function (k) { known[k[0]] = true; });
-    var groups = KINDS.map(function (k) {
-      return { kind: k[0], label: k[1], items: (items || []).filter(function (i) { return i && i.kind === k[0]; }) };
-    });
-    groups.push({ kind: "other", label: "Other", items: (items || []).filter(function (i) { return i && !known[i.kind]; }) });
-    return groups.filter(function (g) { return g.items.length; });
-  }
-
   var api = {
     formatDay: formatDay,
     questionNumbers: questionNumbers,
-    reviewGroups: reviewGroups,
     statusOf: statusOf,
     unsentAnswer: unsentAnswer,
     statusLabel: statusLabel,
@@ -153,7 +126,6 @@
     itemForPath: itemForPath,
     gapPieces: gapPieces,
     plainText: plainText,
-    KINDS: KINDS,
     CONTENT_KINDS: CONTENT_KINDS,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
