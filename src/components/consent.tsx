@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import Script from "next/script";
 import { GoogleAnalytics } from "@next/third-parties/google";
+import { isAnalyticsHost } from "@/lib/analytics-hosts";
 import {
   IS_BOOK_SITE,
   IS_CALCULATOR_SITE,
@@ -80,12 +81,35 @@ function reopen() {
   emit();
 }
 
+/*
+ * The page's address, read with the same hook as the decision above. It
+ * never changes while a page is open, so there is nothing to subscribe to.
+ * On the server it is unknown, so analytics stay off until the page is
+ * running in a browser.
+ */
+function subscribeToNothing() {
+  return () => {};
+}
+
+function getHostname(): string {
+  return window.location.hostname;
+}
+
+function getServerHostname(): string {
+  return "";
+}
+
 /**
  * Consent gate for Clarity and GA4.
  *
  * Both set cookies and send data to US processors, so under the GDPR they need
  * consent before they run — not a notice that they already have. Nothing loads
  * until someone accepts, and declining sticks.
+ *
+ * They also load only on Therese's real addresses (ANALYTICS_HOSTS in
+ * src/lib/analytics-hosts.ts), so the staging site, the review copy and
+ * localhost never send visits into her accounts. The banner itself still
+ * shows everywhere, unchanged.
  */
 export function Consent() {
   const decision = useSyncExternalStore(
@@ -93,11 +117,18 @@ export function Consent() {
     getSnapshot,
     getServerSnapshot,
   );
+  const hostname = useSyncExternalStore(
+    subscribeToNothing,
+    getHostname,
+    getServerHostname,
+  );
   const isProduction = process.env.NODE_ENV === "production";
+  const mayLoadAnalytics =
+    decision === "granted" && isProduction && isAnalyticsHost(hostname);
 
   return (
     <>
-      {decision === "granted" && isProduction ? (
+      {mayLoadAnalytics ? (
         <>
           {CLARITY_ID ? (
             <Script id="ms-clarity" strategy="afterInteractive">

@@ -1,6 +1,6 @@
 # STATUS — theresewhite.com
 
-**Last updated:** 2026-12-23
+**Last updated:** 2026-12-24
 
 ## One-line description
 Static Next.js rebuild of the Wix marketing site for L. Therese White, employment mediator and workplace conflict coach, plus a calculator subdomain and a free-guide signup subdomain.
@@ -84,6 +84,7 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 6. Later: redesign; paid referrals and referral-partner page.
 
 ## Decisions changed recently
+- Analytics only on Therese's real addresses (James, 2026-12-24). Google Analytics (G-4QVRMZJVWS) and Microsoft Clarity now load only on theresewhite.com, www.theresewhite.com, book.theresewhite.com and calculator.theresewhite.com, and still only after the visitor accepts the cookie banner. Before this, accepting on the staging site, the review copy or a developer's machine sent those visits into her real accounts. The list is `ANALYTICS_HOSTS` in `src/lib/analytics-hosts.ts`. At cutover, when the CNAME changes to theresewhite.com, analytics switch on there with no code change. The cookie banner still shows everywhere, unchanged.
 - Back-office stack chosen (James, 2026-12-20), replacing the 2026-11-20 plan in draft PR #78: Twenty CRM, n8n automations and Apollo prospecting on Railway, plus the ops panel. No Cal.com: Calendly's free plan stays, and n8n checks it for new bookings every 15 minutes. No Formspree: Web3Forms stays. All code in this repo's `ops/` folder; anything private lives only in Railway. Addresses are subdomains of theresewhite.com, added in Wix with James's OK each time. Expect more than the old plan's $19–23 a month, because n8n is an extra service; the real figure comes after the CRM is up.
 - theresewhite.com/book and theresewhite.com/calculator now forward to book.theresewhite.com and calculator.theresewhite.com, keeping tracking tags (two Wix redirects, James chose option A, 2026-12-11). Wix can't run our pages at those addresses; the options are written up for Bill on the review copy at /plans/book-and-calculator-addresses/. At the move off Wix they become real pages, and the subdomains keep working.
 - First build switched from simplified rebuild to exact Wix copy (2026-10-18).

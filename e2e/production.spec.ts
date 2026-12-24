@@ -71,3 +71,22 @@ test("the homepage's opening paragraph fits in three lines, clear of the stat bu
   const pill = (await page.locator("p", { hasText: "30+ Years" }).first().boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(pill.y);
 });
+
+// Analytics report into Therese's real Google Analytics and Clarity accounts,
+// so they load only on her real addresses (src/lib/analytics-hosts.ts). These
+// tests run on 127.0.0.1, so even after Accept nothing may load or be sent.
+// The banner itself still shows and still records the choice.
+test("accepting cookies away from her real addresses loads no analytics", async ({ page }) => {
+  const requests: string[] = [];
+  page.on("request", (r) => requests.push(r.url()));
+  await page.goto("/");
+  const banner = page.getByRole("dialog", { name: "Cookie preferences" });
+  await expect(banner).toBeVisible();
+  await banner.getByRole("button", { name: "Accept" }).click();
+  await expect(banner).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem("tw-analytics-consent"))).toBe("granted");
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  expect(requests.filter((u) => /googletagmanager|google-analytics|clarity\.ms/.test(u))).toEqual([]);
+  expect(await page.locator('script[src*="googletagmanager"], script#ms-clarity').count()).toBe(0);
+});
