@@ -7,10 +7,11 @@
  * when REVIEW is on). This script adds the files those tags load, which live in review/ and
  * never in public/, so the production build cannot pick them up:
  *
- *  - out/_review/config.js: the password's scrambled copy
- *    (review/site/passphrase.json), and the items in review/registry.json,
+ *  - out/_review/config.js: the items in review/registry.json,
  *    which the draft banners and the content calendar read.
- *  - out/_review/gate.js: the password screen.
+ *  - out/_review/gate.js: keeps each page hidden until Nodding's sign-in
+ *    unlocks it (review/site/signin-gate.js; the shared password was retired
+ *    2026-12-23).
  *  - out/_review/model.js: shared logic for the banners and the calendar.
  *    (The To do tab now comes from Nodding itself, since 2026-12-23.)
  *  - out/_review/banners.js, proposals.js, calendar.*: draft banners, proposed
@@ -37,9 +38,13 @@ export const REVIEW_SITE = "white";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Copied from review/ into out/_review/, under the same file name. */
+/**
+ * Copied from review/ into out/_review/, under the same file name, or, for a
+ * [from, to] pair, under the name given.
+ */
 export const REVIEW_FILES = [
-  "gate.js",
+  // The pages' existing /_review/gate.js tag now loads the sign-in gate.
+  ["site/signin-gate.js", "gate.js"],
   "site/model.js",
   // The content program (2026-12-01): draft banners,
   // the proposed menus and service links, and the content calendar.
@@ -281,8 +286,6 @@ export function stampReviewScripts(outDir, stamp) {
 export function assembleReviewSite(outDir, { reviewDir = join(ROOT, "review"), draftsDir = join(ROOT, "content", "posts-drafts"), stamp = Date.now().toString(36) } = {}) {
   if (!existsSync(join(outDir, "index.html"))) return [`${outDir}/index.html is missing. Run the review build first.`];
 
-  const { hash } = JSON.parse(readFileSync(join(reviewDir, "site", "passphrase.json"), "utf8"));
-  if (!/^[0-9a-f]{64}$/.test(hash ?? "")) return ["review/site/passphrase.json: hash is not a SHA-256 hash."];
   const registry = JSON.parse(readFileSync(join(reviewDir, "registry.json"), "utf8"));
   const linkedIn = readLinkedInPosts(join(reviewDir, "program", "linkedin"));
   const problems = [...registryProblems(registry), ...unguardedPages(outDir)];
@@ -291,10 +294,12 @@ export function assembleReviewSite(outDir, { reviewDir = join(ROOT, "review"), d
 
   const dest = join(outDir, "_review");
   mkdirSync(dest, { recursive: true });
-  for (const file of REVIEW_FILES) cpSync(join(reviewDir, file), join(dest, file.split("/").pop()));
+  for (const entry of REVIEW_FILES) {
+    const [from, to] = Array.isArray(entry) ? entry : [entry, entry.split("/").pop()];
+    cpSync(join(reviewDir, from), join(dest, to));
+  }
 
   const config = {
-    hash,
     site: REVIEW_SITE,
     calendarUrl: "/_review/calendar.html",
     registry: { items: registry.items },
