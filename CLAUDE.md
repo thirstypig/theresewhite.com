@@ -55,6 +55,9 @@ STATUS.md is read by Jimmy's claude.ai assistant as the source of truth. Wheneve
 
 Bill and Therese comment on and approve drafts on the review copy, built
 with `SITE_MODE=review` and deployed by hand (`gh workflow run deploy-review.yml`).
+They get in with Nodding's sign-in (since 2026-12-23), not a password: `/_review/gate.js`
+(`review/site/signin-gate.js`) keeps each page hidden until Nodding unlocks it. Publish it only
+while Nodding's Sign-in gate setting for `therese-white` is on, or the copy opens to anyone.
 The staging build becomes the live site at cutover, and
 `scripts/draft-guard.mjs` stops its deploy if any review tool is in it.
 

@@ -30,11 +30,11 @@ function fixture(pages: Record<string, string>, registry: object = emptyRegistry
     writeFileSync(join(out, rel), html);
   }
   const reviewDir = join(root, "review");
-  for (const f of REVIEW_FILES) {
+  for (const entry of REVIEW_FILES) {
+    const f = Array.isArray(entry) ? entry[0] : entry;
     mkdirSync(dirname(join(reviewDir, f)), { recursive: true });
     writeFileSync(join(reviewDir, f), `// ${f}`);
   }
-  writeFileSync(join(reviewDir, "site", "passphrase.json"), JSON.stringify({ hash: "a".repeat(64) }));
   writeFileSync(join(reviewDir, "registry.json"), JSON.stringify(registry));
   return { out, reviewDir };
 }
@@ -52,6 +52,13 @@ describe("assembleReviewSite", () => {
     expect(config).toContain('"site":"white"');
     // The old comment service is retired: nothing on the copy may call it.
     expect(config).not.toContain("workers.dev");
+  });
+
+  it("serves Nodding's sign-in gate as gate.js, with no password left in the settings", () => {
+    const { out, reviewDir } = fixture({ "index.html": REVIEW_PAGE });
+    expect(assembleReviewSite(out, { reviewDir })).toEqual([]);
+    expect(readFileSync(join(out, "_review", "gate.js"), "utf8")).toBe("// site/signin-gate.js");
+    expect(readFileSync(join(out, "_review", "config.js"), "utf8")).not.toContain('"hash"');
   });
 
   it("refuses a production build: pages without the password screen or noindex", () => {

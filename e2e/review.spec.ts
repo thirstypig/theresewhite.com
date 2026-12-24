@@ -1,26 +1,18 @@
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
  * The review copy (white.pasadenaworks.com), built with SITE_MODE=review.
  *
  * Nodding (the review tool) is always faked here (page.route); these tests
- * never reach the real one. The real password is never written in this
- * repository: run with REVIEW_PASSPHRASE=<the password> to test it against
- * the real stored hash. Without it, the tests swap in the hash of a test
- * phrase, which still proves the screen works and ignores capitals.
+ * never reach the real one. Since 2026-12-23 reviewers get in with Nodding's
+ * sign-in instead of a shared password: the page stays hidden until Nodding
+ * sets <html data-nodding-unlocked>. The fake does that when a Nodding session
+ * is stored, as the real one does once its server confirms the session.
  */
 
 const NODDING = "https://nodding.pasadenaworks.com";
 const OLD_SERVICE = /theresewhite-review\.jimmyc316\.workers\.dev/;
-const scramble = (s: string) => createHash("sha256").update("theresewhite-review:" + s.trim().toLowerCase()).digest("hex");
-const REAL = process.env.REVIEW_PASSPHRASE;
-const PHRASE = REAL ?? "test phrase";
-const HASH = REAL
-  ? JSON.parse(readFileSync(join(__dirname, "..", "review", "site", "passphrase.json"), "utf8")).hash
-  : scramble(PHRASE);
+const SESSION_KEY = "nodding:session:therese-white";
 
 /**
  * A stand-in for Nodding: a tab in its own shadow root that, like the real
@@ -33,7 +25,17 @@ async function fakeNodding(page: Page) {
   await page.route(`${NODDING}/**`, (route) => route.fulfill({
     contentType: "text/javascript",
     body: `(() => {
-      window.__noddingLoaded(document.currentScript.getAttribute("data-site"));
+      const site = document.currentScript.getAttribute("data-site");
+      window.__noddingLoaded(site);
+      if (!localStorage.getItem("nodding:session:" + site)) {
+        const cover = document.createElement("div");
+        cover.setAttribute("data-nodding-gate", "");
+        cover.attachShadow({ mode: "open" }).innerHTML =
+          '<style>:host{all:initial}div{position:fixed;inset:0;z-index:2147483647;background:#f4f1e8}</style><div role="dialog">Sign in to view this review copy</div>';
+        document.documentElement.append(cover);
+        return;
+      }
+      document.documentElement.setAttribute("data-nodding-unlocked", "");
       const host = document.createElement("div");
       host.setAttribute("data-nodding", "");
       host.attachShadow({ mode: "open" }).innerHTML =
@@ -42,55 +44,38 @@ async function fakeNodding(page: Page) {
     })();`,
   }));
   page.on("request", (r) => { if (OLD_SERVICE.test(r.url())) seen.old.push(r.url()); });
-  if (!REAL) {
-    // Swap the stored hash for the test phrase's; everything else is the real file.
-    // The glob ends in * because each build adds ?v=<version> to the address.
-    await page.route("**/_review/config.js*", async (route) => {
-      const res = await route.fetch();
-      const text = (await res.text()).replace(/"hash":"[0-9a-f]{64}"/, `"hash":"${HASH}"`);
-      return route.fulfill({ response: res, body: text });
-    });
-  }
   return seen;
 }
 const nodding = (page: Page) => page.locator("[data-nodding] button");
 
-/** Skips the password screen, as a returning reviewer would. */
+/** Signed in to Nodding, as a returning reviewer would be. */
 async function unlocked(page: Page) {
-  await page.addInitScript((h) => localStorage.setItem("tw-review-unlocked", h), HASH);
+  await page.addInitScript((k) => localStorage.setItem(k, "S".repeat(43)), SESSION_KEY);
 }
 
-test.describe("password screen", () => {
-  test("hides every page until the password is entered", async ({ page }) => {
+test.describe("sign-in screen", () => {
+  test("hides every page until Nodding's sign-in unlocks it", async ({ page }) => {
     await fakeNodding(page);
     await page.goto("/about-therese/");
-    await expect(page.locator("#vr-gate")).toBeVisible();
-    await expect(page.locator("html")).toHaveClass(/vr-locked/);
-    await expect(page.locator("#rv-tab")).toHaveCount(0);
-    // Nodding draws itself outside the page's own styles, so the screen must hide it by name.
-    await expect(nodding(page)).toHaveCount(1);
-    await expect(nodding(page)).toBeHidden();
+    await expect(page.locator("[data-nodding-gate]")).toHaveCount(1);
+    await expect(page.locator("body")).toHaveCSS("visibility", "hidden");
+    await expect(page.locator("html")).not.toHaveAttribute("data-nodding-unlocked");
+    await expect(page.locator("#vr-gate")).toHaveCount(0); // the old password screen is gone
   });
 
-  test("a wrong password is refused", async ({ page }) => {
+  test("stays hidden when Nodding can't be reached", async ({ page }) => {
+    await page.route(`${NODDING}/**`, (route) => route.abort());
+    await page.goto("/");
+    await expect(page.locator("body")).toHaveCSS("visibility", "hidden");
+  });
+
+  test("a signed-in reviewer sees the page and the Feedback tab", async ({ page }) => {
+    await unlocked(page);
     await fakeNodding(page);
     await page.goto("/");
-    await page.getByLabel("Review password").fill("definitely wrong");
-    await page.getByRole("button", { name: "Open the page" }).click();
-    await expect(page.getByRole("alert")).toHaveText(/didn't match/);
-    await expect(page.locator("#vr-gate")).toBeVisible();
+    await expect(page.locator("body")).toHaveCSS("visibility", "visible");
+    await expect(nodding(page)).toBeVisible();
   });
-
-  for (const [label, entry] of [["lowercase", PHRASE.toLowerCase()], ["capitals", ` ${PHRASE.toUpperCase()} `]]) {
-    test(`the password works in ${label}`, async ({ page }) => {
-      await fakeNodding(page);
-      await page.goto("/");
-      await page.getByLabel("Review password").fill(entry);
-      await page.getByRole("button", { name: "Open the page" }).click();
-      await expect(page.locator("#vr-gate")).toHaveCount(0);
-      await expect(nodding(page)).toBeVisible();
-    });
-  }
 });
 
 test("every review page is noindex", async ({ page }) => {
@@ -252,10 +237,11 @@ test("the content calendar lists every post by date, LinkedIn in full with a cha
   await expect(page.locator("#blog-most-expensive-way-to-end-a-conflict a").first()).toHaveAttribute("href", "/post/the-most-expensive-way-to-end-a-conflict/");
 });
 
-test("the calendar is behind the password screen", async ({ page }) => {
+test("the calendar is behind the sign-in screen", async ({ page }) => {
   await fakeNodding(page);
   await page.goto("/_review/calendar.html");
-  await expect(page.locator("#vr-gate")).toBeVisible();
+  await expect(page.locator("[data-nodding-gate]")).toHaveCount(1);
+  await expect(page.locator("body")).toHaveCSS("visibility", "hidden");
 });
 
 test("the proposed menu replaces the live one: five links, one booking button, a yellow proposal tag", async ({ page }) => {
