@@ -6,6 +6,10 @@ import { contact } from "@/content/site";
 import { SITE_URL, IS_PRODUCTION_SITE } from "@/lib/site-config";
 import { REVIEW, allowIndexing } from "@/lib/site-mode";
 import {
+  LINKEDIN_PARTNER_ID,
+  linkedInPartnerIdForBuild,
+} from "@/lib/linkedin-insight";
+import {
   OG_IMAGE,
   SITE_TITLE,
   SITE_DESCRIPTION,
@@ -192,7 +196,11 @@ export default function RootLayout({
             __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
           }}
         />
-        <Consent />
+        {/* The LinkedIn ID is decided here, at build time, because only the
+            build knows whether this is the review copy. */}
+        <Consent
+          linkedInPartnerId={linkedInPartnerIdForBuild(LINKEDIN_PARTNER_ID, REVIEW)}
+        />
       </body>
     </html>
   );

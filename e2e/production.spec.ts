@@ -90,3 +90,45 @@ test("accepting cookies away from her real addresses loads no analytics", async 
   expect(requests.filter((u) => /googletagmanager|google-analytics|clarity\.ms/.test(u))).toEqual([]);
   expect(await page.locator('script[src*="googletagmanager"], script#ms-clarity').count()).toBe(0);
 });
+
+// The LinkedIn Insight Tag is prepared but off until James puts the real
+// Partner ID into src/lib/linkedin-insight.ts. With the placeholder, nothing
+// of it may appear, even on one of her real addresses after Accept.
+test("with the placeholder LinkedIn ID, the cookie banner says nothing about LinkedIn", async ({ page }) => {
+  await page.goto("/");
+  const banner = page.getByRole("dialog", { name: "Cookie preferences" });
+  await expect(banner).toBeVisible();
+  await expect(banner).not.toContainText("LinkedIn");
+  expect(await page.content()).not.toContain("snap.licdn.com");
+});
+
+test("with the placeholder LinkedIn ID, even her real address after Accept loads no LinkedIn tag", async ({ page, baseURL }) => {
+  // Serve the built site as if it were calculator.theresewhite.com, so the
+  // address check passes. Every request to Google, Clarity or LinkedIn is
+  // stopped here, so this test never reaches her real accounts.
+  const sent: string[] = [];
+  await page.route(/googletagmanager|google-analytics|clarity\.ms|licdn\.com|ads\.linkedin\.com/, (route) => {
+    sent.push(route.request().url());
+    return route.abort();
+  });
+  await page.route("http://calculator.theresewhite.com/**", async (route) => {
+    const url = new URL(route.request().url());
+    // Fetched by Node, not the browser, so the reload below can't discard it.
+    const response = await fetch(`${baseURL}${url.pathname}${url.search}`);
+    const body = Buffer.from(await response.arrayBuffer());
+    const contentType = response.headers.get("content-type") ?? undefined;
+    // A request cut short by the reload can't be answered; that's fine.
+    await route.fulfill({ status: response.status, contentType, body }).catch(() => {});
+  });
+  await page.goto("http://calculator.theresewhite.com/");
+  await page.getByRole("dialog", { name: "Cookie preferences" }).getByRole("button", { name: "Accept" }).click();
+  await page.reload();
+  // Google Analytics does try to load here, which proves consent, the
+  // production build and the address check all passed...
+  await expect.poll(() => sent.some((u) => /googletagmanager/.test(u))).toBe(true);
+  await expect(page.locator('script[src*="googletagmanager"]')).toHaveCount(1);
+  // ...and LinkedIn still does not, because its ID is the placeholder.
+  expect(sent.filter((u) => /licdn\.com|ads\.linkedin\.com/.test(u))).toEqual([]);
+  await expect(page.locator("script#linkedin-insight")).toHaveCount(0);
+  expect(await page.evaluate(() => "_linkedin_partner_id" in window)).toBe(false);
+});
