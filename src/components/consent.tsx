@@ -1,10 +1,15 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Script from "next/script";
 import { GoogleAnalytics } from "@next/third-parties/google";
-import { isAnalyticsHost } from "@/lib/analytics-hosts";
+import { analyticsAllowed } from "@/lib/analytics-hosts";
+import {
+  loadLinkedInInsight,
+  type InsightDocument,
+  type InsightWindow,
+} from "@/lib/linkedin-insight";
 import {
   IS_BOOK_SITE,
   IS_CALCULATOR_SITE,
@@ -100,18 +105,28 @@ function getServerHostname(): string {
 }
 
 /**
- * Consent gate for Clarity and GA4.
+ * Consent gate for Clarity, GA4 and (once its Partner ID is real) the
+ * LinkedIn Insight Tag.
  *
- * Both set cookies and send data to US processors, so under the GDPR they need
+ * They set cookies and send data to US processors, so under the GDPR they need
  * consent before they run — not a notice that they already have. Nothing loads
  * until someone accepts, and declining sticks.
  *
  * They also load only on Therese's real addresses (ANALYTICS_HOSTS in
  * src/lib/analytics-hosts.ts), so the staging site, the review copy and
  * localhost never send visits into her accounts. The banner itself still
- * shows everywhere, unchanged.
+ * shows everywhere.
+ *
+ * `linkedInPartnerId` comes from the layout, worked out at build time by
+ * linkedInPartnerIdForBuild() in src/lib/linkedin-insight.ts. It is null
+ * while the ID is the placeholder and always in the review copy, and then
+ * neither the tag nor the banner's LinkedIn sentence appears.
  */
-export function Consent() {
+export function Consent({
+  linkedInPartnerId = null,
+}: {
+  linkedInPartnerId?: string | null;
+}) {
   const decision = useSyncExternalStore(
     subscribe,
     getSnapshot,
@@ -123,8 +138,17 @@ export function Consent() {
     getServerHostname,
   );
   const isProduction = process.env.NODE_ENV === "production";
-  const mayLoadAnalytics =
-    decision === "granted" && isProduction && isAnalyticsHost(hostname);
+  const mayLoadAnalytics = analyticsAllowed({ decision, isProduction, hostname });
+
+  useEffect(() => {
+    if (mayLoadAnalytics && linkedInPartnerId) {
+      loadLinkedInInsight(
+        linkedInPartnerId,
+        window as unknown as InsightWindow,
+        document as unknown as InsightDocument,
+      );
+    }
+  }, [mayLoadAnalytics, linkedInPartnerId]);
 
   return (
     <>
@@ -165,9 +189,14 @@ export function Consent() {
             <p className="m-0 max-w-2xl text-sm leading-relaxed text-charcoal">
               {/* The one-page sites have no contact form, so they do not
                   promise anything about one. */}
+              {"We\u2019d like to use analytics cookies to see how this site gets used."}{" "}
+              {/* Shown only once the LinkedIn Partner ID is real. */}
+              {linkedInPartnerId
+                ? "This includes LinkedIn\u2019s Insight Tag, which LinkedIn uses to show us, in aggregate, the companies, industries and job functions of visitors who are LinkedIn members. No ads run. "
+                : null}
               {IS_STANDALONE_SITE
-                ? "We\u2019d like to use analytics cookies to see how this site gets used. Nothing loads unless you accept."
-                : "We\u2019d like to use analytics cookies to see how this site gets used. Nothing loads unless you accept, and the contact form is never recorded."}{" "}
+                ? "Nothing loads unless you accept."
+                : "Nothing loads unless you accept, and the contact form is never recorded."}{" "}
               <Link
                 href={PRIVACY_HREF}
                 className="text-heading underline decoration-accent-line underline-offset-4 transition-colors hover:decoration-heading"

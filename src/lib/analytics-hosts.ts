@@ -35,3 +35,22 @@ export function isAnalyticsHost(hostname: string): boolean {
     hostname.trim().toLowerCase(),
   );
 }
+
+/**
+ * The one rule for whether any analytics tool may load on this page view:
+ * the visitor accepted the cookie banner, this is a production build, and
+ * the page is on one of Therese's real addresses. Google Analytics, Clarity
+ * and the LinkedIn Insight Tag all go through it, so none of them can drift
+ * to a looser rule than the others.
+ */
+export function analyticsAllowed({
+  decision,
+  isProduction,
+  hostname,
+}: {
+  decision: "granted" | "denied" | null;
+  isProduction: boolean;
+  hostname: string;
+}): boolean {
+  return decision === "granted" && isProduction && isAnalyticsHost(hostname);
+}
