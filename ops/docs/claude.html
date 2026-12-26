@@ -1,6 +1,6 @@
 <div class="wrap wrap--prose">
   <div class="stamp">
-    <b>Snapshot</b> of <code>CLAUDE.md</code> at commit <code>c82e1fb</code> (docs/back-office-holds), taken Dec 20, 2026, 9:25 PM Pacific.
+    <b>Snapshot</b> of <code>CLAUDE.md</code> at commit <code>ddf4fa1</code> (docs/pw-n8n-export-route), taken Dec 25, 2026, 9:05 PM Pacific.
     The live file is in the repo; if this looks out of date, it is. Re-run <code>npm run docs:sync</code> in <code>ops/</code>, then commit.
   </div>
   <div class="prose"><p>@AGENTS.md</p>
@@ -48,6 +48,9 @@ without a follow-up question. If not, rewrite it.</p>
 <h2>Review copy (white.pasadenaworks.com)</h2>
 <p>Bill and Therese comment on and approve drafts on the review copy, built
 with <code>SITE_MODE=review</code> and deployed by hand (<code>gh workflow run deploy-review.yml</code>).
+They get in with Nodding&#39;s sign-in (since 2026-12-23), not a password: <code>/_review/gate.js</code>
+(<code>review/site/signin-gate.js</code>) keeps each page hidden until Nodding unlocks it. Publish it only
+while Nodding&#39;s Sign-in gate setting for <code>therese-white</code> is on, or the copy opens to anyone.
 The staging build becomes the live site at cutover, and
 <code>scripts/draft-guard.mjs</code> stops its deploy if any review tool is in it.</p>
 <ul>
@@ -62,16 +65,17 @@ menus would otherwise redraw the design being judged.</li>
 <li>Questions for Therese (<code>/questions/</code>) are multiple choice (PR #87). Each
 question&#39;s choices live in <code>src/review/questions.ts</code>. A suggestion comes
 only from her live site or is the cautious option, never an invented fact,
-and is tagged &quot;Suggested&quot; but never ticked for her, so a quick Send can&#39;t
+and is tagged &quot;suggested&quot; but never picked for her, so a quick Send can&#39;t
 record a guess as her answer. Question numbers never change; retire, don&#39;t
 remove.</li>
-<li>Read and manage comments, answers and approvals with
-<code>node scripts/review-comments.mjs</code>. Its <code>list</code> leaves out the answers to
-the questions page.</li>
-<li>To check a review-copy page on your own machine, stand in for the comment
-service the way <code>fakeWorker</code> in <code>e2e/review.spec.ts</code> does. The real one only
-answers the pasadenaworks.com addresses, so a local copy shows the Approve
-buttons stuck at &quot;Checking which questions are answered…&quot;.</li>
+<li>Comments, answers and approvals live in Nodding (nodding.pasadenaworks.com,
+site <code>therese-white</code>) since 2026-12-21. James reads and manages them in its
+admin. A question or item changed here must be changed there too.</li>
+<li>To check a review-copy page on your own machine, stand in for Nodding the
+way <code>fakeNodding</code> in <code>e2e/review.spec.ts</code> does. The real one only answers
+addresses listed for the site in its admin.</li>
+<li><code>workers/review</code> is the retired comment service. Don&#39;t delete it or its
+storage; James decides.</li>
 <li>After merging a review-copy change, redeploy it by hand and look at the
 live page; the staging deploy doesn&#39;t update it.</li>
 </ul>
