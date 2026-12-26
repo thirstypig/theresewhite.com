@@ -1,6 +1,6 @@
 <div class="wrap wrap--prose">
   <div class="stamp">
-    <b>Snapshot</b> of <code>README.md</code> at commit <code>c82e1fb</code> (docs/back-office-holds), taken Dec 20, 2026, 9:25 PM Pacific.
+    <b>Snapshot</b> of <code>README.md</code> at commit <code>ddf4fa1</code> (docs/pw-n8n-export-route), taken Dec 25, 2026, 9:05 PM Pacific.
     The live file is in the repo; if this looks out of date, it is. Re-run <code>npm run docs:sync</code> in <code>ops/</code>, then commit.
   </div>
   <div class="prose"><h1>theresewhite.com</h1>
@@ -88,8 +88,8 @@ catches it.</p>
 <td>The step that publishes calculator.theresewhite.com and book.theresewhite.com. Guards the ways it can publish a broken site while looking fine: leaving out <code>.nojekyll</code> (GitHub would then drop every script and stylesheet), publishing a page built for the main site&#39;s address, leaving out a file the page needs (such as the logo), publishing a link to a page the subdomain does not have, leaving out the book&#39;s PDF (the page only links to it after signup, so a scan of the page cannot find it), and giving the book&#39;s LinkedIn card the site&#39;s generic image instead of the cover.</td>
 </tr>
 <tr>
-<td><code>workers/review/test/worker.test.js</code></td>
-<td>The comments service behind the Feedback tab: that it answers only the two review pages, that a malformed thread name cannot read or overwrite anything else it stores, and that empty, oversized and malformed comments are refused.</td>
+<td><code>workers/review/test/read-only.test.js</code></td>
+<td>The retired comments service (reviews moved to Nodding on 2026-12-21): that nothing can be saved to it, old comments stay readable, and a malformed name cannot read anything else it stores.</td>
 </tr>
 <tr>
 <td><code>src/components/book-signup-form.test.ts</code></td>
@@ -241,10 +241,9 @@ DEPLOY.md, &quot;The calculator&#39;s own address&quot;, explains how.</p>
 <strong>book.theresewhite.com</strong>, for links in LinkedIn posts. Signups go to
 Therese&#39;s Loops account, each one recording which post sent it. DEPLOY.md,
 &quot;The free book&#39;s own address&quot;, explains how it works and how to tag links.</p>
-<p>Both subdomains were reviewed behind a password with a Feedback tab for
-comments and pins. That was turned off on 2026-10-26, when both pages were
-declared ready, so both are now open to anyone. DEPLOY.md, &quot;Reviewer
-feedback&quot;, explains how to turn it back on and where comments are kept.
+<p>Both subdomains were reviewed behind a password, turned off on 2026-10-26
+when both pages were declared ready, so both are now open to anyone.
+DEPLOY.md, &quot;Reviewer feedback&quot;, explains how to turn it back on.
 On calculator.theresewhite.com, &quot;Schedule Your Free Confidential
 Assessment&quot; opens Therese&#39;s Calendly booking page.</p>
 <p>The rebuilt pages use the Wix addresses, so their links survive the move with

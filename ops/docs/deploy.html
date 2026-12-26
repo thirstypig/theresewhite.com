@@ -1,6 +1,6 @@
 <div class="wrap wrap--prose">
   <div class="stamp">
-    <b>Snapshot</b> of <code>DEPLOY.md</code> at commit <code>c82e1fb</code> (docs/back-office-holds), taken Dec 20, 2026, 9:25 PM Pacific.
+    <b>Snapshot</b> of <code>DEPLOY.md</code> at commit <code>ddf4fa1</code> (docs/pw-n8n-export-route), taken Dec 25, 2026, 9:05 PM Pacific.
     The live file is in the repo; if this looks out of date, it is. Re-run <code>npm run docs:sync</code> in <code>ops/</code>, then commit.
   </div>
   <div class="prose"><h1>Deploying to theresewhite.bahtzang.com</h1>
@@ -396,7 +396,7 @@ travel with it as data, and this repository is public on GitHub. It keeps
 visitors and search engines out. Nothing confidential belongs on these
 pages.</li>
 <li><strong>It is not the review password.</strong> The next section describes a separate
-password screen with a Feedback tab, used on book.theresewhite.com and
+password screen, used on book.theresewhite.com and
 calculator.theresewhite.com while they were under review. The two share
 nothing.</li>
 <li><strong>New pages are locked without anyone remembering to.</strong> The lock for the
@@ -434,33 +434,23 @@ keep the old password quietly while you believe it changed.</li>
 commit message or a chat.</li>
 </ul>
 <hr>
-<h2>Reviewer feedback: a password screen and a Feedback tab</h2>
-<p>While book.theresewhite.com and calculator.theresewhite.com are unannounced,
-both can be put behind a <strong>review password</strong>, and reviewers get a yellow
-<strong>Feedback</strong> tab on the right edge of the window, at mid-height. It opens a
-panel where they leave comments on the page, or use <strong>Pin on page</strong> to click
-a spot and leave a comment pinned there. Everyone with the password sees all
-comments, with the time each was left. Adapted from the same tool on
-1234.pasadenaworks.com and vipok.pasadenaworks.com (the vipok project&#39;s
-version).</p>
-<p>What it is, and is not:</p>
+<h2>Reviewer feedback: a password screen for the book and calculator pages</h2>
+<p>book.theresewhite.com and calculator.theresewhite.com can each be put behind
+a <strong>review password</strong> while they are unannounced. Until 2026-12-21 the same
+switch also added a Feedback tab. Comments now live in Nodding, on the review
+copy only (below), so this switch is just the password screen.</p>
 <ul>
 <li><strong>The password screen is not security.</strong> It runs in the visitor&#39;s browser
 and the page&#39;s code is public, so a determined person can get past it. It
 keeps casual visitors and search engines out of an unfinished page. Nothing
-confidential should go on either page or in a comment.</li>
+confidential should go on either page.</li>
 <li><strong>It only touches the two subdomains.</strong> It is added when the deploy
-assembles them (<code>addReviewOverlay</code> in <code>scripts/build-calculator-site.mjs</code>),
-never to the main site. The scripts are <code>review/gate.js</code> (password screen)
-and <code>review/overlay.js</code> (Feedback tab and pins).</li>
-<li><strong>Pins are placed by position on the whole page</strong>, so a pin left on a
-desktop can sit off target on a phone, where the page is laid out
-differently. Each page has one comment thread: <code>book:en:home</code> and
-<code>calculator:en:home</code>.</li>
+assembles them (<code>addReviewGate</code> in <code>scripts/build-calculator-site.mjs</code>),
+never to the main site. The script is <code>review/gate.js</code>.</li>
 </ul>
 <h3>Turning it on, changing the password, turning it off</h3>
 <p><strong>Currently off</strong> (since 2026-10-26, when both pages were declared ready to
-launch). Both pages are open to anyone, with no Feedback tab.</p>
+launch). Both pages are open to anyone.</p>
 <ul>
 <li><strong>On, or a new password:</strong> in your own terminal (not through Claude, so the
 password is never written into a chat log), from the project folder, run
@@ -472,51 +462,15 @@ spaces at either end are ignored. A new password locks everyone out until
 they enter it.</li>
 <li><strong>Off:</strong> delete <code>REVIEW_PASSPHRASE_HASH</code> (GitHub → Settings → Secrets and
 variables → Actions → Variables) and run the deploy. Both pages then
-publish open, with no Feedback tab. Do this before the book page goes on
+publish open. Do this before the book page goes on
 LinkedIn or the calculator is linked from anywhere.</li>
 </ul>
-<h3>Where comments are stored</h3>
-<p>A small Cloudflare service, <strong>theresewhite-review</strong>, at
-<code>https://theresewhite-review.jimmyc316.workers.dev</code>, on James&#39;s Cloudflare
-account (free plan), with its own storage, <code>theresewhite-review-COMMENTS</code>.
-Source: <code>workers/review/</code>. It answers only the two pages&#39; addresses; other
-websites get &quot;Origin not allowed&quot;. Its address is a public endpoint all the
-same (the limit stops other websites, not scripts), so treat comments as
-readable by anyone who looks.</p>
-<ul>
-<li><strong>Reading the comments:</strong>
-<code>curl -H &#39;Origin: https://book.theresewhite.com&#39; &#39;https://theresewhite-review.jimmyc316.workers.dev/comments?thread=book:en:home&#39;</code>
-(and <code>calculator:en:home</code> for the calculator).</li>
-<li><strong>Clearing handled comments:</strong> the service has no delete. From
-<code>workers/review/</code>, either delete a whole thread with
-<code>npx wrangler kv key delete &quot;book:en:home&quot; --namespace-id a422a6b15df142ef8229dba0f39199de --remote</code>,
-or save the comments to keep as a JSON list (oldest first) and replace the
-thread with
-<code>npx wrangler kv key put &quot;book:en:home&quot; --path=keep.json --namespace-id a422a6b15df142ef8229dba0f39199de --remote</code>.
-Save a copy of the thread first.</li>
-<li><strong>Working out what a pin points at:</strong> pins are numbered oldest first,
-counting only pinned comments, and a reviewer&#39;s &quot;pin #14&quot; means that
-number in the Feedback tab at the time. Numbers shift once older comments
-are cleared. Each pin is stored as a percentage across and down the whole
-page, so open the live page at desktop width (1440 pixels wide worked on
-2026-10-25), unlock it, and look at where the pins land. On the
-calculator, the results column on the right stays on screen while the
-reviewer scrolls, so a pin there can look like it is in empty space; it
-belongs to whatever in that column was beside it when they clicked.</li>
-<li><strong>If a save to the store fails</strong> with &quot;Authentication error [code:
-10000]&quot;, run the same command again. On 2026-10-25 and 2026-10-26 the
-first write of the session failed this way and the retry worked. Always
-read the thread back afterwards to confirm.</li>
-<li><strong>Changing the service:</strong> edit <code>workers/review/</code>, run its tests
-(<code>npx vitest run workers</code>), then <code>npx wrangler deploy</code> from that folder.
-Deploying is a production action.</li>
-<li><strong>Comments don&#39;t work on a local copy</strong> of the page: the service only
-answers the two real addresses. To try the whole thing locally, run a local
-copy of the service:
-<code>(cd workers/review &amp;&amp; npx wrangler dev --local --port 8787 --var ALLOWED_ORIGINS:http://localhost:4324)</code>,
-build the page with <code>REVIEW_API=http://localhost:8787</code> and a
-<code>REVIEW_PASSPHRASE_HASH</code>, and serve it on port 4324.</li>
-</ul>
+<h3>The old comment service</h3>
+<p><strong>theresewhite-review</strong> (source: <code>workers/review/</code>) is the Cloudflare service
+that held comments and approvals until 2026-12-21. No page uses it any more.
+It is read-only: old comments can be read, and anything sent to it is refused.
+It and its storage (<code>theresewhite-review-COMMENTS</code>) stay in place until James
+decides about them: don&#39;t delete either.</p>
 <hr>
 <h2>Review staging site (white.pasadenaworks.com)</h2>
 <p>A second copy of the whole site, for Bill and Therese to review things
@@ -534,15 +488,13 @@ the Terminal app, commit the file, and rebuild. <strong>This is not security:</s
 it keeps casual visitors and search engines out, and nothing more. Never
 put anything confidential on the review copy.</li>
 <li><strong>A noindex tag</strong>, so search engines leave it alone even if they find it.</li>
-<li><strong>A purple Feedback tab</strong> on the right edge, just above the middle. It
-opens a panel with instructions, a box for comments on the whole page,
-and &quot;Pin on page&quot; for comments on one spot. Each page has its own
-comments. At the bottom, a link to the <strong>feedback log</strong>
-(<code>/_review/comments.html</code>), which lists every comment with its page, the
-date it was made, and whether it has been addressed.</li>
-<li><strong>A green Review tab</strong> just below it, listing everything waiting for
-review, each with a link to its page. The list comes from
-<code>review/registry.json</code> (see that file&#39;s own notes for how to add an item).</li>
+<li><strong>Nodding&#39;s Feedback and To do tabs</strong> on the right edge, drawn by Nodding
+itself with the same look as every other site that uses it. Feedback holds
+comments, pins, Therese&#39;s questions and approvals. To do lists the pages
+waiting for approval and the questions not yet answered, each with a link,
+from what is set up for the site in Nodding&#39;s admin. See &quot;Comments, answers
+and approvals&quot; below. (Until 2026-12-23 the review copy drew its own green
+To do tab from <code>review/registry.json</code>; that tab is gone.)</li>
 </ul>
 <p>Nothing review-only is in <code>public/</code>, so none of it can reach the production
 build by accident. The files live in <code>review/</code> and
@@ -551,7 +503,7 @@ build by accident. The files live in <code>review/</code> and
 <p>The production deploy (<code>.github/workflows/deploy.yml</code>) runs
 <code>scripts/draft-guard.mjs</code> after the build. It <strong>stops the deploy</strong> if the
 production build contains anything from the review copy: its files, the
-password screen or either tab, &quot;to confirm&quot; highlights, a page listed as
+password screen or Nodding, &quot;to confirm&quot; highlights, a page listed as
 review-only in <code>review/registry.json</code>, a link to one, or a sentence listed
 there as proposed wording.</p>
 <p>For every pull request that changes the review copy, also prove the
@@ -561,8 +513,8 @@ It must print <code>identical</code>. It ignores only the random build number Ne
 gives every build; any other difference is a real change to the live site.</p>
 <p>The browser tests check both builds: <code>npm run e2e:build</code> (two full builds,
 a few minutes), then <code>npm run test:e2e</code>. The production tests check none of
-the review tools are there; the review tests check they all work, with the
-comment service faked. To also test the real password, run
+the review tools are there; the review tests check they all work, with
+Nodding faked. To also test the real password, run
 <code>REVIEW_PASSPHRASE=&lt;the password&gt; npm run test:e2e</code> (it stays in your
 terminal, not in a file).</p>
 <h3>Rebuilding the review copy</h3>
@@ -571,21 +523,23 @@ terminal, not in a file).</p>
 → Run workflow. <strong>Always start a fresh run; don&#39;t press Re-run on an old
 one.</strong> An old run builds the code as it was then, and repeated reruns pile
 up old copies of the site on GitHub.</p>
-<h3>Comments: reading them and marking them addressed</h3>
-<p>Comments go to the same Cloudflare service as the book and calculator pages
-(theresewhite-review, above), one thread per page: <code>white:en:home</code> for <code>/</code>,
-<code>white:en:about-therese</code> for <code>/about-therese/</code>, <code>white:en:blog_my-post</code> for
-<code>/blog/my-post/</code>.</p>
+<h3>Comments, answers and approvals: Nodding</h3>
+<p>Since 2026-12-21 these live in <strong>Nodding</strong>, James&#39;s shared review tool
+(nodding.pasadenaworks.com, its own repository). The review copy loads it
+with one script tag, for the site named <code>therese-white</code>.</p>
 <ul>
-<li><code>node scripts/review-comments.mjs list</code> shows open comments, each with
-its page, date, thread and id. Add <code>--all</code> to include addressed ones.</li>
-<li><code>node scripts/review-comments.mjs resolve &lt;thread&gt; &lt;id&gt; --note &quot;What we changed&quot;</code>
-marks one addressed. It disappears from its page and its pin goes away,
-and the feedback log shows it as &quot;Addressed&quot; with the date. Nothing is
-deleted. <code>reopen &lt;thread&gt; &lt;id&gt;</code> undoes it.</li>
-<li>Marking comments addressed needs the service&#39;s <code>RESOLVE_TOKEN</code> secret.
-The script reads it from <code>~/.config/theresewhite/resolve-token</code> (one line,
-nothing else). It is never stored in this repository.</li>
+<li><strong>Reviewers sign in by email.</strong> The first time, they press &quot;Sign in to
+comment&quot;, type their address and open the link they&#39;re sent. Only people
+James has added in Nodding&#39;s admin can sign in, and only approvers can
+approve. The panel shows who is signed in.</li>
+<li><strong>Reading and managing</strong> everything: Nodding&#39;s admin, at
+<a href="https://nodding.pasadenaworks.com/admin">https://nodding.pasadenaworks.com/admin</a> (James).</li>
+<li><strong>Adding or changing something to approve, or a question:</strong> change it here
+(<code>review/registry.json</code>, <code>src/review/questions.ts</code>) <strong>and</strong> in Nodding&#39;s
+admin. The two don&#39;t update each other.</li>
+<li><strong>On your own machine</strong> Nodding only answers addresses listed for the site
+in its admin. The browser tests use a stand-in (<code>fakeNodding</code> in
+<code>e2e/review.spec.ts</code>) and never reach the real one.</li>
 </ul>
 <h3>One-time setup</h3>
 <table>
@@ -617,24 +571,16 @@ nothing else). It is never stored in this repository.</li>
 <td>Done 2026-12-01</td>
 </tr>
 <tr>
-<td>Deploy the updated comment service, which adds the review copy&#39;s address, the feedback log&#39;s listing and &quot;mark addressed&quot;: <code>npx wrangler deploy</code> from <code>workers/review/</code></td>
-<td>Cloudflare</td>
-<td>Done 2026-12-01</td>
+<td>Set the site up in Nodding (questions, items to approve, the one open comment)</td>
+<td>Nodding</td>
+<td>Done 2026-12-21</td>
 </tr>
 <tr>
-<td>Create the <code>RESOLVE_TOKEN</code> secret (<code>npx wrangler secret put RESOLVE_TOKEN</code> from <code>workers/review/</code>) and save the same value in <code>~/.config/theresewhite/resolve-token</code></td>
-<td>Cloudflare, and James&#39;s Mac</td>
-<td>Done 2026-12-01</td>
-</tr>
-<tr>
-<td>Deploy the comment service again for approvals (<code>/approvals</code>, <code>/approvals/set</code>): <code>npx wrangler deploy</code> from <code>workers/review/</code></td>
-<td>Cloudflare</td>
-<td>Waiting for James&#39;s OK (production action)</td>
+<td>Add Therese and Bill as approvers</td>
+<td>Nodding&#39;s admin</td>
+<td>James</td>
 </tr>
 </tbody></table>
-<p>Until that last deploy, the Approve buttons show but can&#39;t save an
-approval: the service doesn&#39;t know the approvals routes yet. Everything
-else works.</p>
 <h3>New content: drafts, approval, and posting</h3>
 <p>New pages, blog posts and LinkedIn posts are written on the review copy
 first, and nothing is posted until Therese or Bill approves it (James,
@@ -657,8 +603,9 @@ with a planned date. They appear only on the content calendar
 (<code>/_review/calendar.html</code>), in full, with a character count and a &quot;Copy
 text&quot; button that copies the post exactly as it would be posted.</li>
 <li><strong>Everything is listed</strong> in <code>review/registry.json</code> with an id, a status
-and, for posts, a planned date. That list feeds the green Review tab, the
-status banners and the calendar. A draft page or blog post must also be
+and, for posts, a planned date. That list feeds the draft banners and the
+calendar. Nodding&#39;s To do tab reads Nodding&#39;s own list instead, so a new
+item must be added in Nodding&#39;s admin too. A draft page or blog post must also be
 listed under <code>reviewOnlyRoutes</code>, or the review build refuses to finish.</li>
 <li><strong>&quot;To confirm&quot; highlights.</strong> Anything Therese hasn&#39;t said herself (a
 figure, a fact, a service) is highlighted yellow and links to a numbered
@@ -673,24 +620,21 @@ skip <code>src/review/</code>, every <code>page.review.tsx</code>, <code>content
 </ul>
 <p><strong>Status, approval, and posting</strong></p>
 <ol>
-<li>Every draft shows <strong>&quot;Not published — needs review&quot;</strong> at the top (on the
-calendar, under each post), with <strong>Approve as Therese</strong> and <strong>Approve as
-Bill</strong> buttons. Clicking one asks once more before saving.</li>
-<li>Once approved it shows <strong>&quot;Approved — OK to post (by Therese, Dec 3,
-2026)&quot;</strong>, on the page, in the Review tab and on the calendar.</li>
+<li>Every draft shows <strong>&quot;Draft — not published&quot;</strong> at the top (on the
+calendar, under each post), with the questions its approval waits for.</li>
+<li>Therese or Bill opens the Feedback tab there, chooses <strong>Review</strong>, and
+approves it or asks for changes. Nodding records who and when, and won&#39;t
+take an approval until that draft&#39;s questions are answered. LinkedIn posts
+are approved on the calendar page, blog posts on their own page.</li>
 <li><strong>A person posts it.</strong> For LinkedIn: copy the text from the calendar and
 schedule it in LinkedIn for its planned date. For a blog post or page:
 it goes live on the site (on Wix until cutover) by James, in a normal
 pull request.</li>
-<li><strong>Then mark it posted:</strong> <code>node scripts/review-comments.mjs posted &lt;id&gt;</code>.
-It then shows <strong>&quot;Posted (date)&quot;</strong>. Other commands:
-<code>approvals</code> (what&#39;s approved or posted), <code>approve &lt;id&gt; &lt;Therese|Bill&gt;</code>
-(record an approval given by email or phone), <code>unapprove &lt;id&gt;</code> (back to
-needs review). All but <code>approvals</code> need the resolve token.</li>
+<li><strong>Then mark it posted</strong> in Nodding&#39;s admin, and set <code>status</code> to <code>posted</code>
+and <code>postedAt</code> in <code>review/registry.json</code> so its banner says so too.</li>
 </ol>
-<p>The approval buttons are on the review copy, behind its password, so
-anyone with the password could press them. That&#39;s acceptable for two
-reviewers; it is not a signature.</p>
+<p>The banner can&#39;t show a live approval, because Nodding only tells people who
+are signed in. It says &quot;Approved&quot; only if <code>review/registry.json</code> does.</p>
 <p><strong>Proposals shown on the review copy only</strong></p>
 <ul>
 <li><strong>Menus.</strong> The top menu shows the proposed structure (Services with each
