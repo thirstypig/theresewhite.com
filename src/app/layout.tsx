@@ -144,6 +144,11 @@ const themeScript = (
  * config.js, model.js and gate.js load without defer on purpose: the password
  * screen has to hide the page before it is drawn.
  */
+// The version line in Nodding's panel. Raise the version when reviewers would notice a change. The build is GitHub's
+// own count of review copy deploys, so it goes up by itself; a build on a laptop has none.
+const REVIEW_VERSION = "1.0";
+const reviewBuild = process.env.GITHUB_RUN_NUMBER;
+const reviewRelease = `Version ${REVIEW_VERSION}${reviewBuild ? ` · Build ${reviewBuild}` : ""}`;
 const reviewScripts = (
   <>
     {/* eslint-disable-next-line @next/next/no-sync-scripts -- gate.js needs its settings before first paint */}
@@ -155,6 +160,8 @@ const reviewScripts = (
     {/* Draft banners; proposed menus and service links. */}
     <script src="/_review/banners.js" defer />
     <script src="/_review/proposals.js" defer />
+    <meta name="nodding-release" content={reviewRelease} />
+    <meta name="nodding-updated" content={new Date().toISOString()} />
     {/* Nodding, the shared review tool: the Feedback and To do tabs, comments, pins, questions and approvals, with an email sign-in. */}
     <script src="https://nodding.pasadenaworks.com/v1/nodding.js" data-site="therese-white" defer />
   </>
