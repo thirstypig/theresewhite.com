@@ -26,6 +26,7 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 - Repo: https://github.com/thirstypig/theresewhite.com
 
 ## Shipped (last 60 days)
+- 2026-12-30: Nodding's panel shows this site's version, build and last update.
 - Calculator replaced with Therese's v2 and published at calculator.theresewhite.com in the live site's look (2026-10-16).
 - CI typechecks before deploy; actions off Node 20.
 - Word-for-word Wix copy: homepage, About, Endorsements, Case Studies, FAQ, Contact, legal, blog (ten posts), Wix header/footer, old URLs forwarded (2026-10-18).
