@@ -1,6 +1,6 @@
 <div class="wrap wrap--prose">
   <div class="stamp">
-    <b>Snapshot</b> of <code>ops/README.md</code> at commit <code>ddf4fa1</code> (docs/pw-n8n-export-route), taken Dec 25, 2026, 9:05 PM Pacific.
+    <b>Snapshot</b> of <code>ops/README.md</code> at commit <code>e320f8d</code> (ops-apollo-guide), taken Dec 31, 2026, 6:19 PM Pacific.
     The live file is in the repo; if this looks out of date, it is. Re-run <code>npm run docs:sync</code> in <code>ops/</code>, then commit.
   </div>
   <div class="prose"><h1>Ops panel for Therese White&#39;s business</h1>
@@ -202,10 +202,14 @@ so every deploy runs them too.</p>
 npm run docs:sync
 </code></pre>
 <p>This renders <code>README.md</code>, <code>STATUS.md</code>, <code>DEPLOY.md</code>, <code>CLAUDE.md</code>, this file
-and every note under <code>docs/solutions/</code> into <code>ops/docs/</code>. It refuses to run
+the guides in <code>ops/guides/</code> that the script lists, and every note under
+<code>docs/solutions/</code> into <code>ops/docs/</code>. It refuses to run
 while any of those files has edits that aren&#39;t committed, and it stamps each
 page with the commit and date it came from. Commit the result: Railway
 deploys only what is in git.</p>
+<p>PDFs in <code>ops/files/</code> are served at <code>/files/&lt;name&gt;.pdf</code>, behind the same
+password. <code>apollo-guide.pdf</code> is a printed copy of <code>ops/guides/apollo.md</code>: when
+that guide changes, print it to PDF again.</p>
 <h2>Deploying</h2>
 <p>The Railway service builds from this repo&#39;s <code>main</code> branch, with its root
 directory set to <code>/ops</code> and its watch pattern set to <code>/ops/**</code>, so changes

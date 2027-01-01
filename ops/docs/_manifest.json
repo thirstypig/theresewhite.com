@@ -1,9 +1,14 @@
 {
-  "stamp": "Dec 25, 2026, 9:05 PM Pacific, commit ddf4fa1",
+  "stamp": "Dec 31, 2026, 6:19 PM Pacific, commit e320f8d",
   "docs": [
     {
       "slug": "ops-readme",
       "title": "Ops panel: how it works",
+      "group": "Back office"
+    },
+    {
+      "slug": "ops-guides-apollo",
+      "title": "How Apollo works",
       "group": "Back office"
     },
     {
