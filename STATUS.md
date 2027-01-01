@@ -27,6 +27,7 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 
 ## Shipped (last 60 days)
 - 2026-12-31: The calculator can download a PDF of the visitor's results, with an explanation of each figure. It is made in the browser. Salaries and hours are left out unless the visitor ticks a box. The new wording (`calculator.report` in `src/content/site.ts`) needs Therese's approval before this merges.
+- 2026-12-31: The ops panel has a guide to how Apollo works, as a page and a PDF, linked from the Apollo card.
 - 2026-12-30: Nodding's panel shows this site's version, build and last update.
 - Calculator replaced with Therese's v2 and published at calculator.theresewhite.com in the live site's look (2026-10-16).
 - CI typechecks before deploy; actions off Node 20.

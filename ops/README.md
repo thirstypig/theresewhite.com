@@ -141,10 +141,15 @@ npm run docs:sync
 ```
 
 This renders `README.md`, `STATUS.md`, `DEPLOY.md`, `CLAUDE.md`, this file
-and every note under `docs/solutions/` into `ops/docs/`. It refuses to run
+the guides in `ops/guides/` that the script lists, and every note under
+`docs/solutions/` into `ops/docs/`. It refuses to run
 while any of those files has edits that aren't committed, and it stamps each
 page with the commit and date it came from. Commit the result: Railway
 deploys only what is in git.
+
+PDFs in `ops/files/` are served at `/files/<name>.pdf`, behind the same
+password. `apollo-guide.pdf` is a printed copy of `ops/guides/apollo.md`: when
+that guide changes, print it to PDF again.
 
 ## Deploying
 

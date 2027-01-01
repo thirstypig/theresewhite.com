@@ -31,6 +31,7 @@ const OUT = join(HERE, '..', 'docs');
 /** [path from the repo root, title, sidebar group] */
 const DOCS = [
   ['ops/README.md', 'Ops panel: how it works', 'Back office'],
+  ['ops/guides/apollo.md', 'How Apollo works', 'Back office'],
   ['STATUS.md', 'Status', 'Website'],
   ['README.md', 'README', 'Website'],
   ['DEPLOY.md', 'Deploying', 'Website'],

@@ -105,6 +105,9 @@ export function routeFor(url) {
   if (pathname.startsWith('/docs/')) {
     return { kind: 'doc', slug: pathname.slice('/docs/'.length) };
   }
+  if (pathname.startsWith('/files/')) {
+    return { kind: 'file', name: pathname.slice('/files/'.length) };
+  }
   return { kind: 'not-found' };
 }
 
