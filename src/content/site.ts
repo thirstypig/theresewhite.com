@@ -635,6 +635,72 @@ export const calculator = {
       "I answer my own phone and read my own email. Say it’s urgent and I’ll treat it that way.",
   },
 
+  /**
+   * The downloadable summary (Bill's request, 2026-12-31): a PDF a visitor can
+   * hand to their team leaders. Explanations reuse Therese's own wording from
+   * this page where it exists. The rest is a draft awaiting her approval.
+   */
+  report: {
+    cardTitle: "Share these results",
+    cardBody:
+      "Download a PDF of your results, with an explanation of each figure, to share with your team or leadership.",
+    includePay: "Include the salaries and hours I entered",
+    includePayHelp:
+      "Off by default. With them in, anyone who sees the PDF can see or work out what people are paid.",
+    button: "Download PDF",
+    working: "Preparing your PDF…",
+    failed: "The PDF could not be created. Please try again.",
+    fileName: "workplace-conflict-cost-summary.pdf",
+    heading: "Workplace Conflict Cost Summary",
+    prepared: "Prepared",
+    exampleNotice:
+      "These are the calculator’s example values, not figures for a real situation.",
+    breakdownTitle: "Where the cost comes from",
+    projectionTitle: "If nothing changes",
+    assumptionsTitle: "What this is based on",
+    payLeftOut: "Salaries and hours were left out of this copy.",
+    definitionsTitle: "What each figure means",
+    definitions: [
+      {
+        term: "Total estimated bleed to date",
+        body: "What the conflict has cost so far: A, B, C, and D added together.",
+      },
+      {
+        term: "A · The two people in conflict",
+        body: "Salary paid for productive time the two people have lost. It includes not sharing ideas or flagging problems, approvals held up, meetings avoided, work redone, handoffs stalled, and attention spent on the conflict.",
+      },
+      {
+        term: "B · Ripple effect",
+        body: "The same calculation for the colleagues and bosses pulled into the conflict.",
+      },
+      {
+        term: "C · Out-of-pocket costs",
+        body: "Money already spent because of this conflict, beyond salary time. Examples are outside legal or investigative help, consultants or coaches, severance or settlements, temporary staffing, and overtime.",
+      },
+      {
+        term: "D · Lost business",
+        body: "An estimate of profit lost or delayed because of this conflict, such as customers lost, deals stalled, or projects delayed. It is $0 if no estimate was entered.",
+      },
+      {
+        term: "Monthly rate",
+        body: "What A and B together cost each month while the conflict continues.",
+      },
+      {
+        term: "In 3, 6, and 12 months",
+        body: "The total to date plus the monthly rate for that many more months. It assumes no escalation and no turnover.",
+      },
+      {
+        term: "Benefits and overhead",
+        body: "When included, adds about 30% to salary-based costs to approximate the fully loaded cost.",
+      },
+    ],
+    methodTitle: "How it is calculated",
+    limitsTitle: "What these numbers leave out",
+    nextTitle: "Talk it through",
+    nextBody:
+      "To talk through a situation, schedule a free confidential assessment with L. Therese White, employment mediator and workplace conflict coach.",
+  },
+
   /** Read as one paragraph: method, then the privacy line in bold. */
   method:
     "Every diverted hour is valued at base salary, assuming 2,080 working hours per person per year and 4.333 weeks per month. Unless the benefits toggle is on, benefits and overhead (typically about 30% of salary) are excluded, as are downstream costs such as turnover. Lost business is included only if you enter an estimate in D. And people in conflict still do some useful work, so treat the result as an order of magnitude, not an accounting figure.",

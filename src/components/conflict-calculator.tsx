@@ -10,6 +10,7 @@ import {
   type ConflictInputs,
   type NumericField,
 } from "@/lib/conflict-cost";
+import { buildConflictReport } from "@/lib/conflict-report";
 import { calculator as copy, contact } from "@/content/site";
 
 /**
@@ -23,6 +24,8 @@ import { calculator as copy, contact } from "@/content/site";
  *  - Money fields put commas in as you type, without moving the cursor.
  *  - An entry outside a field's range is counted as the nearest allowed
  *    value, and the field says so. Leaving the field rewrites it to that value.
+ *  - Results can be downloaded as a PDF to share (added 2026-12-31). It is
+ *    made in the browser, so the promise above still holds.
  *  - "Example values" shows until the visitor changes anything.
  *  - On a phone, a bar pinned to the bottom shows the two headline figures
  *    whenever the results themselves are scrolled out of view.
@@ -349,6 +352,30 @@ export function ConflictCalculator({
     onCommit: commit(id),
   });
 
+  // The PDF. Its drawing code is large, so it loads only when asked for.
+  const [includePay, setIncludePay] = useState(false);
+  const [pdfState, setPdfState] = useState<"idle" | "working" | "failed">(
+    "idle",
+  );
+  async function downloadPdf() {
+    setPdfState("working");
+    try {
+      const { downloadConflictReport } = await import(
+        "@/lib/conflict-report-pdf"
+      );
+      downloadConflictReport(
+        buildConflictReport(inputs, {
+          includePay,
+          isExample: !edited,
+          date: new Date(),
+        }),
+      );
+      setPdfState("idle");
+    } catch {
+      setPdfState("failed");
+    }
+  }
+
   // Screen-reader summary, announced once typing pauses.
   const [announcement, setAnnouncement] = useState("");
   const summary = `Total to date ${usd(result.total)}. In 12 months ${usd(result.projections[12].total)}.`;
@@ -579,6 +606,44 @@ export function ConflictCalculator({
                 </div>
                 <p className="mt-4 text-xs text-muted">{r.planningOnly}</p>
               </div>
+            </div>
+
+            <div className="rounded-[0.25rem] border border-rule bg-paper p-6 sm:p-8">
+              <h3 className={`${fontClass} text-xl text-heading`}>
+                {copy.report.cardTitle}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-charcoal">
+                {copy.report.cardBody}
+              </p>
+              <label className="mt-4 flex cursor-pointer gap-3">
+                <input
+                  type="checkbox"
+                  checked={includePay}
+                  onChange={(e) => setIncludePay(e.target.checked)}
+                  className="mt-1 size-4 shrink-0 accent-[var(--btn)]"
+                />
+                <span>
+                  <span className="block text-sm font-medium text-heading">
+                    {copy.report.includePay}
+                  </span>
+                  <Help>{copy.report.includePayHelp}</Help>
+                </span>
+              </label>
+              <button
+                type="button"
+                onClick={downloadPdf}
+                disabled={pdfState === "working"}
+                className="cta-button mt-5 block w-full cursor-pointer rounded-sm border-2 border-btn bg-paper px-6 py-3 text-center text-base font-medium text-heading transition-colors hover:bg-cream disabled:cursor-wait"
+              >
+                {pdfState === "working"
+                  ? copy.report.working
+                  : copy.report.button}
+              </button>
+              {pdfState === "failed" ? (
+                <p role="alert" className="mt-3 text-sm text-heading">
+                  {copy.report.failed}
+                </p>
+              ) : null}
             </div>
 
             <div className="rounded-[0.25rem] border border-rule bg-cream p-6 sm:p-8">
