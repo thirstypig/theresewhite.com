@@ -69,7 +69,7 @@
       box.append(el("a", { href: String(item.href || "/"), textContent: "Open the post to approve it" }));
       return;
     }
-    box.append(el("span", { textContent: "To approve it, open the Feedback tab, then Review." }));
+    box.append(el("span", { textContent: "To approve it, use the bar at the bottom of the page." }));
     var hrefs = [].map.call(scope.querySelectorAll("a.rvd-gap"), function (a) { return a.getAttribute("href"); });
     var numbers = model.questionNumbers(hrefs);
     if (!numbers.length) return;

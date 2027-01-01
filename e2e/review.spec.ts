@@ -143,7 +143,7 @@ for (const path of DRAFT_PAGES) {
     await page.goto(path);
     const banner = page.locator("[data-review-banner]");
     await expect(banner).toContainText("Draft — not published");
-    await expect(banner).toContainText("open the Feedback tab, then Review");
+    await expect(banner).toContainText("use the bar at the bottom of the page");
     // Only a named approver, signed in to Nodding, can approve now.
     await expect(banner.getByRole("button")).toHaveCount(0);
     await expect(page.locator("h1")).toHaveCount(1);
@@ -233,6 +233,9 @@ test("the content calendar lists every post by date, LinkedIn in full with a cha
   await expect(posts.first()).toContainText("LinkedIn");
   await expect(posts.first().locator(".post-tools")).toContainText(/\d+ of 3000 characters/);
   await expect(page.locator("#li-02-grudge-tax [data-review-banner]")).toContainText("Approval waits for answers to Q2, Q1.");
+  // Nodding's bar finds each LinkedIn post by its title there; blog posts are approved on their own pages.
+  await expect(page.locator("[data-nodding-item]")).toHaveCount(8);
+  await expect(page.locator("#li-02-grudge-tax")).toHaveAttribute("data-nodding-item", "LinkedIn: The grudge tax nobody budgets for");
   await expect(page.locator("#li-02-grudge-tax .rvd-gap").first()).toHaveAttribute("href", /\/questions\/#q\d+/);
   await expect(page.locator("#blog-most-expensive-way-to-end-a-conflict a").first()).toHaveAttribute("href", "/post/the-most-expensive-way-to-end-a-conflict/");
 });
