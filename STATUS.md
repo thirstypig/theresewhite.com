@@ -1,6 +1,6 @@
 # STATUS — theresewhite.com
 
-**Last updated:** 2026-12-25
+**Last updated:** 2026-12-31
 
 ## One-line description
 Static Next.js rebuild of the Wix marketing site for L. Therese White, employment mediator and workplace conflict coach, plus a calculator subdomain and a free-guide signup subdomain.
@@ -26,6 +26,7 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 - Repo: https://github.com/thirstypig/theresewhite.com
 
 ## Shipped (last 60 days)
+- 2026-12-31: The ops panel has a guide to how Apollo works, as a page and a PDF, linked from the Apollo card.
 - 2026-12-30: Nodding's panel shows this site's version, build and last update.
 - Calculator replaced with Therese's v2 and published at calculator.theresewhite.com in the live site's look (2026-10-16).
 - CI typechecks before deploy; actions off Node 20.
