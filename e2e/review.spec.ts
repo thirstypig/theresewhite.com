@@ -181,12 +181,12 @@ test("a banner names the questions its approval waits for, as the page's highlig
   await expect(banner).not.toContainText("Approval waits");
 });
 
-test("the questions page is for reading: it says to answer in the Feedback tab and has no form of its own", async ({ page }) => {
+test("the questions page is for reading: it links to Nodding's answer page and has no form of its own", async ({ page }) => {
   await unlocked(page);
   await fakeNodding(page);
   await page.goto("/questions/");
   const doc = page.locator("[data-review-draft='questions']");
-  await expect(doc).toContainText("open the yellow Feedback tab on the right and choose Questions");
+  await expect(doc.getByRole("link", { name: "open the answer page" })).toHaveAttribute("href", "/questions/?nodding=questions");
   await expect(doc.locator("input, textarea, button")).toHaveCount(0);
   await expect(page.locator(".rvq-unsent")).toHaveCount(0);
 });

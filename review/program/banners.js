@@ -104,7 +104,7 @@
       var raw = null;
       try { raw = localStorage.getItem("tw-review-answer-draft:" + sec.id.slice(1)); } catch { /* storage blocked */ }
       var text = model.unsentAnswer(raw);
-      if (text) sec.append(el("p", { className: "rvq-unsent", textContent: "You started this answer earlier and it wasn't sent. Please add it in the Feedback tab, under Questions:\n" + text }));
+      if (text) sec.append(el("p", { className: "rvq-unsent", textContent: "You started this answer earlier and it wasn't sent. Please add it on the answer page (the link is at the top of this page):\n" + text }));
     });
   }
 
