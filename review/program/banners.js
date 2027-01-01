@@ -82,22 +82,6 @@
   // Shared with the content calendar.
   window.TWBanners = { draw: drawBanner };
 
-  /** Runs cb once React has taken over the page, so it doesn't undo what we add. */
-  function whenHydrated(node, cb) {
-    var tries = 0;
-    (function check() {
-      // React can take over the page in pieces, header first, so also wait
-      // for the last element inside node. Editing a part React hasn't reached
-      // yet makes it log error #418 and redraw that part (seen 2026-12-01 on
-      // draft blog posts).
-      var all = node ? node.querySelectorAll("*") : [];
-      var last = all.length ? all[all.length - 1] : node;
-      var ready = [node, last].every(function (n) { return n && Object.keys(n).some(function (k) { return k.indexOf("__react") === 0; }); });
-      if (ready || tries++ > 100) cb();
-      else setTimeout(check, 50);
-    })();
-  }
-
   /** Answers started in the old form (kept in this browser) and never sent. */
   function showUnsent(root) {
     [].forEach.call(root.querySelectorAll("section.rvd-q[id^='q']"), function (sec) {
@@ -111,16 +95,32 @@
   function mount() {
     document.head.append(el("style", { textContent: STYLES }));
     var qroot = document.querySelector("[data-review-draft='questions']");
-    if (qroot) { whenHydrated(qroot, function () { showUnsent(qroot); }); return; }
-    var item = model.itemForPath(items, location.pathname);
-    var main = document.getElementById("main") || document.querySelector("main");
-    if (!item || !main) return;
-    whenHydrated(main, function () {
-      var box = el("div", {});
-      box.setAttribute("aria-label", "Review status");
-      drawBanner(box, item, main);
-      main.prepend(box);
+    if (qroot) { model.whenReady(document, function () { showUnsent(qroot); }); return; }
+    model.whenReady(document, function () {
+      keepNote();
+      // The note has to be there whatever happens to the page: React can draw
+      // the page again, and links inside the site change it without a reload.
+      var due = null;
+      new MutationObserver(function () {
+        if (due === null) due = setTimeout(function () { due = null; model.whenReady(document, keepNote); }, 50);
+      }).observe(document.body, { childList: true, subtree: true });
     });
+  }
+
+  var note = null; // this page's draft note, and the page it was made for
+  var noteFor = null;
+  function keepNote() {
+    var main = document.getElementById("main") || document.querySelector("main");
+    if (note && note.parentNode === main && noteFor === location.pathname) return;
+    if (note) note.remove();
+    note = null;
+    var item = model.itemForPath(items, location.pathname);
+    if (!item || !main) return;
+    note = el("div", {});
+    noteFor = location.pathname;
+    note.setAttribute("aria-label", "Review status");
+    drawBanner(note, item, main);
+    main.prepend(note);
   }
 
   function start() {

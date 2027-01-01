@@ -116,7 +116,46 @@
   function plainText(text) {
     return gapPieces(text).map(function (p) { return p.text; }).join("");
   }
+
+  /**
+   * Has React finished taking over the whole page? Until then, adding anything
+   * to it can make React throw the page away and draw it again, without what we
+   * added: reviewers lost the "Draft, not published" note and the proposed menus
+   * that way, mostly on slow phones (found 2027-01-01). The signs looked for
+   * before (React's marks on single elements) appear too early.
+   * true or false; null when this isn't a React page, or React keeps its state
+   * somewhere new after an update.
+   */
+  function pageReady(doc) {
+    var key = Object.keys(doc).filter(function (k) { return k.indexOf("__reactContainer$") === 0; })[0];
+    var host = key && doc[key];
+    var top = host && host.stateNode && host.stateNode.current;
+    if (!top || !top.memoizedState || typeof top.memoizedState.isDehydrated !== "boolean") return null;
+    if (top.memoizedState.isDehydrated) return false;
+    // Parts of the page that React takes over later, on their own.
+    var stack = [top.child];
+    while (stack.length) {
+      for (var f = stack.pop(); f; f = f.sibling) {
+        if (f.memoizedState && f.memoizedState.dehydrated) return false;
+        if (f.child) stack.push(f.child);
+      }
+    }
+    return true;
+  }
+
+  /** Runs cb once the page is ready. If there's still no sign of React five seconds after everything has loaded, runs it anyway. */
+  function whenReady(doc, cb) {
+    var tries = 0;
+    (function check() {
+      var ready = pageReady(doc);
+      if (ready || (ready === null && doc.readyState === "complete" && tries++ >= 100)) cb();
+      else setTimeout(check, 50);
+    })();
+  }
+
   var api = {
+    pageReady: pageReady,
+    whenReady: whenReady,
     formatDay: formatDay,
     questionNumbers: questionNumbers,
     statusOf: statusOf,
