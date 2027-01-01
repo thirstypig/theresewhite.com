@@ -494,10 +494,10 @@ export function QuestionsPage() {
       <section className="rvd-band rvd-white">
       <div className="rvd-wrap">
       <p>
-        To answer, open the yellow <strong>Feedback</strong> tab on the right and choose <strong>Questions</strong>. The
-        same numbers are there with choices to pick, and a comment box for your own words. Choices marked
-        &ldquo;suggested&rdquo; are only suggestions, based on what your site already says; nothing is picked for you.
-        Each answer is saved when you press its button, so you can answer some now and the rest later. A draft can be
+        To answer, <a href="/questions/?nodding=questions"><strong>open the answer page</strong></a>. The
+        same numbers are there with choices to pick, and a box for your own words. Choices marked
+        &ldquo;Suggested&rdquo; are only suggestions, based on what your site already says; nothing is picked for you.
+        Press Send answers when you&apos;re ready; you can send some now and the rest later. A draft can be
         approved once its questions are answered. Nothing here is published; it exists only on this review copy.
       </p>
       <div className="rvd-quote">
