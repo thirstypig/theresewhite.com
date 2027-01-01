@@ -18,7 +18,8 @@
   .intro{color:#374151;max-width:75ch}
   a{color:#1f3864}
   .post{background:#fff;border:1px solid #d1d5db;border-radius:8px;margin:0 0 20px;padding:18px 20px;scroll-margin-top:16px}
-  .post:target{outline:3px solid #7c3aed}
+  .post:target,.post[data-nodding-current]{outline:3px solid #7c3aed}
+  main:has([data-nodding-current]) .post:target:not([data-nodding-current]){outline:0}
   .post-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:0 0 6px}
   .post-date{font-weight:700}
   .post-kind{font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:#e0e7ff;color:#1f2a55}
@@ -43,7 +44,7 @@
   <p class="intro">
     Every LinkedIn post and blog post waiting for approval, in the order they're planned to go out: LinkedIn on Tuesdays
     and Thursdays, the blog twice a month. Nothing here is posted automatically. Therese or Bill approves a LinkedIn
-    post here in the Feedback tab, under Review, and a blog post on its own page. Then someone schedules it on LinkedIn or publishes it on the blog, and it's marked "Posted."
+    post here, with the bar at the bottom (the post it's about has a purple outline), and a blog post on its own page. Then someone schedules it on LinkedIn or publishes it on the blog, and it's marked "Posted."
   </p>
   <p class="intro">
     Yellow highlights are things to confirm; each links to a question on the <a href="/questions/">questions page</a>.

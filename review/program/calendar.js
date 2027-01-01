@@ -57,6 +57,9 @@
       var item = e.item;
       var card = el("section", { className: "post", id: item.id });
       var kind = item.kind === "linkedin" ? "LinkedIn" : "Blog";
+      // Nodding's bar goes to the post it names, and marks it with
+      // data-nodding-current. The words must match the item's title in Nodding.
+      if (item.kind === "linkedin") card.setAttribute("data-nodding-item", "LinkedIn: " + item.title);
       card.append(el("p", { className: "post-head" }, [
         el("span", { className: "post-date", textContent: model.formatPlanned(item.plannedDate) || item.plannedDate }),
         el("span", { className: "post-kind " + item.kind, textContent: kind }),
