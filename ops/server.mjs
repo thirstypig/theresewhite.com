@@ -34,6 +34,16 @@ if (fs.existsSync(DOCS_DIR)) {
   }
 }
 
+/* Downloadable PDFs, kept the same way: read at startup, served by name only,
+   and behind the same password as everything else. */
+const FILES_DIR = path.join(HERE, 'files');
+const files = new Map();
+if (fs.existsSync(FILES_DIR)) {
+  for (const file of fs.readdirSync(FILES_DIR)) {
+    if (file.endsWith('.pdf')) files.set(file, fs.readFileSync(path.join(FILES_DIR, file)));
+  }
+}
+
 const panel = fillSecrets(
   fs.readFileSync(path.join(HERE, 'index.html'), 'utf8'),
   process.env,
@@ -142,6 +152,18 @@ const server = http.createServer((req, res) => {
       ...NO_STORE,
     });
     res.end('Authentication required.');
+    return;
+  }
+
+  const route = routeFor(req.url || '/');
+  const file = route.kind === 'file' ? files.get(route.name) : undefined;
+  if (file) {
+    res.writeHead(200, {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `inline; filename="${route.name}"`,
+      ...NO_STORE,
+    });
+    res.end(file);
     return;
   }
 

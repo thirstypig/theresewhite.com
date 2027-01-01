@@ -58,6 +58,7 @@ describe('routeFor', () => {
     expect(routeFor('/docs')).toEqual({ kind: 'docs-index' });
     expect(routeFor('/docs/')).toEqual({ kind: 'docs-index' });
     expect(routeFor('/docs/status')).toEqual({ kind: 'doc', slug: 'status' });
+    expect(routeFor('/files/apollo-guide.pdf')).toEqual({ kind: 'file', name: 'apollo-guide.pdf' });
   });
 
   it('turns path tricks into a name to look up, never a file path', () => {
