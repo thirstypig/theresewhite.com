@@ -47,7 +47,8 @@
 (function () {
   "use strict";
   var cfg = window.TW_REVIEW || {};
-  if (!cfg.site) return;
+  var model = window.TWReviewModel;
+  if (!cfg.site || !model) return;
   // Design samples under /design/ (the version 2 homepage, 2026-12-07) are
   // reviewed as they are. The proposed menus, header and booking buttons
   // would redraw the very design being judged, so none of them run there.
@@ -284,10 +285,12 @@
   function watchPhoneMenu() {
     var header = document.querySelector("header");
     if (!header) return;
-    new MutationObserver(function () {
+    var fill = function () {
       var dialog = document.getElementById("wix-phone-menu");
       if (dialog && !dialog.querySelector("[data-proposed-menu]")) dialog.append(menuList());
-    }).observe(header, { childList: true, subtree: true });
+    };
+    fill(); // it may have been opened already
+    new MutationObserver(fill).observe(header, { childList: true, subtree: true });
   }
 
   /**
@@ -443,25 +446,10 @@
     }
   }
 
-  function whenHydrated(node, cb) {
-    var tries = 0;
-    (function check() {
-      // React can take over the page in pieces, header first, so also wait
-      // for the last element inside node. Editing a part React hasn't reached
-      // yet makes it log error #418 and redraw that part (seen 2026-12-01 on
-      // draft blog posts).
-      var all = node ? node.querySelectorAll("*") : [];
-      var last = all.length ? all[all.length - 1] : node;
-      var ready = [node, last].every(function (n) { return n && Object.keys(n).some(function (k) { return k.indexOf("__react") === 0; }); });
-      if (ready || tries++ > 100) cb();
-      else setTimeout(check, 50);
-    })();
-  }
-
   function mount() {
     document.head.append(el("style", { textContent: STYLES }));
-    var anchor = document.getElementById("main") || document.querySelector("header") || document.body;
-    whenHydrated(anchor, function () {
+    // The whole page, not only the middle: these edit the header and footer too.
+    model.whenReady(document, function () {
       addHeader();
       addTopMenu();
       watchPhoneMenu();

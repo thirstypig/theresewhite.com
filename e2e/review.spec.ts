@@ -150,6 +150,36 @@ for (const path of DRAFT_PAGES) {
   });
 }
 
+// The note and the proposed menus used to go in before React was done with the page, which then drew the page again
+// without them (2027-01-01): about one load in five on a slow device. Here the page's own scripts arrive late, so
+// anything added too early is always caught.
+test("on a slow connection the draft note and the proposed menus wait for the page, and stay", async ({ page }) => {
+  const redrawn: string[] = [];
+  page.on("pageerror", (e) => redrawn.push(e.message.slice(0, 80)));
+  await unlocked(page);
+  await fakeNodding(page);
+  await page.route("**/_next/static/chunks/**/*.js", async (route) => { await new Promise((r) => setTimeout(r, 7000)); await route.continue(); });
+  await page.goto("/services/", { waitUntil: "commit" });
+  const footer = page.locator("[data-proposed-footer]").first(), note = page.locator("main > [data-review-banner]");
+  await expect(note).toHaveCount(1, { timeout: 20_000 });
+  await page.waitForTimeout(3000);
+  await expect(note).toHaveCount(1);
+  await expect(footer).toBeAttached();
+  expect(redrawn).toEqual([]);
+});
+
+test("the draft note comes back if the page is drawn again, and goes when a link leads to a page that isn't a draft", async ({ page }) => {
+  await unlocked(page);
+  await fakeNodding(page);
+  await page.goto("/services/");
+  const note = page.locator("[data-review-banner]");
+  await expect(note).toHaveCount(1);
+  await page.evaluate(() => document.querySelector("[data-review-banner]")!.remove());
+  await expect(note).toHaveCount(1);
+  await page.evaluate(() => { history.pushState(null, "", "/about-therese/"); document.querySelector("main")!.append(document.createElement("i")); });
+  await expect(note).toHaveCount(0);
+});
+
 test("the version 2 homepage design is on the review copy without the admin password", async ({ page }) => {
   await unlocked(page);
   await fakeNodding(page);

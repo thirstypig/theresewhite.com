@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 /**
  * The review copy's shared logic (review/site/model.js) and its password file
@@ -88,5 +88,41 @@ describe("questions", () => {
     expect(m.unsentAnswer("Before the choices existed")).toBe("Before the choices existed");
     expect(m.unsentAnswer("2019")).toBe("2019");
     for (const none of [null, "", JSON.stringify({ picks: [], text: " " })]) expect(m.unsentAnswer(none)).toBe("");
+  });
+});
+
+describe("when the page is ready to be added to", () => {
+  // The shape React keeps on the document: a root, and the parts of the page under it.
+  const page = (isDehydrated: unknown, child: unknown = null) => ({ __reactContainer$x: { stateNode: { current: { memoizedState: { isDehydrated }, child } } } });
+  const late = { memoizedState: { dehydrated: {} }, child: null, sibling: null };
+
+  it("waits for the whole page, not only the first part of it", () => {
+    expect(m.pageReady(page(true))).toBe(false);
+    expect(m.pageReady(page(false, { memoizedState: null, child: { memoizedState: null, child: null, sibling: late }, sibling: null }))).toBe(false);
+    expect(m.pageReady(page(false, { memoizedState: null, child: { memoizedState: { dehydrated: null }, child: null, sibling: null }, sibling: null }))).toBe(true);
+  });
+
+  it("says it can't tell, rather than ready, when there is no React or it has changed", () => {
+    expect(m.pageReady({})).toBeNull();
+    expect(m.pageReady({ __reactContainer$x: {} })).toBeNull();
+    expect(m.pageReady(page(undefined))).toBeNull();
+  });
+
+  it("waits as long as it takes for a slow page, but only five seconds after loading when it can't tell", () => {
+    vi.useFakeTimers();
+    const slow = page(true), ran: string[] = [];
+    m.whenReady(slow, () => ran.push("slow"));
+    const none = { readyState: "interactive" };
+    m.whenReady(none, () => ran.push("no React"));
+    vi.advanceTimersByTime(20_000); // a slow connection
+    none.readyState = "complete";
+    vi.advanceTimersByTime(4900);
+    expect(ran).toEqual([]);
+    vi.advanceTimersByTime(55_000);
+    expect(ran).toEqual(["no React"]);
+    slow.__reactContainer$x.stateNode.current.memoizedState.isDehydrated = false;
+    vi.advanceTimersByTime(50);
+    expect(ran).toEqual(["no React", "slow"]);
+    vi.useRealTimers();
   });
 });
