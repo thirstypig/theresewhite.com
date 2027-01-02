@@ -14,9 +14,9 @@ variables on the ops service. The panel shows them after you sign in.
 | Piece | What it does | Where it runs | Status |
 |---|---|---|---|
 | Ops panel (this folder) | Links, logins, docs | Railway project `theresewhite`, service `ops`, built from `ops/` on `main` | Live at ops.theresewhite.com since 2026-12-20 |
-| Twenty CRM | One list of every lead and client | Railway, services `server`, `worker`, `postgres`, `redis` and a bucket, from the `twenty-crm-production` template pinned to commit `190a466` (v2.74.0) | Live at crm.theresewhite.com since 2026-12-20, with its API key and lead fields. Email still to do |
-| n8n | Automations between the website, Calendly, Apollo, the CRM and Loops | Railway, service `n8n`, official image `n8nio/n8n:3.6.8`, data on disk `n8n-data` | Live at n8n.theresewhite.com since 2026-12-20; no automations yet |
-| Calendly (free plan) | Bookings | Calendly | Live. n8n will check it every 15 minutes, because the free plan has no instant booking alerts (to be confirmed against Calendly's docs before building) |
+| Twenty CRM | One list of every lead and client | Railway, services `server`, `worker`, `postgres`, `redis` and a bucket, from the `twenty-crm-production` template pinned to commit `190a466` (v2.74.0) | **Switched off 2027-01-01** to save money (James). Off the panel. Its data is kept, and it can be turned back on |
+| n8n | Automations between the website, Calendly, Apollo, the CRM and Loops | Railway, service `n8n`, official image `n8nio/n8n:3.6.8`, data on disk `n8n-data` | **Switched off 2027-01-01** with the CRM; no automations were ever built |
+| Calendly (free plan) | Bookings | Calendly | Live |
 | Web3Forms | Emails Therese each website message | Web3Forms | Live |
 | Loops | Welcome series and Field Notes | Loops | Live |
 | Apollo | Prospects. They never go on a Loops list | Apollo | Not started |
@@ -30,7 +30,7 @@ subdomains of theresewhite.com, added in Wix only with James's OK each time.
 
 Recorded in Railway variables, not here, because this repo is public. Each
 one shows on its card in the panel:
-`CRM_LOGIN_EMAIL`, `N8N_LOGIN_EMAIL`, `CALENDLY_LOGIN_EMAIL`,
+`CALENDLY_LOGIN_EMAIL`,
 `APOLLO_LOGIN_EMAIL`, `LOOPS_LOGIN_EMAIL`, `WEB3FORMS_LOGIN_EMAIL`,
 `WIX_LOGIN_EMAIL`.
 
@@ -39,8 +39,6 @@ one shows on its card in the panel:
 | Variable | What it is | Required |
 |---|---|---|
 | `OPS_USERNAME`, `OPS_PASSWORD` (both generated at random and never shown outside Railway) | The panel's own sign-in. If either is missing, the panel refuses everyone (error 503) | Yes |
-| `CRM_URL`, `CRM_LOGIN_EMAIL`, `CRM_PASSWORD` | Twenty CRM card | After Phase 3 |
-| `N8N_URL`, `N8N_LOGIN_EMAIL`, `N8N_PASSWORD` | n8n card | Set 2026-12-20 |
 | `*_LOGIN_EMAIL` above | Which email owns each outside account | As each is decided |
 | `RAILWAY_PROJECT_URL`, `GA4_URL`, `WIX_DASHBOARD_URL`, `CLOUDFLARE_WORKER_URL` | Dashboard links that contain account numbers | Optional |
 

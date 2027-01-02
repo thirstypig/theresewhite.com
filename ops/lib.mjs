@@ -17,14 +17,8 @@ import crypto from 'node:crypto';
    stays a literal {{NAME}} in the page. Never add OPS_USERNAME or
    OPS_PASSWORD here. */
 export const PANEL_VARIABLES = [
-  // Twenty CRM
-  'CRM_URL',
-  'CRM_LOGIN_EMAIL',
-  'CRM_PASSWORD',
-  // n8n automations
-  'N8N_URL',
-  'N8N_LOGIN_EMAIL',
-  'N8N_PASSWORD',
+  // The CRM's and n8n's names were taken off this list on 2027-01-01, when both
+  // were switched off, so the page can no longer show their logins.
   // Which email owns each outside account
   'CALENDLY_LOGIN_EMAIL',
   'APOLLO_LOGIN_EMAIL',

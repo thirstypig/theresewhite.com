@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { safeEqual, authorize, routeFor, escape, fillSecrets, PANEL_VARIABLES } from './lib.mjs';
 
-/* The ops panel shows the logins for Therese's CRM and automations. Each test
+/* The ops panel shows which account each service uses. Each test
    says what would go wrong if it stopped passing. */
 
 const creds = (user, pass) => 'Basic ' + Buffer.from(`${user}:${pass}`).toString('base64');

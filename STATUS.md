@@ -26,6 +26,7 @@ Static Next.js rebuild of the Wix marketing site for L. Therese White, employmen
 - Repo: https://github.com/thirstypig/theresewhite.com
 
 ## Shipped (last 60 days)
+- 2027-01-01: The CRM and n8n are switched off to save money and keep things simple (James). Their cards and logins are off the ops panel, and the review copy's card now says there is no password. Their data is kept in Railway.
 - 2026-12-31: The ops panel has a guide to how Apollo works, as a page and a PDF, linked from the Apollo card.
 - 2026-12-30: Nodding's panel shows this site's version, build and last update.
 - Calculator replaced with Therese's v2 and published at calculator.theresewhite.com in the live site's look (2026-10-16).
