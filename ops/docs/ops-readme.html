@@ -1,6 +1,6 @@
 <div class="wrap wrap--prose">
   <div class="stamp">
-    <b>Snapshot</b> of <code>ops/README.md</code> at commit <code>e320f8d</code> (ops-apollo-guide), taken Dec 31, 2026, 6:19 PM Pacific.
+    <b>Snapshot</b> of <code>ops/README.md</code> at commit <code>f71c04c</code> (ops-remove-crm), taken Jan 1, 2027, 9:06 PM Pacific.
     The live file is in the repo; if this looks out of date, it is. Re-run <code>npm run docs:sync</code> in <code>ops/</code>, then commit.
   </div>
   <div class="prose"><h1>Ops panel for Therese White&#39;s business</h1>
@@ -31,19 +31,19 @@ variables on the ops service. The panel shows them after you sign in.</p>
 <td>Twenty CRM</td>
 <td>One list of every lead and client</td>
 <td>Railway, services <code>server</code>, <code>worker</code>, <code>postgres</code>, <code>redis</code> and a bucket, from the <code>twenty-crm-production</code> template pinned to commit <code>190a466</code> (v2.74.0)</td>
-<td>Live at crm.theresewhite.com since 2026-12-20, with its API key and lead fields. Email still to do</td>
+<td><strong>Switched off 2027-01-01</strong> to save money (James). Off the panel. Its data is kept, and it can be turned back on</td>
 </tr>
 <tr>
 <td>n8n</td>
 <td>Automations between the website, Calendly, Apollo, the CRM and Loops</td>
 <td>Railway, service <code>n8n</code>, official image <code>n8nio/n8n:3.6.8</code>, data on disk <code>n8n-data</code></td>
-<td>Live at n8n.theresewhite.com since 2026-12-20; no automations yet</td>
+<td><strong>Switched off 2027-01-01</strong> with the CRM; no automations were ever built</td>
 </tr>
 <tr>
 <td>Calendly (free plan)</td>
 <td>Bookings</td>
 <td>Calendly</td>
-<td>Live. n8n will check it every 15 minutes, because the free plan has no instant booking alerts (to be confirmed against Calendly&#39;s docs before building)</td>
+<td>Live</td>
 </tr>
 <tr>
 <td>Web3Forms</td>
@@ -76,7 +76,7 @@ subdomains of theresewhite.com, added in Wix only with James&#39;s OK each time.
 <h2>Who owns each account</h2>
 <p>Recorded in Railway variables, not here, because this repo is public. Each
 one shows on its card in the panel:
-<code>CRM_LOGIN_EMAIL</code>, <code>N8N_LOGIN_EMAIL</code>, <code>CALENDLY_LOGIN_EMAIL</code>,
+<code>CALENDLY_LOGIN_EMAIL</code>,
 <code>APOLLO_LOGIN_EMAIL</code>, <code>LOOPS_LOGIN_EMAIL</code>, <code>WEB3FORMS_LOGIN_EMAIL</code>,
 <code>WIX_LOGIN_EMAIL</code>.</p>
 <h2>Railway variables on the ops service</h2>
@@ -92,16 +92,6 @@ one shows on its card in the panel:
 <td><code>OPS_USERNAME</code>, <code>OPS_PASSWORD</code> (both generated at random and never shown outside Railway)</td>
 <td>The panel&#39;s own sign-in. If either is missing, the panel refuses everyone (error 503)</td>
 <td>Yes</td>
-</tr>
-<tr>
-<td><code>CRM_URL</code>, <code>CRM_LOGIN_EMAIL</code>, <code>CRM_PASSWORD</code></td>
-<td>Twenty CRM card</td>
-<td>After Phase 3</td>
-</tr>
-<tr>
-<td><code>N8N_URL</code>, <code>N8N_LOGIN_EMAIL</code>, <code>N8N_PASSWORD</code></td>
-<td>n8n card</td>
-<td>Set 2026-12-20</td>
 </tr>
 <tr>
 <td><code>*_LOGIN_EMAIL</code> above</td>
